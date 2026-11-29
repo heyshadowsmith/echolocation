@@ -4,6 +4,7 @@ import type { GameEvent } from '@/core/types'
 interface Voice {
   context: AudioContext
   out: AudioNode
+  noise: AudioBuffer
 }
 
 const envelope = (voice: Voice, peak: number, length: number): GainNode => {
@@ -45,10 +46,10 @@ const noiseBuffer = (context: AudioContext): AudioBuffer => {
 const burst = (voice: Voice, frequency: number, length: number, peak: number) => {
   const source = voice.context.createBufferSource()
   const filter = voice.context.createBiquadFilter()
-  source.buffer = noiseBuffer(voice.context)
+  source.buffer = voice.noise
   filter.type = 'bandpass'
   filter.frequency.value = frequency
-  filter.Q.value = 1.4
+  filter.Q.value = 0.9
   source.connect(filter)
   filter.connect(envelope(voice, peak, length))
   source.start()
@@ -60,30 +61,29 @@ const bellPartials = [523.25, 783.99, 1046.5, 1567.98]
 const playSound = (voice: Voice, event: Extract<GameEvent, { kind: 'sound' }>) => {
   switch (event.verb) {
     case 'footstep': {
-      tone(voice, { type: 'triangle', from: 190, to: 90, length: 0.07, peak: 0.18 })
+      burst(voice, 2600, 0.06, 0.5)
+      tone(voice, { type: 'triangle', from: 420, to: 180, length: 0.09, peak: 0.45 })
       return
     }
     case 'landing': {
-      tone(voice, {
-        type: 'sine',
-        from: 140,
-        to: 38,
-        length: 0.35,
-        peak: 0.3 + event.radius / 1200,
-      })
+      burst(voice, 1100, 0.16, 0.25 + event.radius / 1000)
+      tone(voice, { type: 'triangle', from: 300, to: 70, length: 0.3, peak: 0.4 })
+      tone(voice, { type: 'sine', from: 140, to: 45, length: 0.35, peak: 0.35 })
       return
     }
     case 'tap': {
-      tone(voice, { type: 'square', from: 2400, to: 1400, length: 0.03, peak: 0.08 })
+      tone(voice, { type: 'square', from: 2200, to: 1500, length: 0.07, peak: 0.25 })
+      tone(voice, { type: 'sine', from: 1800, to: 1200, length: 0.1, peak: 0.4 })
       return
     }
     case 'clap': {
-      burst(voice, 1800, 0.22, 0.35 + event.radius / 1500)
-      tone(voice, { type: 'sine', from: 900, to: 160, length: 0.3, peak: 0.12 })
+      burst(voice, 1800, 0.25, 0.6 + event.radius / 900)
+      tone(voice, { type: 'sine', from: 1200, to: 300, length: 0.3, peak: 0.3 })
       return
     }
     case 'pebble': {
-      tone(voice, { type: 'triangle', from: 1300, to: 700, length: 0.05, peak: 0.12 })
+      tone(voice, { type: 'triangle', from: 1900, to: 1000, length: 0.08, peak: 0.45 })
+      burst(voice, 3200, 0.04, 0.35)
       return
     }
     case 'chime': {
@@ -93,7 +93,7 @@ const playSound = (voice: Voice, event: Extract<GameEvent, { kind: 'sound' }>) =
           from: partial,
           to: partial * 0.998,
           length: 1.6,
-          peak: 0.06 / (index + 1),
+          peak: 0.3 / (index + 1),
         })
       }
     }
@@ -101,8 +101,8 @@ const playSound = (voice: Voice, event: Extract<GameEvent, { kind: 'sound' }>) =
 }
 
 const screech = (voice: Voice) => {
-  tone(voice, { type: 'sawtooth', from: 620, to: 380, length: 0.45, peak: 0.09 })
-  tone(voice, { type: 'square', from: 655, to: 410, length: 0.45, peak: 0.06 })
+  tone(voice, { type: 'sawtooth', from: 620, to: 380, length: 0.45, peak: 0.3 })
+  tone(voice, { type: 'square', from: 655, to: 410, length: 0.45, peak: 0.2 })
 }
 
 const play = (voice: Voice, event: GameEvent) => {
@@ -117,20 +117,20 @@ const play = (voice: Voice, event: GameEvent) => {
     }
     case 'resonance': {
       for (const partial of bellPartials)
-        tone(voice, { type: 'sine', from: partial, to: partial, length: 2.2, peak: 0.05 })
+        tone(voice, { type: 'sine', from: partial, to: partial, length: 2.2, peak: 0.2 })
       return
     }
     case 'death': {
-      tone(voice, { type: 'sawtooth', from: 220, to: 40, length: 0.8, peak: 0.2 })
+      tone(voice, { type: 'sawtooth', from: 330, to: 60, length: 0.8, peak: 0.45 })
       return
     }
     case 'escape': {
       for (const partial of bellPartials)
-        tone(voice, { type: 'triangle', from: partial / 2, to: partial, length: 1.2, peak: 0.05 })
+        tone(voice, { type: 'triangle', from: partial / 2, to: partial, length: 1.2, peak: 0.2 })
       return
     }
     case 'throw': {
-      burst(voice, 600, 0.08, 0.05)
+      burst(voice, 900, 0.08, 0.2)
       return
     }
     default:
@@ -142,19 +142,42 @@ export interface Synth {
   play: (events: readonly GameEvent[]) => void
 }
 
+interface AudioWindow {
+  AudioContext?: typeof AudioContext
+  webkitAudioContext?: typeof AudioContext
+}
+
+interface AudioSessionNavigator {
+  audioSession?: { type: string }
+}
+
+const playThroughSilentSwitch = () => {
+  const { audioSession } = navigator as AudioSessionNavigator
+  if (audioSession !== undefined) audioSession.type = 'playback'
+}
+
+const createVoice = (Context: typeof AudioContext): Voice => {
+  const context = new Context()
+  const out = context.createGain()
+  const limiter = context.createDynamicsCompressor()
+  out.gain.value = 1
+  limiter.threshold.value = -10
+  limiter.ratio.value = 8
+  out.connect(limiter)
+  limiter.connect(context.destination)
+  return { context, out, noise: noiseBuffer(context) }
+}
+
 export const createSynth = (): Synth => {
   let voice: Voice | undefined
   return {
     resume: () => {
-      if (!('AudioContext' in globalThis)) return
-      if (voice === undefined) {
-        const context = new AudioContext()
-        const out = context.createGain()
-        out.gain.value = 0.7
-        out.connect(context.destination)
-        voice = { context, out }
-      }
-      void voice.context.resume()
+      const audio = globalThis as AudioWindow
+      const Context = audio.AudioContext ?? audio.webkitAudioContext
+      if (Context === undefined) return
+      playThroughSilentSwitch()
+      voice ??= createVoice(Context)
+      if (voice.context.state !== 'running') void voice.context.resume()
     },
     play: (events) => {
       if (voice === undefined) return

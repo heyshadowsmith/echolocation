@@ -94,6 +94,9 @@ export const createSession = (canvas: HTMLCanvasElement, report: Report): Sessio
   const resize = () => {
     fitCanvas(canvas)
   }
+  const unlock = () => {
+    if (state.running) synth.resume()
+  }
 
   const tick = (now: number) => {
     const elapsed = clock.last === 0 ? 0 : (now - clock.last) / 1000
@@ -109,6 +112,8 @@ export const createSession = (canvas: HTMLCanvasElement, report: Report): Sessio
 
   fitCanvas(canvas)
   addEventListener('resize', resize)
+  addEventListener('pointerdown', unlock)
+  addEventListener('keydown', unlock)
   clock.frame = requestAnimationFrame(tick)
 
   return {
@@ -123,6 +128,8 @@ export const createSession = (canvas: HTMLCanvasElement, report: Report): Sessio
     dispose: () => {
       cancelAnimationFrame(clock.frame)
       removeEventListener('resize', resize)
+      removeEventListener('pointerdown', unlock)
+      removeEventListener('keydown', unlock)
       input.dispose()
     },
   }
