@@ -3,6 +3,8 @@ import { inkAlpha, inkJitter, inkLife } from '@/core/sonar'
 import { tuning } from '@/core/tuning'
 import type { Game, Hunter, Stroke } from '@/core/types'
 import type { Camera } from './camera'
+import { drawHunter } from './sprites/hunter'
+import { drawPlayer } from './sprites/player'
 
 type Context = CanvasRenderingContext2D
 
@@ -67,40 +69,13 @@ const drawChimes = (context: Context, game: Game) => {
   }
 }
 
-const hunterOutline = (hunter: Hunter, time: number): Path2D => {
-  const alert = hunter.mode !== 'patrol'
-  const spikes = 7
-  const path = new Path2D()
-  path.moveTo(hunter.x, hunter.y + hunter.h)
-  for (let index = 0; index <= spikes; index += 1) {
-    const shake = alert ? Math.sin(time * 50 + index) * 2 : 0
-    path.lineTo(hunter.x + (index / spikes) * hunter.w, hunter.y + (index % 2) * 10 + shake)
-  }
-  path.lineTo(hunter.x + hunter.w, hunter.y + hunter.h)
-  path.closePath()
-  return path
-}
-
-const drawHunter = (context: Context, hunter: Hunter, time: number) => {
+const drawHunterOf = (context: Context, hunter: Hunter, time: number) => {
   const alert = hunter.mode !== 'patrol'
   const seen = alert ? 1 : hunter.revealed / tuning.hunterRevealTime
   if (seen <= 0) return
   context.globalAlpha = seen
   context.strokeStyle = inkOf(alert ? 'hazard' : 'stone').color
-  context.lineWidth = 2
-  context.stroke(hunterOutline(hunter, time))
-}
-
-const drawPlayer = (context: Context, game: Game) => {
-  const { player } = game
-  context.globalAlpha = game.status === 'dead' ? 0.3 : 0.9
-  context.strokeStyle = inkOf('stone').color
-  context.lineWidth = 2
-  context.strokeRect(player.x + 2, player.y + 2, player.w - 4, player.h - 4)
-  if (!player.charging) return
-  const charge = Math.min(1, player.charge / (tuning.tapTime + tuning.fullCharge))
-  context.globalAlpha = 0.25 + charge * 0.5
-  context.stroke(circle(player.x + player.w / 2, player.y + player.h / 2, 16 + charge * 26))
+  drawHunter(context, hunter, time)
 }
 
 const drawPebbles = (context: Context, game: Game) => {
@@ -109,7 +84,7 @@ const drawPebbles = (context: Context, game: Game) => {
   for (const pebble of game.pebbles) context.fillRect(pebble.x - 2, pebble.y - 2, 4, 4)
 }
 
-export const render = (context: Context, game: Game, camera: Camera) => {
+export const render = (context: Context, game: Game, camera: Camera, landedAt: number) => {
   context.setTransform(1, 0, 0, 1, 0, 0)
   context.globalAlpha = 1
   context.fillStyle = voidColor
@@ -127,8 +102,8 @@ export const render = (context: Context, game: Game, camera: Camera) => {
   for (const stroke of game.strokes) drawStroke(context, stroke, game.time)
   drawExit(context, game)
   drawChimes(context, game)
-  for (const hunter of game.hunters) drawHunter(context, hunter, game.time)
+  for (const hunter of game.hunters) drawHunterOf(context, hunter, game.time)
   drawPebbles(context, game)
-  drawPlayer(context, game)
+  drawPlayer(context, game, landedAt, inkOf('stone').color)
   context.globalAlpha = 1
 }

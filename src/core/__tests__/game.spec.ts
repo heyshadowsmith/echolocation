@@ -88,6 +88,30 @@ describe('stepGame', () => {
     expect(after.hunters.map((hunter) => hunter.mode !== 'patrol')).toStrictEqual([true, false])
   })
 
+  it('places the screech of an alert at the hunter', () => {
+    const game = settled(room)
+    const target = { x: 760, y: 480 }
+    const pending = [{ kind: 'alert', at: 0, hunter: 0, target } as const]
+    const alert = stepGame({ ...game, pending }, idle, 1 / 60).events.find(
+      (event) => event.kind === 'alert',
+    )
+    expect(alert).toStrictEqual({
+      kind: 'alert',
+      x: 760,
+      y: 480,
+      hunter: { x: (game.hunters[0]?.x ?? 0) + 17, y: 480 },
+    })
+  })
+
+  it('places the screech at the sound when the hunter is gone', () => {
+    const target = { x: 760, y: 480 }
+    const pending = [{ kind: 'alert', at: 0, hunter: 9, target } as const]
+    const alert = stepGame({ ...settled(quietRoom), pending }, idle, 1 / 60).events.find(
+      (event) => event.kind === 'alert',
+    )
+    expect(alert).toStrictEqual({ kind: 'alert', x: 760, y: 480, hunter: target })
+  })
+
   it('lights the exit when a wave reaches it', () => {
     const game = { ...settled(quietRoom), player: { ...settled(quietRoom).player, x: 800 } }
     const lit = run(press(game, { ...idle, pulse: true }, 3), idle, 20)

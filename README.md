@@ -46,6 +46,13 @@ Its rules apply: read `AGENTS.md` before you change code.
   One function, `stepGame`, moves the game forward 1/60 of a second.
 - `src/game/` is the shell: the loop with a fixed time step, the canvas renderer, the input and the Web Audio synthesizer.
   The game has no image or sound file.
+- `src/game/sprites/` draws the characters in ink lines.
+  The player is a hooded wanderer with a cloak and a scarf.
+  The Acoustophobe is an eyeless creature with large ears, a spined back and four thin legs.
+- `src/game/audio/` makes each sound with Web Audio.
+  A reverb and an echo give the cavern its space.
+  Each sound comes from its position, with pan and distance.
+  A low drone and water drops fill the silence, and a hum rises while you charge a clap.
 - `src/views/HomeView.vue` shows the canvas, the stage menu, the display and the touch controls.
 
 ## The acoustic contract

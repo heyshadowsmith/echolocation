@@ -114,7 +114,9 @@ const actChimes = (game: Game, dt: number): Game => {
 
 const settle = (game: Game, item: Pending): Game => {
   if (item.kind === 'strike') return strikeChime(game, item.chime, item.verb)
-  const event: GameEvent = { kind: 'alert', x: item.target.x, y: item.target.y }
+  const heard = game.hunters[item.hunter]
+  const hunter = heard === undefined ? item.target : centerOf(heard)
+  const event: GameEvent = { kind: 'alert', x: item.target.x, y: item.target.y, hunter }
   return {
     ...game,
     hunters: game.hunters.map((hunter, index) =>

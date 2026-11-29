@@ -111,7 +111,7 @@ export type Pending =
 export type GameEvent =
   | { kind: 'sound'; verb: SoundVerb; x: number; y: number; radius: number }
   | { kind: 'silenced'; verb: SoundVerb; x: number; y: number }
-  | { kind: 'alert'; x: number; y: number }
+  | { kind: 'alert'; x: number; y: number; hunter: Point }
   | { kind: 'resonance'; x: number; y: number }
   | { kind: 'jump' }
   | { kind: 'throw' }

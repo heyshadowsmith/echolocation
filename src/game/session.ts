@@ -1,8 +1,8 @@
 import { createGame, stepGame } from '@/core/game'
 import { firstStage, stages } from '@/core/stages'
 import { tuning } from '@/core/tuning'
-import type { Game } from '@/core/types'
-import { createSynth, type Synth } from './audio'
+import type { Game, GameEvent } from '@/core/types'
+import { createSynth, type Synth } from './audio/synth'
 import { cameraFor, screenToWorld, type Camera } from './camera'
 import { createInput, type InputSource, type TouchState } from './input'
 import { render } from './renderer'
@@ -32,6 +32,7 @@ interface State {
   won: boolean
   violations: number
   camera: Camera
+  landedAt: number
 }
 
 type Report = (view: SessionView) => void
@@ -55,13 +56,18 @@ const load = (state: State, index: number, deaths: number) => {
   }
   state.stage = index
   state.game = createGame(level, deaths)
+  state.landedAt = -1
 }
+
+const isLanding = (event: GameEvent) =>
+  (event.kind === 'sound' || event.kind === 'silenced') && event.verb === 'landing'
 
 const advance = (state: State, input: InputSource, synth: Synth): boolean => {
   const controls = input.controls((screen) => screenToWorld(state.camera, screen))
   const before = state.game.status
   state.game = stepGame(state.game, controls, dt)
-  synth.play(state.game.events)
+  synth.frame(state.game)
+  if (state.game.events.some(isLanding)) state.landedAt = state.game.time
   const faults = state.game.events.filter((event) => event.kind === 'violation')
   for (const fault of faults) console.error(fault.message)
   state.violations += faults.length
@@ -89,6 +95,7 @@ export const createSession = (canvas: HTMLCanvasElement, report: Report): Sessio
     won: false,
     violations: 0,
     camera: cameraFor(game, canvas.width, canvas.height),
+    landedAt: -1,
   }
   const clock = { frame: 0, last: 0, carry: 0 }
   const resize = () => {
@@ -106,7 +113,7 @@ export const createSession = (canvas: HTMLCanvasElement, report: Report): Sessio
       if (advance(state, input, synth)) publish(state, report)
     }
     state.camera = cameraFor(state.game, canvas.width, canvas.height)
-    if (context !== null) render(context, state.game, state.camera)
+    if (context !== null) render(context, state.game, state.camera, state.landedAt)
     clock.frame = requestAnimationFrame(tick)
   }
 
