@@ -1,0 +1,349 @@
+manifest:
+  namespace: echolocation
+  domain: acoustics
+  version: 0.1.0
+
+definitions:
+  verb:
+    description: An action that makes a sound
+    type: string
+    rules:
+      - enum: [footstep, landing, tap, clap, pebble, chime]
+
+  surface:
+    description: The surface under the origin of a sound, or air
+    type: string
+    rules:
+      - enum: [stone, moss, air]
+
+  material:
+    description: The acoustic material of a part of a cavern
+    type: string
+    rules:
+      - enum: [stone, moss, hazard, chime, exit]
+
+  contact_material:
+    description: A thing that the player can touch
+    type: string
+    rules:
+      - enum: [stone, moss, hazard, hunter, exit]
+
+  intensity:
+    description: The force of a sound, from 0 for the softest to 1 for the loudest
+    type: number
+    rules:
+      - minimum: 0
+      - maximum: 1
+
+  radius:
+    description: The sonar radius of a sound in pixels
+    type: number
+    rules:
+      - exclusiveMinimum: 0
+      - maximum: 650
+
+  coordinate:
+    description: A position on one axis of a cavern in pixels
+    type: number
+
+  duration:
+    description: A time in seconds
+    type: number
+    rules:
+      - minimum: 0
+
+  color:
+    description: An ink color as a hexadecimal RGB value
+    type: string
+    rules:
+      - pattern: '^#[0-9A-F]{6}$'
+
+  reflects:
+    description: True when a sonar ray bounces off the material
+    type: boolean
+
+  sound_request:
+    description: A sound that an action makes on a surface
+    type: object
+    properties: [verb, surface, intensity]
+    rules:
+      - required: [verb, surface, intensity]
+
+  ripple:
+    description: A sound wave that spreads from its origin
+    type: object
+    properties: [radius]
+    rules:
+      - required: [radius]
+
+  silence:
+    description: A sound that the surface absorbs
+    type: object
+    properties: [surface]
+    rules:
+      - required: [surface]
+
+  hearing_request:
+    description: A ripple that reaches for an Acoustophobe, and the position of the player
+    type: object
+    properties:
+      - hunter_x: coordinate
+      - hunter_y: coordinate
+      - origin_x: coordinate
+      - origin_y: coordinate
+      - player_x: coordinate
+      - player_y: coordinate
+      - radius
+    rules:
+      - required: [hunter_x, hunter_y, origin_x, origin_y, player_x, player_y, radius]
+
+  charge:
+    description: The Acoustophobe sprints to a stored point
+    type: object
+    properties:
+      - target_x: coordinate
+      - target_y: coordinate
+    rules:
+      - required: [target_x, target_y]
+
+  unheard:
+    description: The ripple stops before it reaches the Acoustophobe
+    type: object
+    properties: [radius]
+    rules:
+      - required: [radius]
+
+  strike_request:
+    description: A sound that reaches a Resonance Chime
+    type: object
+    properties: [verb]
+    rules:
+      - required: [verb]
+
+  resonance:
+    description: The chime sends sonar pulses for a time
+    type: object
+    properties: [duration]
+    rules:
+      - required: [duration]
+
+  no_resonance:
+    description: The sound does not strike the chime
+    type: object
+    properties: [verb]
+    rules:
+      - required: [verb]
+
+  contact:
+    description: A thing that the player touches
+    type: object
+    properties:
+      - material: contact_material
+    rules:
+      - required: [material]
+
+  perished:
+    description: The player dies
+    type: object
+    properties:
+      - cause: contact_material
+    rules:
+      - required: [cause]
+
+  escaped:
+    description: The player leaves the chamber
+    type: object
+    properties:
+      - material: contact_material
+    rules:
+      - required: [material]
+
+  footing:
+    description: The player stands safely
+    type: object
+    properties:
+      - material: contact_material
+    rules:
+      - required: [material]
+
+  ink_request:
+    description: A material that a sonar ray touches
+    type: object
+    properties: [material]
+    rules:
+      - required: [material]
+
+  ink:
+    description: How a material shows when a sonar ray touches it
+    type: object
+    properties: [color, reflects]
+    rules:
+      - required: [color, reflects]
+
+rules:
+  footstep_is_small:
+    description: A footstep has a sonar radius of 110 pixels
+    rule: input.verb != 'footstep' || output.radius == 110.0
+    failure_message: A footstep must have a radius of 110 pixels
+  landing_scales_with_the_fall:
+    description: A landing has a sonar radius from 140 to 330 pixels, which grows with the fall
+    rule: input.verb != 'landing' || output.radius == 140.0 + 190.0 * input.intensity
+    failure_message: A landing must have a radius from 140 to 330 pixels that grows with the fall
+  tap_is_tight:
+    description: A tap pulse has a sonar radius of 210 pixels
+    rule: input.verb != 'tap' || output.radius == 210.0
+    failure_message: A tap must have a radius of 210 pixels
+  clap_scales_with_the_charge:
+    description: A charged clap has a sonar radius from 210 to 650 pixels, which grows with the charge
+    rule: input.verb != 'clap' || output.radius == 210.0 + 440.0 * input.intensity
+    failure_message: A clap must have a radius from 210 to 650 pixels that grows with the charge
+  pebble_scales_with_the_impact:
+    description: A pebble bounce has a sonar radius from 90 to 330 pixels, which grows with the impact
+    rule: input.verb != 'pebble' || output.radius == 90.0 + 240.0 * input.intensity
+    failure_message: A pebble must have a radius from 90 to 330 pixels that grows with the impact
+  chime_pulse_is_steady:
+    description: A pulse of a Resonance Chime has a sonar radius of 360 pixels
+    rule: input.verb != 'chime' || output.radius == 360.0
+    failure_message: A chime pulse must have a radius of 360 pixels
+  carries:
+    description: Velvet Moss does not absorb the sound
+    rule: input.surface != 'moss' || !(input.verb in ['footstep', 'landing', 'pebble'])
+    failure_message: Velvet Moss absorbs this sound
+  absorbed_by_moss:
+    description: Velvet Moss absorbs footsteps, landings and pebbles
+    rule: input.surface == 'moss' && input.verb in ['footstep', 'landing', 'pebble']
+    failure_message: Only Velvet Moss absorbs a footstep, a landing or a pebble
+  names_the_surface:
+    description: The silence names the surface that absorbs the sound
+    rule: output.surface == input.surface
+    failure_message: The silence names another surface
+
+  within_reach:
+    description: The Acoustophobe is in the radius of the ripple
+    rule: >-
+      (input.hunter_x - input.origin_x) * (input.hunter_x - input.origin_x)
+      + (input.hunter_y - input.origin_y) * (input.hunter_y - input.origin_y)
+      <= input.radius * input.radius
+    failure_message: The Acoustophobe is out of reach of the ripple
+  beyond_reach:
+    description: The Acoustophobe is out of the radius of the ripple
+    rule: >-
+      (input.hunter_x - input.origin_x) * (input.hunter_x - input.origin_x)
+      + (input.hunter_y - input.origin_y) * (input.hunter_y - input.origin_y)
+      > input.radius * input.radius
+    failure_message: The Acoustophobe is in reach of the ripple
+  targets_the_origin:
+    description: The Acoustophobe charges the stored origin of the sound, not the live position of the player
+    rule: output.target_x == input.origin_x && output.target_y == input.origin_y
+    failure_message: The Acoustophobe must charge the origin of the sound
+  names_the_radius:
+    description: The answer names the radius of the ripple
+    rule: output.radius == input.radius
+    failure_message: The answer names another radius
+
+  struck_by_clap_or_pebble:
+    description: Only a charged clap or a pebble strikes a Resonance Chime
+    rule: input.verb in ['clap', 'pebble']
+    failure_message: Only a clap or a pebble strikes a chime
+  rings_eight_seconds:
+    description: A struck chime sends pulses for 8 seconds
+    rule: output.duration == 8.0
+    failure_message: A chime must ring for 8 seconds
+  not_a_strike:
+    description: The sound is not a charged clap or a pebble
+    rule: "!(input.verb in ['clap', 'pebble'])"
+    failure_message: A clap or a pebble strikes a chime
+  names_the_verb:
+    description: The answer names the verb of the sound
+    rule: output.verb == input.verb
+    failure_message: The answer names another verb
+
+  is_lethal:
+    description: Crimson hazards and Acoustophobes kill on contact
+    rule: input.material in ['hazard', 'hunter']
+    failure_message: Only a hazard or a hunter kills
+  names_the_cause:
+    description: The death names what killed the player
+    rule: output.cause == input.material
+    failure_message: The death names another cause
+  is_the_exit:
+    description: Only the Exit Threshold lets the player leave
+    rule: input.material == 'exit'
+    failure_message: Only the exit lets the player leave
+  is_safe:
+    description: Cavern Stone and Velvet Moss are safe to stand on
+    rule: input.material in ['stone', 'moss']
+    failure_message: Only stone and moss are safe
+  names_the_material:
+    description: The answer names the material that the player touches
+    rule: output.material == input.material
+    failure_message: The answer names another material
+
+  stone_is_crisp_white:
+    description: Cavern Stone shows crisp white ink and reflects each ray
+    rule: input.material != 'stone' || (output.color == '#F5F5F5' && output.reflects)
+    failure_message: Stone must show white ink and reflect
+  moss_is_muted_sage:
+    description: Velvet Moss shows muted sage ink and absorbs each ray
+    rule: input.material != 'moss' || (output.color == '#3A5A40' && !output.reflects)
+    failure_message: Moss must show sage ink and absorb
+  hazard_is_crimson:
+    description: Crimson hazards show vibrating crimson ink
+    rule: input.material != 'hazard' || output.color == '#FF2A4B'
+    failure_message: A hazard must show crimson ink
+  chime_is_cyan:
+    description: Resonance Chimes show electric cyan ink
+    rule: input.material != 'chime' || output.color == '#00F0FF'
+    failure_message: A chime must show cyan ink
+  exit_is_gold:
+    description: The Exit Threshold shows warm gold ink
+    rule: input.material != 'exit' || output.color == '#FFD166'
+    failure_message: The exit must show gold ink
+
+operations:
+  emit_sound:
+    description: Give the sonar radius of a sound, or its silence on Velvet Moss
+    input: sound_request
+    output:
+      - ripple:
+          - carries
+          - footstep_is_small
+          - landing_scales_with_the_fall
+          - tap_is_tight
+          - clap_scales_with_the_charge
+          - pebble_scales_with_the_impact
+          - chime_pulse_is_steady
+      - silence: [absorbed_by_moss, names_the_surface]
+
+  hear_ripple:
+    description: Decide if an Acoustophobe hears a ripple, and where it charges
+    input: hearing_request
+    output:
+      - charge: [within_reach, targets_the_origin]
+      - unheard: [beyond_reach, names_the_radius]
+
+  strike_chime:
+    description: Decide if a sound strikes a Resonance Chime
+    input: strike_request
+    output:
+      - resonance: [struck_by_clap_or_pebble, rings_eight_seconds]
+      - no_resonance: [not_a_strike, names_the_verb]
+
+  resolve_contact:
+    description: Decide what happens when the player touches a thing
+    input: contact
+    output:
+      - perished: [is_lethal, names_the_cause]
+      - escaped: [is_the_exit, names_the_material]
+      - footing: [is_safe, names_the_material]
+
+  ink_signature:
+    description: Give the ink of a material that a sonar ray touches
+    input: ink_request
+    output:
+      - ink:
+          - stone_is_crisp_white
+          - moss_is_muted_sage
+          - hazard_is_crimson
+          - chime_is_cyan
+          - exit_is_gold

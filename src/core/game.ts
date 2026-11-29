@@ -1,0 +1,155 @@
+import { resolveContacts } from './contacts'
+import { centerOf } from './geometry'
+import { alertHunter, createHunter, stepHunter, touchedByWave } from './hunters'
+import { stepPebble, throwPebble } from './pebbles'
+import { createPlayer, stepPlayer } from './player'
+import { inkLife } from './sonar'
+import { emitSound, emitSounds, strikeChime } from './sounds'
+import { tuning } from './tuning'
+import type { Controls, Game, GameEvent, Level, Pending, Player, Sound } from './types'
+
+export const createGame = (level: Level, deaths: number): Game =>
+  emitSound(
+    {
+      level,
+      time: 0,
+      status: 'playing',
+      statusTime: 0,
+      deaths,
+      player: createPlayer(level.spawn),
+      hunters: level.enemies.map((spot) => createHunter(spot)),
+      pebbles: [],
+      chimes: level.chimes.map((spot) => ({ ...spot, remaining: 0, pulseTimer: 0, revealed: 0 })),
+      waves: [],
+      strokes: [],
+      pending: [],
+      exitLit: 0,
+      events: [],
+    },
+    { x: level.spawn.x + 9, y: level.spawn.y + 10, verb: 'tap', surface: 'air', intensity: 0 },
+  )
+
+const voiceOf = (player: Player): Sound => ({
+  ...centerOf(player),
+  verb: 'tap',
+  surface: 'air',
+  intensity: 0,
+})
+
+const pulse = (
+  player: Player,
+  controls: Controls,
+  dt: number,
+): readonly [Player, readonly Sound[]] => {
+  if (controls.pulse) {
+    return [{ ...player, charging: true, charge: player.charging ? player.charge + dt : 0 }, []]
+  }
+  if (!player.charging) return [player, []]
+  const released = { ...player, charging: false, charge: 0 }
+  if (player.charge < tuning.tapTime) return [released, [voiceOf(player)]]
+  const intensity = Math.min(1, (player.charge - tuning.tapTime) / tuning.fullCharge)
+  return [released, [{ ...voiceOf(player), verb: 'clap', intensity }]]
+}
+
+const actPlayer = (game: Game, controls: Controls, dt: number): Game => {
+  const step = stepPlayer(game.player, controls, game.level.platforms, dt)
+  const [player, voice] = pulse(step.player, controls, dt)
+  const throwing = controls.pebble && !player.pebbleHeld && player.cooldown <= 0
+  const events: readonly GameEvent[] = [
+    ...(step.jumped ? [{ kind: 'jump' } as const] : []),
+    ...(throwing ? [{ kind: 'throw' } as const] : []),
+  ]
+  const moved = {
+    ...game,
+    player: {
+      ...player,
+      pebbleHeld: controls.pebble,
+      cooldown: throwing ? tuning.pebbleCooldown : Math.max(0, player.cooldown - dt),
+    },
+    pebbles: throwing ? [...game.pebbles, throwPebble(player, controls.aim)] : game.pebbles,
+    events: [...game.events, ...events],
+  }
+  return emitSounds(moved, [...step.sounds, ...voice])
+}
+
+const actPebbles = (game: Game, dt: number): Game => {
+  const steps = game.pebbles.map((pebble) =>
+    stepPebble(pebble, game.level.platforms, game.chimes, dt),
+  )
+  const moved = {
+    ...game,
+    pebbles: steps.flatMap((step) => (step.pebble === undefined ? [] : [step.pebble])),
+  }
+  const struck = steps.flatMap((step) => step.struck)
+  const sounded = emitSounds(
+    moved,
+    steps.flatMap((step) => step.sounds),
+  )
+  return struck.reduce((current, index) => strikeChime(current, index, 'pebble'), sounded)
+}
+
+const actChimes = (game: Game, dt: number): Game => {
+  const ticked = game.chimes.map((chime) => {
+    const remaining = Math.max(0, chime.remaining - dt)
+    const pulseTimer = chime.remaining > 0 ? chime.pulseTimer - dt : 0
+    const revealed = touchedByWave(chime, game.waves, game.time, dt)
+      ? tuning.hunterRevealTime
+      : Math.max(0, chime.revealed - dt)
+    return {
+      ...chime,
+      remaining,
+      revealed,
+      pulseTimer: pulseTimer <= 0 && remaining > 0 ? tuning.chimePulseInterval : pulseTimer,
+    }
+  })
+  const pulses: readonly Sound[] = game.chimes.flatMap((chime, index) => {
+    const after = ticked[index]
+    const fired = after !== undefined && after.remaining > 0 && chime.pulseTimer <= dt
+    return fired
+      ? [{ x: chime.x, y: chime.y, verb: 'chime', surface: 'air', intensity: 0 } as const]
+      : []
+  })
+  return emitSounds({ ...game, chimes: ticked }, pulses)
+}
+
+const settle = (game: Game, item: Pending): Game => {
+  if (item.kind === 'strike') return strikeChime(game, item.chime, item.verb)
+  const event: GameEvent = { kind: 'alert', x: item.target.x, y: item.target.y }
+  return {
+    ...game,
+    hunters: game.hunters.map((hunter, index) =>
+      index === item.hunter ? alertHunter(hunter, item.target) : hunter,
+    ),
+    events: [...game.events, event],
+  }
+}
+
+const actPending = (game: Game): Game => {
+  const due = game.pending.filter((item) => item.at <= game.time)
+  const waiting = game.pending.filter((item) => item.at > game.time)
+  return due.reduce<Game>((current, item) => settle(current, item), { ...game, pending: waiting })
+}
+
+const actWorld = (game: Game, dt: number): Game => ({
+  ...game,
+  hunters: game.hunters.map((hunter) => stepHunter(hunter, game.waves, game.time, dt)),
+  exitLit: touchedByWave(
+    centerOf(game.level.exit),
+    game.waves.filter((wave) => wave.verb !== 'chime'),
+    game.time,
+    dt,
+  )
+    ? tuning.exitLitTime
+    : Math.max(0, game.exitLit - dt),
+  waves: game.waves.filter((wave) => (game.time - wave.born) * tuning.waveSpeed < wave.radius + 60),
+  strokes: game.strokes.filter(
+    (stroke) => game.time < stroke.born || inkLife(stroke, game.time) > 0,
+  ),
+})
+
+export const stepGame = (game: Game, controls: Controls, dt: number): Game => {
+  const fresh: Game = { ...game, time: game.time + dt, events: [] }
+  if (game.status !== 'playing') return { ...fresh, statusTime: game.statusTime + dt }
+  const acted = actChimes(actPebbles(actPlayer(fresh, controls, dt), dt), dt)
+  return resolveContacts(actWorld(actPending(acted), dt))
+}

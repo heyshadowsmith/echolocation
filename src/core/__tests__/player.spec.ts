@@ -1,0 +1,148 @@
+import { describe, expect, it } from 'vitest'
+import { createPlayer, stepPlayer, type PlayerStep } from '../player'
+import type { Controls, Platform, Player } from '../types'
+import { idle } from './fixtures'
+
+const floor: Platform = { x: 0, y: 500, w: 1000, h: 100, mat: 'stone' }
+const moss: Platform = { x: 0, y: 500, w: 1000, h: 100, mat: 'moss' }
+const wall: Platform = { x: 300, y: 0, w: 20, h: 500, mat: 'stone' }
+const leftWall: Platform = { x: 60, y: 0, w: 20, h: 500, mat: 'stone' }
+const ceiling: Platform = { x: 0, y: 400, w: 1000, h: 20, mat: 'stone' }
+const spikes: Platform = { x: 0, y: 500, w: 1000, h: 30, mat: 'hazard' }
+
+const right: Controls = { ...idle, right: true }
+const left: Controls = { ...idle, left: true }
+const jump: Controls = { ...idle, jump: true }
+
+interface Run {
+  player: Player
+  steps: readonly PlayerStep[]
+}
+
+const play = (player: Player, platforms: readonly Platform[], inputs: readonly Controls[]): Run =>
+  inputs.reduce<Run>(
+    (state, controls) => {
+      const step = stepPlayer(state.player, controls, platforms, 1 / 60)
+      return { player: step.player, steps: [...state.steps, step] }
+    },
+    { player, steps: [] },
+  )
+
+const repeat = (controls: Controls, frames: number): readonly Controls[] =>
+  Array.from({ length: frames }, () => controls)
+
+const standing = (platforms: readonly Platform[] = [floor]): Player =>
+  play(createPlayer({ x: 100, y: 470 }), platforms, repeat(idle, 10)).player
+
+const sounds = (run: Run) => run.steps.flatMap((step) => step.sounds)
+
+describe('createPlayer', () => {
+  it('starts still and in the air at the spawn point', () => {
+    const player = createPlayer({ x: 5, y: 6 })
+    expect([player.x, player.y, player.vx, player.grounded, player.ground]).toStrictEqual([
+      5,
+      6,
+      0,
+      false,
+      'air',
+    ])
+  })
+})
+
+describe('stepPlayer', () => {
+  it('stands on stone', () => {
+    const player = standing()
+    expect([player.grounded, player.ground, player.y]).toStrictEqual([true, 'stone', 470])
+  })
+
+  it('stands on moss', () => {
+    expect(standing([moss]).ground).toBe('moss')
+  })
+
+  it('falls through a hazard, which is not solid', () => {
+    const player = play(createPlayer({ x: 100, y: 470 }), [spikes], repeat(idle, 10)).player
+    expect(player.y).toBeGreaterThan(470)
+  })
+
+  it('runs right and faces right', () => {
+    const player = play(standing(), [floor], repeat(right, 30)).player
+    expect([player.vx, player.facing]).toStrictEqual([230, 1])
+  })
+
+  it('runs left and faces left', () => {
+    const player = play(standing(), [floor], repeat(left, 30)).player
+    expect([player.vx, player.facing]).toStrictEqual([-230, -1])
+  })
+
+  it('keeps its facing when it stops', () => {
+    const player = play(standing(), [floor], [...repeat(left, 30), ...repeat(idle, 30)]).player
+    expect([player.vx, player.facing]).toStrictEqual([0, -1])
+  })
+
+  it('stops at a wall on the right', () => {
+    const player = play(standing([floor, wall]), [floor, wall], repeat(right, 90)).player
+    expect([player.x, player.vx]).toStrictEqual([282, 0])
+  })
+
+  it('stops at a wall on the left', () => {
+    const player = play(standing([floor, leftWall]), [floor, leftWall], repeat(left, 60)).player
+    expect([player.x, player.vx]).toStrictEqual([80, 0])
+  })
+
+  it('jumps from the ground', () => {
+    const run = play(standing(), [floor], [jump])
+    expect([run.steps[0]?.jumped, run.player.vy < 0]).toStrictEqual([true, true])
+  })
+
+  it('does not jump again while the key is held', () => {
+    const run = play(standing(), [floor], repeat(jump, 40))
+    expect(run.steps.filter((step) => step.jumped)).toHaveLength(1)
+  })
+
+  it('jumps lower when the key is released early', () => {
+    const high = play(standing(), [floor], repeat(jump, 12)).player
+    const low = play(standing(), [floor], [...repeat(jump, 4), ...repeat(idle, 8)]).player
+    expect(low.y).toBeGreaterThan(high.y)
+  })
+
+  it('hits its head on a ceiling', () => {
+    const run = play(standing([floor, ceiling]), [floor, ceiling], repeat(jump, 6))
+    expect(run.player.y).toBeGreaterThanOrEqual(420)
+  })
+
+  it('jumps a moment after it leaves a ledge', () => {
+    const ledge: Platform = { x: 0, y: 500, w: 130, h: 100, mat: 'stone' }
+    const start = play(standing([ledge]), [ledge], repeat(right, 12)).player
+    const run = play(start, [ledge], [...repeat(right, 2), jump])
+    expect(run.steps.some((step) => step.jumped)).toBe(true)
+  })
+
+  it('jumps when the key is pressed just before it lands', () => {
+    const air = createPlayer({ x: 100, y: 440 })
+    const run = play(air, [floor], [...repeat(idle, 8), jump, ...repeat(jump, 6)])
+    expect(run.steps.some((step) => step.jumped)).toBe(true)
+  })
+
+  it('makes footsteps on stone', () => {
+    const run = play(standing(), [floor], repeat(right, 60))
+    expect(new Set(sounds(run).map((sound) => `${sound.verb}:${sound.surface}`))).toStrictEqual(
+      new Set(['footstep:stone']),
+    )
+  })
+
+  it('makes footsteps on moss, which the moss absorbs later', () => {
+    const run = play(standing([moss]), [moss], repeat(right, 60))
+    expect(sounds(run).every((sound) => sound.surface === 'moss')).toBe(true)
+  })
+
+  it('makes no footstep while it stands still', () => {
+    expect(sounds(play(standing(), [floor], repeat(idle, 60)))).toStrictEqual([])
+  })
+
+  it('makes a landing sound that grows with the fall', () => {
+    const low = sounds(play(createPlayer({ x: 100, y: 468 }), [floor], repeat(idle, 40)))
+    const high = sounds(play(createPlayer({ x: 100, y: 100 }), [floor], repeat(idle, 60)))
+    expect([low, high.map((sound) => sound.verb)]).toStrictEqual([[], ['landing']])
+    expect(high[0]?.intensity).toBeGreaterThan(0.3)
+  })
+})

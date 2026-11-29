@@ -1,0 +1,44 @@
+import { describe, expect, it } from 'vitest'
+import { acoustics } from '../acoustics'
+import { runOperation } from '../contract/domain.generated'
+import { inkOf, inkSignatures } from '../ink'
+import type { InkMaterial } from '../types'
+
+describe('acoustics through the contract', () => {
+  it('gives each verb its radius', () => {
+    const radii = (['footstep', 'landing', 'tap', 'clap', 'pebble', 'chime'] as const).map(
+      (verb) => {
+        const result = runOperation(acoustics, 'emit_sound', {
+          verb,
+          surface: 'stone',
+          intensity: 1,
+        })
+        return result.ok && result.output === 'ripple' && result.value.radius
+      },
+    )
+    expect(radii).toStrictEqual([110, 330, 210, 650, 330, 360])
+  })
+
+  it('resolves each contact', () => {
+    const outputs = (['hazard', 'hunter', 'exit', 'stone', 'moss'] as const).map(
+      (material) => runOperation(acoustics, 'resolve_contact', { material }).ok,
+    )
+    expect(outputs).toStrictEqual([true, true, true, true, true])
+  })
+})
+
+describe('ink', () => {
+  it('gives each material the ink of the contract', () => {
+    expect([inkOf('stone'), inkOf('moss')]).toStrictEqual([
+      { color: '#F5F5F5', reflects: true },
+      { color: '#3A5A40', reflects: false },
+    ])
+  })
+
+  it('falls back to white ink for an unknown material', () => {
+    expect([inkOf('glass' as InkMaterial), inkSignatures(['glass' as InkMaterial])]).toStrictEqual([
+      { color: '#F5F5F5', reflects: true },
+      { glass: { color: '#F5F5F5', reflects: true } },
+    ])
+  })
+})

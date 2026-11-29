@@ -1,0 +1,71 @@
+# Echolocation
+
+A 2D stealth platformer in a cavern that is completely black.
+Sound is the only light.
+Each step, landing, pulse and pebble sends a sonar wave.
+The wave draws the cavern in wet ink for approximately 4 seconds, then the ink dries and goes dark.
+Blind hunters, the Acoustophobes, hear the same waves.
+
+The design is in [the game design document](docs/game-design-document.pdf).
+
+## Play
+
+Run these commands:
+
+```bash
+pnpm install
+pnpm dev
+```
+
+Then open the address that Vite shows, and select a stage.
+
+| Action       | Keyboard and mouse                   | Touch             | Sonar radius            |
+| ------------ | ------------------------------------ | ----------------- | ----------------------- |
+| Move         | `A` and `D`, or the arrow keys       | The left joystick | 110 px for each step    |
+| Jump         | `W` or the up arrow                  | `JUMP`            | 140 to 330 px on land   |
+| Tap pulse    | Tap `Space`, `E` or the left button  | Tap `PULSE`       | 210 px                  |
+| Charged clap | Hold `Space`, `E` or the left button | Hold `PULSE`      | 210 to 650 px           |
+| Pebble       | `F`, or the right button to aim      | `PEBBLE`          | 90 to 330 px per bounce |
+
+Velvet Moss absorbs steps, landings and pebbles.
+A clap or a pebble makes a Resonance Chime pulse for 8 seconds.
+An Acoustophobe charges the origin of a sound, not your position.
+
+## Stages
+
+1. **The Hollow**: taps and claps, jumps, arches that send echoes back, and crimson spike pits.
+2. **Velvet Silence**: moss bridges, pebbles, and a gauntlet under Resonance Chimes.
+3. **The Listener**: patrols of Acoustophobes, moss catwalks above them, and pebble lures.
+
+## How the code works
+
+The project starts from [Agentic Dev Vue Starter](https://github.com/heyshadowsmith/agentic-dev-vue-starter).
+Its rules apply: read `AGENTS.md` before you change code.
+
+- `src/core/` is the pure game: physics, sonar rays, ink, hunters, pebbles and chimes.
+  One function, `stepGame`, moves the game forward 1/60 of a second.
+- `src/game/` is the shell: the loop with a fixed time step, the canvas renderer, the input and the Web Audio synthesizer.
+  The game has no image or sound file.
+- `src/views/HomeView.vue` shows the canvas, the stage menu, the display and the touch controls.
+
+## The acoustic contract
+
+[urn-forge](https://github.com/heyshadowsmith/urn-forge) checks the acoustic rules of the design.
+`contract/domain.manifest.yaml` states them, for example the radius of each sound and the ink color of each material.
+`contract/features/` holds the Gherkin scenarios that cover each rule.
+
+The game uses each rule through the generated harness, `runOperation`.
+The harness checks each input and each answer at run time.
+A broken rule shows as a contract violation on the screen.
+
+Run these commands to check the contract:
+
+```bash
+pnpm contract:compile  # write src/core/contract/domain.generated.ts again
+pnpm check:contract    # urn-forge verify: gates 1 to 4
+pnpm test:contract     # urn-forge test: the scenarios
+```
+
+urn-forge is not on npm yet.
+`vendor/urn-forge-0.3.0.tgz` is a package of urn-forge 0.3.0.
+To update it, run `npm run pack:tarball` in urn-forge, and copy the new file to `vendor/`.

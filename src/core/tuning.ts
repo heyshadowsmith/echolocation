@@ -1,0 +1,38 @@
+export const tuning = {
+  gravity: 2100,
+  maxFall: 1300,
+  runSpeed: 230,
+  groundAccel: 2600,
+  airAccel: 1500,
+  jumpSpeed: 700,
+  jumpCut: 0.45,
+  coyoteTime: 0.09,
+  jumpBuffer: 0.12,
+  stepInterval: 0.34,
+  stepMinSpeed: 60,
+  landingMinSpeed: 200,
+  tapTime: 0.2,
+  fullCharge: 1,
+  waveSpeed: 720,
+  inkLife: 4,
+  pebbleGravity: 1400,
+  pebbleSpeed: 620,
+  pebbleRestitution: 0.55,
+  pebbleMaxBounces: 3,
+  pebbleCooldown: 0.45,
+  pebbleImpactScale: 700,
+  pebbleLife: 6,
+  chimePulseInterval: 0.9,
+  hunterPatrolSpeed: 55,
+  hunterChargeSpeed: 270,
+  hunterSearchTime: 1.6,
+  hunterRevealTime: 1.3,
+  exitLitTime: 2.5,
+  restartDelay: 1.2,
+  maxStrokes: 5000,
+  strokeGap: 48,
+} as const
+
+export const playerSize = { w: 18, h: 30 } as const
+export const hunterSize = { w: 34, h: 40 } as const
+export const pebbleSize = 6

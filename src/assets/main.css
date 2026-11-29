@@ -1,0 +1,38 @@
+@layer ui-sdk;
+@import 'tailwindcss';
+@import '@ui-sdk/core/web.css' layer(components);
+
+@theme {
+  --font-mono: ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, Consolas, monospace;
+}
+
+:root {
+  --accent: light-dark(oklch(0.53 0.17 45), oklch(0.76 0.16 52));
+  --accent-foreground: light-dark(oklch(1 0 0), oklch(0.145 0 0));
+  --ui-font-sans: var(--font-mono);
+  --ui-font-mono: var(--font-mono);
+  --ui-primary: var(--accent);
+  --ui-primary-foreground: var(--accent-foreground);
+  --ui-ring: var(--accent);
+  --ui-ring-border: var(--accent);
+  --ui-border: light-dark(oklch(0.82 0 0), oklch(0.34 0 0));
+}
+
+:root {
+  color-scheme: dark;
+}
+
+@layer base {
+  body {
+    background: var(--ui-background);
+    color: var(--ui-foreground);
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+    line-height: 1.55;
+  }
+
+  ::selection {
+    background: var(--accent);
+    color: var(--accent-foreground);
+  }
+}
