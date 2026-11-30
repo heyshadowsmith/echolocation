@@ -15,6 +15,7 @@ describe('title screen', () => {
       'Stage 03 · THE LISTENER',
       'Stage 04 · THE ROLLING DARK',
       'Endless descent',
+      'Random cavern',
     ])
   })
 
@@ -49,5 +50,17 @@ describe('endless descent', () => {
     const wrapper = await mountApp()
     await wrapper.findAll('button')[4]?.trigger('click')
     expect(wrapper.text()).toMatch(/Seed \d+/)
+  })
+})
+
+describe('random cavern', () => {
+  it('starts one generated cavern with a fresh seed, even with a seed in the address', async () => {
+    const wrapper = await mountApp('/?seed=42')
+    await wrapper.findAll('button')[5]?.trigger('click')
+    expect([/DEPTH [1-6] ·/.test(wrapper.text()), /Seed \d+/.test(wrapper.text())]).toStrictEqual([
+      true,
+      true,
+    ])
+    expect(wrapper.text()).not.toContain('Seed 42')
   })
 })

@@ -12,7 +12,7 @@ import { render } from './renderer'
 const dt = 1 / 60
 const maxFrame = 0.25
 
-type Mode = 'stages' | 'descent'
+type Mode = 'stages' | 'descent' | 'random'
 
 export interface SessionView {
   mode: Mode
@@ -30,6 +30,7 @@ export interface Session {
   touch: TouchState
   start: (stage: number) => void
   descend: (seed: number) => void
+  explore: (seed: number, depth: number) => void
   dispose: () => void
 }
 
@@ -63,7 +64,7 @@ const publish = (state: State, report: Report) => {
 }
 
 const levelOf = (state: State): Level | undefined =>
-  state.mode === 'descent' ? generateLevel(state.seed, state.depth) : stages[state.stage]
+  state.mode === 'stages' ? stages[state.stage] : generateLevel(state.seed, state.depth)
 
 const load = (state: State, deaths: number) => {
   const level = levelOf(state)
@@ -76,6 +77,10 @@ const load = (state: State, deaths: number) => {
 }
 
 const nextLevel = (state: State) => {
+  if (state.mode === 'random') {
+    state.won = true
+    return
+  }
   if (state.mode === 'descent') state.depth += 1
   else state.stage += 1
   load(state, state.game.deaths)
@@ -116,6 +121,21 @@ const fitCanvas = (canvas: HTMLCanvasElement) => {
   canvas.height = Math.round(canvas.clientHeight * ratio)
 }
 
+const listen = (canvas: HTMLCanvasElement, unlock: () => void): (() => void) => {
+  const resize = () => {
+    fitCanvas(canvas)
+  }
+  fitCanvas(canvas)
+  addEventListener('resize', resize)
+  addEventListener('pointerdown', unlock)
+  addEventListener('keydown', unlock)
+  return () => {
+    removeEventListener('resize', resize)
+    removeEventListener('pointerdown', unlock)
+    removeEventListener('keydown', unlock)
+  }
+}
+
 export const createSession = (canvas: HTMLCanvasElement, report: Report): Session => {
   const context = canvas.getContext('2d')
   const synth = createSynth()
@@ -134,12 +154,9 @@ export const createSession = (canvas: HTMLCanvasElement, report: Report): Sessio
     landedAt: -1,
   }
   const clock = { frame: 0, last: 0, carry: 0 }
-  const resize = () => {
-    fitCanvas(canvas)
-  }
-  const unlock = () => {
+  const unlisten = listen(canvas, () => {
     if (state.running) synth.resume()
-  }
+  })
 
   const tick = (now: number) => {
     const elapsed = clock.last === 0 ? 0 : (now - clock.last) / 1000
@@ -153,27 +170,27 @@ export const createSession = (canvas: HTMLCanvasElement, report: Report): Sessio
     clock.frame = requestAnimationFrame(tick)
   }
 
-  fitCanvas(canvas)
-  addEventListener('resize', resize)
-  addEventListener('pointerdown', unlock)
-  addEventListener('keydown', unlock)
   clock.frame = requestAnimationFrame(tick)
+
+  const launch = (route: Route) => {
+    synth.resume()
+    begin(state, route, report)
+  }
 
   return {
     touch: input.touch,
     start: (index) => {
-      synth.resume()
-      begin(state, { mode: 'stages', stage: index, depth: 1, seed: 0 }, report)
+      launch({ mode: 'stages', stage: index, depth: 1, seed: 0 })
+    },
+    explore: (seed, depth) => {
+      launch({ mode: 'random', stage: 0, depth, seed })
     },
     descend: (seed) => {
-      synth.resume()
-      begin(state, { mode: 'descent', stage: 0, depth: 1, seed }, report)
+      launch({ mode: 'descent', stage: 0, depth: 1, seed })
     },
     dispose: () => {
       cancelAnimationFrame(clock.frame)
-      removeEventListener('resize', resize)
-      removeEventListener('pointerdown', unlock)
-      removeEventListener('keydown', unlock)
+      unlisten()
       input.dispose()
     },
   }

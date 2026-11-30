@@ -24,13 +24,19 @@ const stageLabel = (index: number) => `Stage ${String(index + 1).padStart(2, '0'
 const title = computed(() => {
   const current = view.value
   if (current === undefined) return ''
-  if (current.mode === 'descent') return current.name
+  if (current.mode !== 'stages') return current.name
   return `${stageLabel(current.stage)} · ${current.name}`
 })
 
 const start = (index: number) => {
   playing.value = true
   session.value?.start(index)
+}
+
+const explore = () => {
+  const seed = freshSeed()
+  playing.value = true
+  session.value?.explore(seed, 1 + (seed % 6))
 }
 
 const descend = () => {
@@ -70,7 +76,7 @@ onBeforeUnmount(() => {
       class="pointer-events-none absolute top-0 left-0 flex flex-col gap-1 p-4 text-xs tracking-widest uppercase"
     >
       <span>{{ title }}</span>
-      <span v-if="view.mode === 'descent'" class="text-white/50">Seed {{ view.seed }}</span>
+      <span v-if="view.mode !== 'stages'" class="text-white/50">Seed {{ view.seed }}</span>
       <span class="text-white/50">Deaths {{ view.deaths }}</span>
       <span v-if="view.violations > 0" class="text-[#FF2A4B]">
         Contract violations {{ view.violations }}
@@ -110,12 +116,20 @@ onBeforeUnmount(() => {
           {{ stageLabel(index) }} · {{ stage.name }}
         </Button>
       </div>
-      <Button
-        class="border border-[#FFD166]/70 bg-transparent px-5 py-2 text-xs tracking-widest text-[#FFD166] uppercase hover:bg-[#FFD166]/10"
-        @click="descend"
-      >
-        Endless descent
-      </Button>
+      <div class="flex flex-wrap justify-center gap-3">
+        <Button
+          class="border border-[#FFD166]/70 bg-transparent px-5 py-2 text-xs tracking-widest text-[#FFD166] uppercase hover:bg-[#FFD166]/10"
+          @click="descend"
+        >
+          Endless descent
+        </Button>
+        <Button
+          class="border border-white/40 bg-transparent px-5 py-2 text-xs tracking-widest text-[#F5F5F5] uppercase hover:bg-white/10"
+          @click="explore"
+        >
+          Random cavern
+        </Button>
+      </div>
       <p class="max-w-md text-xs text-white/40">
         Each exit leads deeper into a new cavern. Add ?seed= to the address to replay one.
       </p>

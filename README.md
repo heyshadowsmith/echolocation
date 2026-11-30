@@ -54,6 +54,9 @@ Deeper caverns are longer, with wider gaps, more chime gauntlets and more hunter
 The seed shows on the screen and in the address.
 To play a cavern again, or to give it to a friend, open the address with the same `?seed=`.
 
+Select **Random cavern** to play one cavern from a new seed, at a random depth from 1 to 6.
+When you reach its exit, the game goes back to the menu.
+
 The generator builds each cavern from chunks.
 The chunks are runs, spike pits, stepping stones, moss bridges and chime gauntlets.
 There are also floors with a rolling eye, and hunter corridors with moss catwalks.
