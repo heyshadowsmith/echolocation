@@ -134,6 +134,12 @@ describe('stepPlayer', () => {
     ]).toStrictEqual([1, -540 + 35, ['flap']])
   })
 
+  it('keeps the full hop of a flap when the key is let go', () => {
+    const jumped = play(standing(), [floor], repeat(jump, 12))
+    const run = play(jumped.player, [floor], [idle, jump, idle, idle])
+    expect(run.steps[3]?.player.vy).toBe(-540 + 35 * 3)
+  })
+
   it('flaps after it walks off a ledge', () => {
     const ledge: Platform = { x: 0, y: 500, w: 120, h: 100, mat: 'stone' }
     const off = play(standing([ledge]), [ledge], repeat(right, 20))

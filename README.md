@@ -31,6 +31,7 @@ Then open the address that Vite shows, and select a stage.
 
 The wanderer can flap its moth wings once in the air, after a jump or a fall.
 The flap is a smaller second hop, approximately 60% of a jump.
+The flap always gives its full hop, even if you release the button quickly.
 It makes a soft flutter that paints the cave near you, and a hunter can hear it.
 When you land, you can flap again.
 
@@ -78,7 +79,7 @@ Open that address and select **Shared cavern** to play the same cavern.
 The generator builds each cavern from chunks.
 The chunks are runs, spike pits, stepping stones, moss bridges and chime gauntlets.
 There are also floors with a rolling eye, and hunter corridors with moss catwalks.
-Chasms and high ledges need a flap, because one jump cannot cross or climb them.
+Chasms and high ledges need a flap.
 Each gap and step stays in the limits of a jump.
 A test runs a bot through 144 generated caverns, and the bot must finish each one.
 

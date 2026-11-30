@@ -83,8 +83,8 @@ const jumpFrom = (player: Player, controls: Controls, dt: number): Player => {
   const pressed = controls.jump && !player.jumpHeld
   const buffer = pressed ? tuning.jumpBuffer : Math.max(0, player.buffer - dt)
   const coyote = player.grounded ? tuning.coyoteTime : Math.max(0, player.coyote - dt)
-  const cut = !controls.jump && player.vy < 0 ? tuning.jumpCut : 1
   const flapped = player.flapped && !player.grounded
+  const cut = !controls.jump && player.vy < 0 && !flapped ? tuning.jumpCut : 1
   const base = { ...player, buffer, coyote, flapped, jumpHeld: controls.jump, vy: player.vy * cut }
   if (buffer > 0 && coyote > 0) {
     return { ...base, vy: -tuning.jumpSpeed, buffer: 0, coyote: 0, grounded: false }

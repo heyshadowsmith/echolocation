@@ -169,12 +169,13 @@ describe('flap chunks', () => {
 
   it('raise a ledge higher than one jump can reach', () => {
     const [low, high] = ledgeChunk({ x: 0, y: 900 }, roll).platforms
-    expect([(low?.y ?? 0) - (high?.y ?? 0), reach < 150]).toStrictEqual([150, true])
+    expect([(low?.y ?? 0) - (high?.y ?? 0), reach < 120]).toStrictEqual([120, true])
   })
 
   it('open a chasm wider than one jump can cross', () => {
     const [pit] = chasmChunk({ x: 0, y: 900 }, roll).platforms
-    expect([(pit?.w ?? 0) >= 200, pit?.mat]).toStrictEqual([true, 'hazard'])
+    const across = ((2 * tuning.jumpSpeed) / tuning.gravity) * tuning.runSpeed
+    expect([(pit?.w ?? 0) > across, pit?.mat]).toStrictEqual([true, 'hazard'])
   })
 })
 
