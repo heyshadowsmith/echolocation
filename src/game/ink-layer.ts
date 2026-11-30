@@ -1,7 +1,8 @@
-import { inkLook, type InkLook } from '@/core/ink-look'
-import type { Stroke } from '@/core/types'
+import { inkOf } from '@/core/ink'
+import { inkLook, waveRings, type InkLook } from '@/core/ink-look'
+import { tuning } from '@/core/tuning'
+import type { Stroke, Wave } from '@/core/types'
 import type { Camera } from './camera'
-import type { Style } from './styles'
 
 type Context = CanvasRenderingContext2D
 
@@ -58,56 +59,40 @@ const dripPath = (stroke: Stroke, segment: Segment, look: InkLook): Path2D => {
   return path
 }
 
-interface Brush {
-  style: Style
-  color: string
-}
-
-const drawGlow = (context: Context, path: Path2D, look: InkLook, brush: Brush) => {
-  if (brush.style.glow <= 0) return
+const drawGlow = (context: Context, path: Path2D, look: InkLook) => {
   context.setLineDash([])
-  context.globalAlpha = look.alpha * look.glow * 0.16 * brush.style.glow
-  context.lineWidth = look.width * 4.5 * brush.style.width
+  context.globalAlpha = look.alpha * look.glow * 0.16
+  context.lineWidth = look.width * 4.5
   context.stroke(path)
 }
 
-const strand = (segment: Segment, offset: number): Path2D =>
-  line({
-    x1: segment.x1 + offset * 0.7,
-    y1: segment.y1 + offset,
-    x2: segment.x2 - offset * 0.5,
-    y2: segment.y2 + offset * 0.8,
-  })
-
-const drawCore = (context: Context, segment: Segment, look: InkLook, brush: Brush) => {
-  const { style } = brush
+const drawCore = (context: Context, path: Path2D, look: InkLook) => {
   context.setLineDash(look.dash)
-  context.globalAlpha = style.strands > 1 ? look.alpha * 0.6 : look.alpha
-  context.lineWidth = (look.width + look.flash * 1.6) * style.width
-  for (let index = 0; index < style.strands; index += 1) {
-    context.stroke(strand(segment, (index - (style.strands - 1) / 2) * 1.1))
-  }
+  context.globalAlpha = look.alpha
+  context.lineWidth = look.width + look.flash * 1.6
+  context.stroke(path)
   if (look.flash <= 0) return
-  context.strokeStyle = style.additive ? '#FFFFFF' : style.figure
+  context.strokeStyle = '#FFFFFF'
   context.globalAlpha = look.flash * 0.85
-  context.lineWidth = look.width * 0.7 * style.width
-  context.stroke(line(segment))
+  context.lineWidth = look.width * 0.7
+  context.stroke(path)
 }
 
-const drawStroke = (context: Context, stroke: Stroke, time: number, style: Style) => {
+const drawStroke = (context: Context, stroke: Stroke, time: number) => {
   const look = inkLook(stroke, time)
   if (look === undefined) return
   const segment = segmentOf(stroke, look)
-  const brush: Brush = { style, color: style.colors[stroke.mat] }
-  context.strokeStyle = brush.color
-  drawGlow(context, line(segment), look, brush)
-  drawCore(context, segment, look, brush)
+  const path = line(segment)
+  const color = inkOf(stroke.mat).color
+  context.strokeStyle = color
+  drawGlow(context, path, look)
+  drawCore(context, path, look)
   if (look.drip <= 0.5) return
   context.setLineDash([])
-  context.strokeStyle = brush.color
-  context.fillStyle = brush.color
+  context.strokeStyle = color
+  context.fillStyle = color
   context.globalAlpha = look.alpha * 0.85
-  context.lineWidth = Math.max(0.8, look.width * 0.6) * style.width
+  context.lineWidth = Math.max(0.8, look.width * 0.6)
   const drip = dripPath(stroke, segment, look)
   context.stroke(drip)
   context.fill(drip)
@@ -117,13 +102,57 @@ export const drawInk = (
   context: Context,
   strokes: readonly Stroke[],
   time: number,
-  view: { camera: Camera; style: Style },
+  camera: Camera,
 ) => {
   context.save()
-  context.globalCompositeOperation = view.style.additive ? 'lighter' : 'source-over'
+  context.globalCompositeOperation = 'lighter'
   context.lineCap = 'round'
   for (const stroke of strokes) {
-    if (inView(stroke, view.camera)) drawStroke(context, stroke, time, view.style)
+    if (inView(stroke, camera)) drawStroke(context, stroke, time)
+  }
+  context.restore()
+}
+
+const strength: Readonly<Record<Wave['verb'], number>> = {
+  footstep: 0.35,
+  landing: 0.6,
+  tap: 0.7,
+  clap: 1,
+  pebble: 0.55,
+  chime: 0.8,
+  roll: 0.4,
+}
+
+const band = (context: Context, wave: Wave, radius: number, alpha: number) => {
+  const color = wave.verb === 'chime' ? '0, 240, 255' : '245, 245, 245'
+  const inner = Math.max(0, radius - 18)
+  const gradient = context.createRadialGradient(wave.x, wave.y, inner, wave.x, wave.y, radius + 2)
+  gradient.addColorStop(0, `rgba(${color}, 0)`)
+  gradient.addColorStop(0.85, `rgba(${color}, ${alpha})`)
+  gradient.addColorStop(1, `rgba(${color}, 0)`)
+  const path = new Path2D()
+  path.arc(wave.x, wave.y, radius + 2, 0, Math.PI * 2)
+  context.fillStyle = gradient
+  context.fill(path)
+}
+
+export const drawWaves = (context: Context, waves: readonly Wave[], time: number) => {
+  context.save()
+  context.globalCompositeOperation = 'lighter'
+  for (const wave of waves) {
+    const age = time - wave.born
+    const power = strength[wave.verb]
+    for (const ring of waveRings(age * tuning.waveSpeed, wave.radius)) {
+      band(context, wave, ring.radius, ring.alpha * 0.32 * power)
+    }
+    if (age < 0.12) {
+      const burst = new Path2D()
+      burst.arc(wave.x, wave.y, 4 + age * 90, 0, Math.PI * 2)
+      context.fillStyle = '#FFFFFF'
+      context.globalAlpha = (1 - age / 0.12) * 0.45 * power
+      context.fill(burst)
+      context.globalAlpha = 1
+    }
   }
   context.restore()
 }
