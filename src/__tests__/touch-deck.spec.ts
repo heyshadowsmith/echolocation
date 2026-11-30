@@ -25,7 +25,7 @@ describe('TouchDeck', () => {
   it('jumps while a finger rests on the right pad, and lets go when it lifts', async () => {
     const { deck, target } = pad()
     target?.element.dispatchEvent(pointer('pointerdown', 100, 100))
-    await vi.advanceTimersByTimeAsync(60)
+    await vi.advanceTimersByTimeAsync(90)
     target?.element.dispatchEvent(pointer('pointerup', 100, 100))
     expect(presses(deck)).toStrictEqual([
       ['jump', true],
@@ -50,6 +50,19 @@ describe('TouchDeck', () => {
     target?.element.dispatchEvent(pointer('pointermove', 102, 60))
     await vi.advanceTimersByTimeAsync(400)
     target?.element.dispatchEvent(pointer('pointerup', 102, 60))
+    expect(presses(deck)).toStrictEqual([
+      ['pulse', true],
+      ['pulse', false],
+    ])
+  })
+
+  it('does not jump for a slow swipe that has started to move', async () => {
+    const { deck, target } = pad()
+    target?.element.dispatchEvent(pointer('pointerdown', 100, 100))
+    target?.element.dispatchEvent(pointer('pointermove', 100, 92))
+    await vi.advanceTimersByTimeAsync(150)
+    target?.element.dispatchEvent(pointer('pointermove', 101, 70))
+    target?.element.dispatchEvent(pointer('pointerup', 101, 70))
     expect(presses(deck)).toStrictEqual([
       ['pulse', true],
       ['pulse', false],

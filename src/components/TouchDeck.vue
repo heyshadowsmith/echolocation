@@ -10,11 +10,18 @@ const emit = defineEmits<{
 }>()
 
 const reach = 50
-const jumpDelay = 50
+const jumpDelay = 80
 const tapLength = 70
 
 const move = ref<{ anchor: number; offset: number }>()
-const action = ref<{ x: number; y: number; dx: number; dy: number; gesture: Gesture }>()
+const action = ref<{
+  x: number
+  y: number
+  dx: number
+  dy: number
+  gesture: Gesture
+  start: number
+}>()
 const timers: { hold?: ReturnType<typeof setTimeout>; tap?: ReturnType<typeof setTimeout> } = {}
 
 const capture = (event: PointerEvent) => {
@@ -50,7 +57,14 @@ const begin = (gesture: Gesture) => {
 
 const actionDown = (event: PointerEvent) => {
   capture(event)
-  action.value = { x: event.clientX, y: event.clientY, dx: 0, dy: 0, gesture: 'pending' }
+  action.value = {
+    x: event.clientX,
+    y: event.clientY,
+    dx: 0,
+    dy: 0,
+    gesture: 'pending',
+    start: event.timeStamp,
+  }
   clearTimeout(timers.hold)
   timers.hold = setTimeout(() => {
     if (action.value?.gesture !== 'pending') return
@@ -63,7 +77,8 @@ const actionDrag = (event: PointerEvent) => {
   const current = action.value
   if (current === undefined) return
   const drag = { dx: event.clientX - current.x, dy: event.clientY - current.y }
-  const gesture = classify(current.gesture, drag)
+  const gesture = classify(current.gesture, drag, (event.timeStamp - current.start) / 1000)
+  if (gesture !== current.gesture && current.gesture === 'jump') emit('press', 'jump', false)
   if (gesture !== current.gesture) begin(gesture)
   action.value = { ...current, ...drag, gesture }
   if (gesture !== 'aim') return
@@ -81,6 +96,7 @@ const tap = () => {
 
 const releases: Readonly<Record<Gesture, () => void>> = {
   pending: tap,
+  moving: tap,
   pulse: () => {
     emit('press', 'pulse', false)
   },
