@@ -1,5 +1,4 @@
-import type { Game, GameEvent, Player, Point } from '@/core/types'
-import { createRope, snapRope, stepRope, type Rope } from './cloth'
+import type { Game, GameEvent } from '@/core/types'
 
 export interface Moment {
   at: number
@@ -15,25 +14,13 @@ export interface Anim {
   tap: Moment
   throw: Moment
   flinch: Moment
-  scarf: Rope
-  cloak: Rope
   lastVx: number
   lastTime: number
 }
 
 const never: Moment = { at: -99, value: 0 }
 
-const neckOf = (player: Player): Point => ({
-  x: player.x + player.w / 2 - player.facing * 0.5,
-  y: player.y + player.h - 21,
-})
-
-export const shoulderOf = (player: Player): Point => ({
-  x: player.x + player.w / 2 - player.facing * 2,
-  y: player.y + player.h - 20,
-})
-
-export const createAnim = (player: Player): Anim => ({
+export const createAnim = (): Anim => ({
   idle: 0,
   skid: never,
   landed: never,
@@ -42,8 +29,6 @@ export const createAnim = (player: Player): Anim => ({
   tap: never,
   throw: never,
   flinch: never,
-  scarf: createRope(neckOf(player), 6, 3.2),
-  cloak: createRope(shoulderOf(player), 4, 3.4),
   lastVx: 0,
   lastTime: 0,
 })
@@ -61,18 +46,10 @@ const remember = (anim: Anim, event: GameEvent, game: Game) => {
   if (event.verb === 'tap') anim.tap = { at, value: 1 }
 }
 
-const stepCloth = (anim: Anim, player: Player, dt: number) => {
-  const sway = Math.sin(anim.lastTime * 2.3) * 2 - player.facing * 3
-  stepRope(anim.scarf, neckOf(player), dt, sway)
-  stepRope(anim.cloak, shoulderOf(player), dt, sway * 0.5)
-}
-
 export const stepAnim = (anim: Anim, game: Game, dt: number) => {
   const { player } = game
   if (game.time < anim.lastTime) {
-    Object.assign(anim, createAnim(player))
-    snapRope(anim.scarf, neckOf(player))
-    snapRope(anim.cloak, shoulderOf(player))
+    Object.assign(anim, createAnim())
   }
   for (const event of game.events) remember(anim, event, game)
   const still = player.grounded && Math.abs(player.vx) < 5 && !player.charging && !player.aiming
@@ -83,5 +60,4 @@ export const stepAnim = (anim: Anim, game: Game, dt: number) => {
   if (player.grounded && game.time - anim.flip.at > 0.1) anim.flip = never
   anim.lastVx = player.vx
   anim.lastTime = game.time
-  stepCloth(anim, player, dt)
 }

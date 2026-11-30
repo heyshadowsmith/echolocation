@@ -85,7 +85,7 @@ Its rules apply: read `AGENTS.md` before you change code.
 - `src/game/` is the shell: the loop with a fixed time step, the canvas renderer, the input and the Web Audio synthesizer.
   The game has no image or sound file.
 - `src/game/sprites/` draws the characters in ink lines.
-  The player is a hooded wanderer with a cloak and a scarf.
+  The player is a wanderer with long ears and the wings of a moth.
   The Acoustophobe is an eyeless creature with large ears, a spined back and four thin legs.
 - `src/game/audio/` makes each sound with Web Audio.
   A reverb and an echo give the cavern its space.

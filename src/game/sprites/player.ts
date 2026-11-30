@@ -1,6 +1,6 @@
 import { tuning } from '@/core/tuning'
-import type { Game, Player, Point } from '@/core/types'
-import { shoulderOf, type Anim } from '../animator'
+import type { Game, Player } from '@/core/types'
+import type { Anim } from '../animator'
 import { arms, jointsOf, legs } from './player-limbs'
 import { poseOf, type Pose } from './player-pose'
 import { headgear } from './wanderer-parts'
@@ -19,22 +19,6 @@ const figure = (pose: Pose, player: Player): Path2D => {
   legs(path, pose, joints)
   arms(path, pose, joints, player)
   return path
-}
-
-const polyline = (points: readonly Point[], close?: Point): Path2D => {
-  const path = new Path2D()
-  for (const [index, point] of points.entries()) {
-    if (index === 0) path.moveTo(point.x, point.y)
-    else path.lineTo(point.x, point.y)
-  }
-  if (close !== undefined) path.lineTo(close.x, close.y)
-  return path
-}
-
-const drawCloth = (context: Context, player: Player, anim: Anim) => {
-  const hip = { x: player.x + player.w / 2 + player.facing * 3, y: player.y + player.h - 11.5 }
-  context.stroke(polyline([shoulderOf(player), ...anim.cloak.points.slice(1)], hip))
-  context.stroke(polyline(anim.scarf.points))
 }
 
 const voice = (context: Context, player: Player) => {
@@ -92,7 +76,6 @@ export const drawPlayer = (context: Context, game: Game, anim: Anim, color: stri
   context.lineJoin = 'round'
   context.lineCap = 'round'
   context.globalAlpha = alpha
-  drawCloth(context, player, anim)
   dust(context, game, anim)
   context.globalAlpha = alpha
   context.translate(player.x + player.w / 2, player.y + player.h)

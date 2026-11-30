@@ -152,7 +152,7 @@ const initialState = (canvas: HTMLCanvasElement): State => {
     won: false,
     violations: 0,
     camera: cameraFor(game, canvas),
-    anim: createAnim(game.player),
+    anim: createAnim(),
     lite: matchMedia('(pointer: coarse)').matches,
   }
 }
