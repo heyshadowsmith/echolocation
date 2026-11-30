@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { flushPromises } from '@vue/test-utils'
 import { mountApp } from './mount-app'
 
 describe('title screen', () => {
@@ -62,5 +63,36 @@ describe('random cavern', () => {
       true,
     ])
     expect(wrapper.text()).not.toContain('Seed 42')
+  })
+})
+
+describe('shared cavern', () => {
+  it('puts the seed and the depth of a random cavern in the address', async () => {
+    const wrapper = await mountApp()
+    await wrapper.findAll('button')[5]?.trigger('click')
+    await flushPromises()
+    const { seed, depth } = wrapper.vm.$router.currentRoute.value.query
+    expect([/^\d+$/.test(String(seed)), /^[1-6]$/.test(String(depth))]).toStrictEqual([true, true])
+  })
+
+  it('offers the cavern of a shared address', async () => {
+    const wrapper = await mountApp('/?seed=42&depth=3')
+    expect(wrapper.findAll('button').map((button) => button.text())).toContain(
+      'Shared cavern · depth 3',
+    )
+  })
+
+  it('plays the exact cavern of a shared address', async () => {
+    const wrapper = await mountApp('/?seed=42&depth=3')
+    await wrapper.findAll('button')[6]?.trigger('click')
+    expect([
+      wrapper.text().includes('DEPTH 3 ·'),
+      wrapper.text().includes('Seed 42'),
+    ]).toStrictEqual([true, true])
+  })
+
+  it('offers no shared cavern without a depth in the address', async () => {
+    const wrapper = await mountApp('/?seed=42&depth=x')
+    expect(wrapper.text()).not.toContain('Shared cavern')
   })
 })

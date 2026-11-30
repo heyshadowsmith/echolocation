@@ -5,7 +5,7 @@ import TouchControls from '@/components/TouchControls.vue'
 import { stages } from '@/core/stages'
 import { useRoute, useRouter } from 'vue-router'
 import type { TouchAction } from '@/game/input'
-import { freshSeed, parseSeed } from '@/game/seed'
+import { freshSeed, parseDepth, parseSeed } from '@/game/seed'
 import { createSession, type Session, type SessionView } from '@/game/session'
 
 const canvas = ref<HTMLCanvasElement | null>(null)
@@ -33,10 +33,25 @@ const start = (index: number) => {
   session.value?.start(index)
 }
 
+const shared = computed(() => {
+  const seed = parseSeed(route.query['seed'])
+  const depth = parseDepth(route.query['depth'])
+  return seed === undefined || depth === undefined ? undefined : { seed, depth }
+})
+
+const playCavern = (seed: number, depth: number) => {
+  playing.value = true
+  session.value?.explore(seed, depth)
+  void router.replace({ query: { seed: String(seed), depth: String(depth) } })
+}
+
 const explore = () => {
   const seed = freshSeed()
-  playing.value = true
-  session.value?.explore(seed, 1 + (seed % 6))
+  playCavern(seed, 1 + (seed % 6))
+}
+
+const playShared = () => {
+  if (shared.value) playCavern(shared.value.seed, shared.value.depth)
 }
 
 const descend = () => {
@@ -129,9 +144,16 @@ onBeforeUnmount(() => {
         >
           Random cavern
         </Button>
+        <Button
+          v-if="shared"
+          class="border border-[#00F0FF]/70 bg-transparent px-5 py-2 text-xs tracking-widest text-[#00F0FF] uppercase hover:bg-[#00F0FF]/10"
+          @click="playShared"
+        >
+          Shared cavern · depth {{ shared.depth }}
+        </Button>
       </div>
       <p class="max-w-md text-xs text-white/40">
-        Each exit leads deeper into a new cavern. Add ?seed= to the address to replay one.
+        In the endless descent, each exit leads deeper. Copy the address to share a cavern.
       </p>
     </section>
 
