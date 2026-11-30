@@ -1,101 +1,51 @@
 import { tuning } from '@/core/tuning'
-import type { Game, Player } from '@/core/types'
+import type { Game, Player, Point } from '@/core/types'
+import { shoulderOf, type Anim } from '../animator'
+import { arms, jointsOf, legs, type Joints } from './player-limbs'
+import { poseOf, type Pose } from './player-pose'
 
 type Context = CanvasRenderingContext2D
 
-interface Pose {
-  speed: number
-  stride: number
-  bob: number
-  time: number
-  grounded: boolean
-}
-
-const poseOf = (player: Player, time: number): Pose => {
-  const speed = Math.min(1, Math.abs(player.vx) / tuning.runSpeed)
-  const stride = player.grounded ? Math.sin(player.x / 9) * speed : 0
-  return { speed, stride, bob: Math.abs(stride) * 1.2, time, grounded: player.grounded }
-}
-
-const legs = (path: Path2D, pose: Pose) => {
-  for (const side of [1, -1]) {
-    const swing = pose.stride * side
-    const lift = pose.grounded ? Math.max(0, -swing) * 2.5 : 3
-    const knee = pose.grounded ? { x: swing * 5 + 1.5, y: -6 - lift } : { x: 3 + side, y: -8 }
-    const foot = pose.grounded ? { x: swing * 7, y: -lift } : { x: side * 2 - 1, y: -3 }
-    path.moveTo(0, -12 - pose.bob * 0.3)
-    path.lineTo(knee.x, knee.y)
-    path.lineTo(foot.x, foot.y)
-  }
-}
-
-const aimingArm = (path: Path2D, player: Player) => {
-  const length = Math.hypot(player.aim.x, player.aim.y) || 1
-  const dx = (player.aim.x * player.facing) / length
-  const dy = player.aim.y / length
-  path.moveTo(0.5, -19)
-  path.lineTo(0.5 + dx * 4.5 - dy, -19 + dy * 4.5 + dx)
-  path.lineTo(0.5 + dx * 9, -19 + dy * 9)
-  path.moveTo(0.5, -19)
-  path.lineTo(-1.5, -15)
-  path.lineTo(-1, -11.5)
-}
-
-const arms = (path: Path2D, pose: Pose, player: Player) => {
-  if (player.aiming) {
-    aimingArm(path, player)
-    return
-  }
-  const { charging } = player
-  for (const side of [1, -1]) {
-    path.moveTo(0.5, -19 - pose.bob * 0.5)
-    if (charging) {
-      path.lineTo(3.5, -19 + side)
-      path.lineTo(5 + side * 0.5, -24)
-    } else {
-      const swing = -pose.stride * side
-      path.lineTo(swing * 3, -15)
-      path.lineTo(swing * 5 + 1, -11.5)
-    }
-  }
-}
-
-const hoodAndScarf = (path: Path2D, pose: Pose) => {
-  const lift = -pose.bob * 0.5
-  const flutter = Math.sin(pose.time * 9)
-  path.moveTo(-2.6, -28.5 + lift)
-  path.quadraticCurveTo(-6, -29 + lift, -8 - pose.speed * 4, -23.5 + lift + flutter * 0.6)
-  path.lineTo(-3, -22.5 + lift)
-  path.moveTo(-0.5, -21.5 + lift)
+const hood = (path: Path2D, pose: Pose, joints: Joints) => {
+  const { head } = joints
+  const back = -pose.look
+  path.moveTo(head.x + back * 4.2, head.y - 2.8)
   path.quadraticCurveTo(
-    -4 - pose.speed * 2,
-    -21 + flutter,
-    -6 - pose.speed * 5,
-    -17 + flutter * 1.5,
+    head.x + back * 7,
+    head.y - 3,
+    head.x + back * (9.5 + pose.speed * 3),
+    head.y + 2,
   )
-  path.lineTo(-8 - pose.speed * 6, -15.5 + flutter * 2)
-}
-
-const cloak = (path: Path2D, pose: Pose) => {
-  const lift = -pose.bob * 0.5
-  const flutter = Math.sin(pose.time * 7) * (0.5 + pose.speed)
-  path.moveTo(-1.5, -21.5 + lift)
-  path.quadraticCurveTo(-4, -16, -6 - pose.speed * 4, -10 + flutter)
-  path.lineTo(-2, -11 + flutter * 0.4)
-  path.lineTo(3.5, -11.5)
-  path.quadraticCurveTo(3.5, -17, 2.5, -21.5 + lift)
+  path.lineTo(head.x + back * 4.2, head.y + 3)
 }
 
 const figure = (pose: Pose, player: Player): Path2D => {
+  const joints = jointsOf(pose)
   const path = new Path2D()
-  const lift = -pose.bob * 0.5
-  path.moveTo(5.8, -25.5 + lift)
-  path.arc(1.6, -25.5 + lift, 4.2, 0, Math.PI * 2)
-  cloak(path, pose)
-  legs(path, pose)
-  arms(path, pose, player)
-  hoodAndScarf(path, pose)
+  path.moveTo(joints.head.x + 4.2, joints.head.y)
+  path.arc(joints.head.x, joints.head.y, 4.2, 0, Math.PI * 2)
+  path.moveTo(joints.neck.x, joints.neck.y)
+  path.lineTo(joints.hip.x, joints.hip.y)
+  hood(path, pose, joints)
+  legs(path, pose, joints)
+  arms(path, pose, joints, player)
   return path
+}
+
+const polyline = (points: readonly Point[], close?: Point): Path2D => {
+  const path = new Path2D()
+  for (const [index, point] of points.entries()) {
+    if (index === 0) path.moveTo(point.x, point.y)
+    else path.lineTo(point.x, point.y)
+  }
+  if (close !== undefined) path.lineTo(close.x, close.y)
+  return path
+}
+
+const drawCloth = (context: Context, player: Player, anim: Anim) => {
+  const hip = { x: player.x + player.w / 2 + player.facing * 3, y: player.y + player.h - 11.5 }
+  context.stroke(polyline([shoulderOf(player), ...anim.cloak.points.slice(1)], hip))
+  context.stroke(polyline(anim.scarf.points))
 }
 
 const voice = (context: Context, player: Player) => {
@@ -108,31 +58,62 @@ const voice = (context: Context, player: Player) => {
   }
 }
 
+const dust = (context: Context, game: Game, anim: Anim) => {
+  const landing = game.time - anim.landed.at
+  const skid = game.time - anim.skid.at
+  const age = Math.min(
+    landing < 0.35 && anim.landed.value > 0.4 ? landing : 9,
+    skid < 0.25 ? skid : 9,
+  )
+  if (age > 0.35) return
+  const { player } = game
+  const feet = { x: player.x + player.w / 2, y: player.y + player.h }
+  const path = new Path2D()
+  for (const index of [1, 2, 3]) {
+    for (const side of [1, -1]) {
+      const x = feet.x + side * (4 + age * 70 * (index / 3))
+      const y = feet.y - age * 22 * Math.sin(index) - 1
+      path.moveTo(x, y)
+      path.lineTo(x + side * 1.5, y - 0.5)
+    }
+  }
+  context.globalAlpha = 0.8 * (1 - age / 0.35)
+  context.stroke(path)
+}
+
 const drips = (context: Context, seconds: number) => {
   const path = new Path2D()
   for (const [index, x] of [-4, -1, 2, 5].entries()) {
     const length = seconds * (30 + index * 12)
-    path.moveTo(x, -10 - index * 3)
-    path.lineTo(x, -10 - index * 3 + length)
+    path.moveTo(x, -8 - index * 2)
+    path.lineTo(x, -8 - index * 2 + length)
   }
   context.globalAlpha = Math.max(0, 0.8 - seconds * 0.6)
   context.stroke(path)
 }
 
-export const drawPlayer = (context: Context, game: Game, landedAt: number, color: string) => {
+export const drawPlayer = (context: Context, game: Game, anim: Anim, color: string) => {
   const { player } = game
-  const pose = poseOf(player, game.time)
-  const since = game.time - landedAt
-  const squash = since >= 0 && since < 0.35 ? Math.exp(-since * 14) * 0.28 : 0
-  const stretch = player.vy < 0 ? Math.min(0.14, -player.vy / 4800) : 0
+  const pose = poseOf(game, anim)
+  const dead = game.status === 'dead'
+  const alpha = dead ? Math.max(0.1, 0.9 - game.statusTime) : 0.95
   context.save()
-  context.translate(player.x + player.w / 2, player.y + player.h)
-  context.scale(player.facing * (1 + squash - stretch * 0.5), 1 - squash + stretch)
   context.strokeStyle = color
   context.lineWidth = 1.7
   context.lineJoin = 'round'
-  const dead = game.status === 'dead'
-  context.globalAlpha = dead ? Math.max(0.1, 0.9 - game.statusTime) : 0.95
+  context.lineCap = 'round'
+  context.globalAlpha = alpha
+  drawCloth(context, player, anim)
+  dust(context, game, anim)
+  context.globalAlpha = alpha
+  context.translate(player.x + player.w / 2, player.y + player.h)
+  context.scale(
+    player.facing * (1 + pose.squash - pose.stretch * 0.5),
+    1 - pose.squash + pose.stretch,
+  )
+  context.translate(0, -15)
+  context.rotate(pose.spin)
+  context.translate(0, 15)
   context.stroke(figure(pose, player))
   if (player.charging) voice(context, player)
   if (dead) drips(context, game.statusTime)

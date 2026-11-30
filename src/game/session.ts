@@ -3,10 +3,11 @@ import { firstStage, stages } from '@/core/stages'
 import { tuning } from '@/core/tuning'
 import { generateLevel } from '@/core/generator'
 import { handOf } from '@/core/pebbles'
-import type { Game, GameEvent, Level } from '@/core/types'
+import type { Game, Level } from '@/core/types'
 import { createSynth, type Synth } from './audio/synth'
 import { cameraFor, screenToWorld, type Camera } from './camera'
 import { createInput, type InputSource, type TouchState } from './input'
+import { createAnim, stepAnim, type Anim } from './animator'
 import { buzz } from './haptics'
 import { render } from './renderer'
 
@@ -48,7 +49,7 @@ interface State {
   won: boolean
   violations: number
   camera: Camera
-  landedAt: number
+  anim: Anim
   lite: boolean
 }
 
@@ -78,7 +79,6 @@ const load = (state: State, deaths: number) => {
     return
   }
   state.game = createGame(level, deaths)
-  state.landedAt = -1
 }
 
 const nextLevel = (state: State) => {
@@ -91,9 +91,6 @@ const nextLevel = (state: State) => {
   load(state, state.game.deaths)
 }
 
-const isLanding = (event: GameEvent) =>
-  (event.kind === 'sound' || event.kind === 'silenced') && event.verb === 'landing'
-
 const advance = (state: State, input: InputSource, synth: Synth): boolean => {
   const controls = input.controls(
     (screen) => screenToWorld(state.camera, screen),
@@ -103,7 +100,7 @@ const advance = (state: State, input: InputSource, synth: Synth): boolean => {
   state.game = stepGame(state.game, controls, dt)
   synth.frame(state.game)
   buzz(state.game.events)
-  if (state.game.events.some(isLanding)) state.landedAt = state.game.time
+  stepAnim(state.anim, state.game, dt)
   const faults = state.game.events.filter((event) => event.kind === 'violation')
   for (const fault of faults) console.error(fault.message)
   state.violations += faults.length
@@ -155,7 +152,7 @@ const initialState = (canvas: HTMLCanvasElement): State => {
     won: false,
     violations: 0,
     camera: cameraFor(game, canvas),
-    landedAt: -1,
+    anim: createAnim(game.player),
     lite: matchMedia('(pointer: coarse)').matches,
   }
 }

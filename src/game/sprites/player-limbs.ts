@@ -1,0 +1,115 @@
+import type { Player, Point } from '@/core/types'
+import type { Pose } from './player-pose'
+
+export interface Joints {
+  hip: Point
+  neck: Point
+  head: Point
+}
+
+export const jointsOf = (pose: Pose): Joints => {
+  const hipY = -12 + pose.crouch * 4 - pose.bob * 0.3
+  const neck = { x: pose.lean * 10, y: -21 + pose.crouch * 6 - pose.bob * 0.5 }
+  return {
+    hip: { x: 0, y: hipY },
+    neck,
+    head: { x: neck.x + 1.1 + pose.tilt * 2, y: neck.y - 4.5 + pose.tilt * 0.6 },
+  }
+}
+
+export const legs = (path: Path2D, pose: Pose, joints: Joints) => {
+  for (const side of [1, -1]) {
+    const swing = pose.stride * side
+    const stance = (1 - pose.speed) * side * 2.2
+    const lift = pose.grounded ? Math.max(0, -swing) * 2.5 : 3
+    const knee = pose.grounded
+      ? { x: swing * 5 + 1.5 + stance * 0.6, y: joints.hip.y + 6 - lift + pose.crouch * 1.5 }
+      : { x: 3 + side + pose.tuck * 3, y: joints.hip.y + 4 - pose.tuck * 6 }
+    const foot = pose.grounded
+      ? { x: swing * 7 + stance + side * pose.crouch * 2, y: -lift }
+      : { x: side * 2 - 1 + pose.tuck * 2, y: joints.hip.y + 9 - pose.tuck * 6 }
+    path.moveTo(joints.hip.x, joints.hip.y)
+    path.lineTo(knee.x, knee.y)
+    path.lineTo(foot.x, foot.y)
+  }
+}
+
+const limb = (path: Path2D, from: Point, elbow: Point, hand: Point) => {
+  path.moveTo(from.x, from.y)
+  path.lineTo(elbow.x, elbow.y)
+  path.lineTo(hand.x, hand.y)
+}
+
+const reach = (shoulder: Point, angle: number, length: number) => ({
+  elbow: {
+    x: shoulder.x + Math.cos(angle) * length * 0.5,
+    y: shoulder.y + Math.sin(angle) * length * 0.5,
+  },
+  hand: { x: shoulder.x + Math.cos(angle) * length, y: shoulder.y + Math.sin(angle) * length },
+})
+
+const aimAngle = (player: Player): number => Math.atan2(player.aim.y, player.aim.x * player.facing)
+
+const angles = (pose: Pose, player: Player): readonly [number, number] => {
+  const t = pose.time
+  switch (pose.arms) {
+    case 'swing': {
+      return [Math.PI / 2 - 0.3 - pose.stride * 1.1, Math.PI / 2 + 0.35 + pose.stride * 1.1]
+    }
+    case 'clap': {
+      return [-0.5, Math.PI + 0.5]
+    }
+    case 'throw': {
+      return [0.6, Math.PI / 2 + 0.6]
+    }
+    case 'aim': {
+      return [aimAngle(player), Math.PI / 2 + 0.3]
+    }
+    case 'flail': {
+      return [t * 14, t * 14 + Math.PI]
+    }
+    case 'balance': {
+      return [-0.2 + Math.sin(t * 9) * 0.7, Math.PI + 0.2 + Math.sin(t * 9 + 1) * 0.7]
+    }
+    case 'stretch': {
+      return [-Math.PI / 2 + 0.25, -Math.PI / 2 - 0.25]
+    }
+    default: {
+      return [Math.PI / 2, Math.PI / 2]
+    }
+  }
+}
+
+const atHead = (path: Path2D, shoulder: Point, joints: Joints, pose: Pose) => {
+  const { head } = joints
+  if (pose.arms === 'charge') {
+    for (const side of [1, -1])
+      limb(path, shoulder, { x: 3.5, y: shoulder.y + side }, { x: head.x + 3.5, y: head.y + 1 })
+    return
+  }
+  if (pose.arms === 'ears') {
+    for (const side of [1, -1])
+      limb(
+        path,
+        shoulder,
+        { x: shoulder.x + side * 3, y: shoulder.y - 2 },
+        { x: head.x + side * 4.6, y: head.y },
+      )
+    return
+  }
+  limb(path, shoulder, { x: shoulder.x + 4, y: shoulder.y - 3 }, { x: head.x + 5, y: head.y - 1 })
+  limb(path, shoulder, { x: shoulder.x + 3, y: shoulder.y }, { x: head.x + 3.5, y: head.y + 3 })
+}
+
+export const arms = (path: Path2D, pose: Pose, joints: Joints, player: Player) => {
+  const shoulder = { x: joints.neck.x, y: joints.neck.y + 2 }
+  if (pose.arms === 'charge' || pose.arms === 'ears' || pose.arms === 'flinch') {
+    atHead(path, shoulder, joints, pose)
+    return
+  }
+  const length = pose.arms === 'aim' || pose.arms === 'stretch' ? 9 : 7.5
+  for (const angle of angles(pose, player)) {
+    const { elbow, hand } = reach(shoulder, angle, length)
+    limb(path, shoulder, { x: elbow.x + 0.8, y: elbow.y }, hand)
+  }
+}

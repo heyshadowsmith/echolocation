@@ -2,6 +2,7 @@ import { inkOf } from '@/core/ink'
 import { pebblePath } from '@/core/throwing'
 import { tuning } from '@/core/tuning'
 import type { Game, Hunter } from '@/core/types'
+import type { Anim } from './animator'
 import type { Camera } from './camera'
 import { drawInk, drawWaves } from './ink-layer'
 import { createPaper } from './paper'
@@ -86,12 +87,12 @@ const drawPebbles = (context: Context, game: Game) => {
 
 export interface Frame {
   camera: Camera
-  landedAt: number
+  anim: Anim
   lite: boolean
 }
 
 export const render = (context: Context, game: Game, frame: Frame) => {
-  const { camera, landedAt } = frame
+  const { camera } = frame
   context.setTransform(1, 0, 0, 1, 0, 0)
   context.globalAlpha = 1
   context.fillStyle = voidColor
@@ -113,7 +114,7 @@ export const render = (context: Context, game: Game, frame: Frame) => {
   for (const eye of game.eyes) drawEye(context, eye)
   drawPebbles(context, game)
   drawAim(context, game)
-  drawPlayer(context, game, landedAt, inkOf('stone').color)
+  drawPlayer(context, game, frame.anim, inkOf('stone').color)
   context.setTransform(1, 0, 0, 1, 0, 0)
   context.globalAlpha = 1
   paper.draw(context, camera.width, camera.height)
