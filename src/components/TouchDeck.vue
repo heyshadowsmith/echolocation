@@ -10,19 +10,11 @@ const emit = defineEmits<{
 }>()
 
 const reach = 50
-const jumpDelay = 80
 const tapLength = 70
 
 const move = ref<{ anchor: number; offset: number }>()
-const action = ref<{
-  x: number
-  y: number
-  dx: number
-  dy: number
-  gesture: Gesture
-  start: number
-}>()
-const timers: { hold?: ReturnType<typeof setTimeout>; tap?: ReturnType<typeof setTimeout> } = {}
+const action = ref<{ x: number; y: number; dx: number; dy: number; gesture: Gesture }>()
+const timers: { tap?: ReturnType<typeof setTimeout> } = {}
 
 const capture = (event: PointerEvent) => {
   try {
@@ -51,34 +43,19 @@ const moveUp = () => {
 
 const begin = (gesture: Gesture) => {
   if (gesture === 'pulse') emit('press', 'pulse', true)
-  if (gesture === 'jump') emit('press', 'jump', true)
   if (gesture === 'aim') emit('press', 'pebble', true)
 }
 
-const actionDown = (event: PointerEvent) => {
+const soundDown = (event: PointerEvent) => {
   capture(event)
-  action.value = {
-    x: event.clientX,
-    y: event.clientY,
-    dx: 0,
-    dy: 0,
-    gesture: 'pending',
-    start: event.timeStamp,
-  }
-  clearTimeout(timers.hold)
-  timers.hold = setTimeout(() => {
-    if (action.value?.gesture !== 'pending') return
-    action.value = { ...action.value, gesture: 'jump' }
-    begin('jump')
-  }, jumpDelay)
+  action.value = { x: event.clientX, y: event.clientY, dx: 0, dy: 0, gesture: 'pending' }
 }
 
-const actionDrag = (event: PointerEvent) => {
+const soundDrag = (event: PointerEvent) => {
   const current = action.value
   if (current === undefined) return
   const drag = { dx: event.clientX - current.x, dy: event.clientY - current.y }
-  const gesture = classify(current.gesture, drag, (event.timeStamp - current.start) / 1000)
-  if (gesture !== current.gesture && current.gesture === 'jump') emit('press', 'jump', false)
+  const gesture = classify(current.gesture, drag)
   if (gesture !== current.gesture) begin(gesture)
   action.value = { ...current, ...drag, gesture }
   if (gesture !== 'aim') return
@@ -87,21 +64,17 @@ const actionDrag = (event: PointerEvent) => {
 }
 
 const tap = () => {
-  emit('press', 'jump', true)
+  emit('press', 'pulse', true)
   clearTimeout(timers.tap)
   timers.tap = setTimeout(() => {
-    emit('press', 'jump', false)
+    emit('press', 'pulse', false)
   }, tapLength)
 }
 
 const releases: Readonly<Record<Gesture, () => void>> = {
   pending: tap,
-  moving: tap,
   pulse: () => {
     emit('press', 'pulse', false)
-  },
-  jump: () => {
-    emit('press', 'jump', false)
   },
   aim: () => {
     emit('press', 'pebble', false)
@@ -109,11 +82,24 @@ const releases: Readonly<Record<Gesture, () => void>> = {
   },
 }
 
-const actionUp = () => {
-  clearTimeout(timers.hold)
+const soundUp = () => {
   const gesture = action.value?.gesture
   action.value = undefined
   if (gesture !== undefined) releases[gesture]()
+}
+
+const jumping = ref(false)
+
+const jumpDown = (event: PointerEvent) => {
+  capture(event)
+  jumping.value = true
+  emit('press', 'jump', true)
+}
+
+const jumpUp = () => {
+  if (!jumping.value) return
+  jumping.value = false
+  emit('press', 'jump', false)
 }
 
 const band = computed(() => {
@@ -124,14 +110,13 @@ const band = computed(() => {
 })
 
 onBeforeUnmount(() => {
-  clearTimeout(timers.hold)
   clearTimeout(timers.tap)
 })
 </script>
 
 <template>
   <div
-    class="grid shrink-0 grid-cols-2 gap-3 border-t border-white/10 bg-[#050505] px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] select-none"
+    class="grid shrink-0 grid-cols-[1.2fr_1fr_0.8fr] gap-3 border-t border-white/10 bg-[#050505] px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] select-none"
   >
     <div
       class="relative flex touch-none flex-col items-center justify-center rounded-2xl border border-white/15"
@@ -159,12 +144,12 @@ onBeforeUnmount(() => {
     <div
       class="relative flex touch-none items-center justify-center rounded-2xl border border-white/15"
       role="button"
-      aria-label="Action pad"
+      aria-label="Sound pad"
       tabindex="-1"
-      @pointerdown="actionDown"
-      @pointermove="actionDrag"
-      @pointerup="actionUp"
-      @pointercancel="actionUp"
+      @pointerdown="soundDown"
+      @pointermove="soundDrag"
+      @pointerup="soundUp"
+      @pointercancel="soundUp"
     >
       <svg viewBox="0 0 100 100" class="pointer-events-none absolute size-24 text-white/50">
         <circle cx="50" cy="50" r="18" fill="none" stroke="currentColor" stroke-width="1.5" />
@@ -180,9 +165,35 @@ onBeforeUnmount(() => {
         />
       </svg>
       <span
-        class="absolute bottom-2 px-2 text-center text-[0.6rem] tracking-[0.15em] text-white/35 uppercase"
+        class="absolute bottom-2 px-2 text-center text-[0.6rem] tracking-[0.25em] text-white/35 uppercase"
       >
-        Tap jump, again to flap · swipe up pulse, hold to clap · pull pebble
+        Sound
+      </span>
+    </div>
+    <div
+      class="relative flex touch-none items-center justify-center rounded-2xl border transition-colors"
+      :class="jumping ? 'border-white/60 bg-white/10' : 'border-white/15'"
+      role="button"
+      aria-label="Jump"
+      tabindex="-1"
+      @pointerdown="jumpDown"
+      @pointerup="jumpUp"
+      @pointercancel="jumpUp"
+    >
+      <svg viewBox="0 0 100 100" class="pointer-events-none absolute size-16 text-white/50">
+        <path
+          d="M30 62 L50 40 L70 62"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="3"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+      </svg>
+      <span
+        class="absolute bottom-2 px-2 text-center text-[0.6rem] tracking-[0.25em] text-white/35 uppercase"
+      >
+        Jump
       </span>
     </div>
   </div>

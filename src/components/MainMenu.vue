@@ -32,11 +32,11 @@ const keyboard: readonly (readonly [string, string])[] = [
 
 const touchscreen: readonly (readonly [string, string])[] = [
   ['Move', 'drag on the left pad'],
-  ['Jump', 'tap the right pad'],
-  ['Flap', 'tap again in the air'],
-  ['Pulse', 'swipe up on the right pad'],
+  ['Jump', 'touch the jump button, hold to go higher'],
+  ['Flap', 'touch it again in the air'],
+  ['Pulse', 'tap or swipe up on the sound pad'],
   ['Clap', 'swipe up and hold, then release'],
-  ['Pebble', 'pull back on the right pad, release'],
+  ['Pebble', 'pull back on the sound pad, release'],
 ]
 
 const item =
