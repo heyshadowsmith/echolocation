@@ -81,6 +81,11 @@ Its rules apply: read `AGENTS.md` before you change code.
   A reverb and an echo give the cavern its space.
   Each sound comes from its position, with pan and distance.
   A low drone and water drops fill the silence, and a hum rises while you charge a clap.
+- The sounds are musical.
+  All tones use one scale, C minor pentatonic, and the notes wait for the next step of a grid at 72 beats a minute.
+  Each surface that a wave paints plays a note.
+  Stone is a marimba, moss is a soft felt note, a hazard is a sour pair and a chime is glass.
+  The nearest surfaces play first and highest, thus the shape of a room gives the melody of its echo.
 - `src/views/HomeView.vue` shows the canvas, the stage menu, the display and the touch controls.
 
 ## The acoustic contract

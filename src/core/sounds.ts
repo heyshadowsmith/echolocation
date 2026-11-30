@@ -1,6 +1,7 @@
 import { acoustics } from './acoustics'
 import { runOperation } from './contract/domain.generated'
 import { centerOf, distance } from './geometry'
+import { echoNotes } from './music'
 import { sonarStrokes } from './sonar'
 import { tuning } from './tuning'
 import type { Game, GameEvent, Pending, Point, Sound, SoundVerb } from './types'
@@ -58,13 +59,20 @@ const ripple = (game: Game, sound: Sound, radius: number): Game => {
     sound.verb === 'roll'
       ? []
       : [...hunterAlerts(game, sound, radius), ...chimeStrikes(game, sound, radius)]
-  const event: GameEvent = { kind: 'sound', verb: sound.verb, x: sound.x, y: sound.y, radius }
+  const painted = sonarStrokes(game.level.platforms, emission)
+  const notes = echoNotes(painted, game.time)
+  const event: GameEvent = {
+    kind: 'sound',
+    verb: sound.verb,
+    x: sound.x,
+    y: sound.y,
+    radius,
+    notes,
+  }
   return {
     ...game,
     waves: [...game.waves, { x: sound.x, y: sound.y, radius, born: game.time, verb: sound.verb }],
-    strokes: [...game.strokes, ...sonarStrokes(game.level.platforms, emission)].slice(
-      -tuning.maxStrokes,
-    ),
+    strokes: [...game.strokes, ...painted].slice(-tuning.maxStrokes),
     pending: [...game.pending, ...reactions.filter((item) => isPending(item))],
     events: [...game.events, event, ...reactions.filter((item) => isEvent(item))],
   }

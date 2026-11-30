@@ -75,6 +75,12 @@ export interface Wave extends Point {
   verb: SoundVerb
 }
 
+export interface EchoNote {
+  delay: number
+  degree: number
+  mat: InkMaterial
+}
+
 export interface Stroke {
   x1: number
   y1: number
@@ -125,7 +131,14 @@ export type Pending =
   | { kind: 'strike'; at: number; chime: number; verb: SoundVerb }
 
 export type GameEvent =
-  | { kind: 'sound'; verb: SoundVerb; x: number; y: number; radius: number }
+  | {
+      kind: 'sound'
+      verb: SoundVerb
+      x: number
+      y: number
+      radius: number
+      notes: readonly EchoNote[]
+    }
   | { kind: 'silenced'; verb: SoundVerb; x: number; y: number }
   | { kind: 'alert'; x: number; y: number; hunter: Point }
   | { kind: 'resonance'; x: number; y: number }

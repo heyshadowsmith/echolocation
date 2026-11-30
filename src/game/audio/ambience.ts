@@ -1,8 +1,9 @@
 import { noise } from '@/core/geometry'
 import type { Player } from '@/core/types'
+import { nearestDegree, pitchOf } from '@/core/music'
 import { tuning } from '@/core/tuning'
 import { placeAt, type Mixer } from './mixer'
-import { tone } from './voices'
+import { beat, glass } from './instruments'
 
 export interface Ambience {
   update: (player: Player) => void
@@ -24,9 +25,9 @@ const startDrone = (mixer: Mixer) => {
   filter.connect(level)
   level.connect(mixer.master)
   for (const [frequency, type] of [
-    [55, 'sine'],
-    [82.6, 'sine'],
-    [110.4, 'triangle'],
+    [65.41, 'sine'],
+    [98, 'sine'],
+    [130.81, 'triangle'],
   ] as const) {
     const oscillator = context.createOscillator()
     oscillator.type = type
@@ -61,12 +62,12 @@ export const createAmbience = (mixer: Mixer): Ambience => {
         ? Math.min(1, player.charge / (tuning.tapTime + tuning.fullCharge))
         : 0
       hum.level.gain.setTargetAtTime(charge * 0.16, now, 0.05)
-      hum.voice.frequency.setTargetAtTime(180 + charge * 260, now, 0.05)
+      hum.voice.frequency.setTargetAtTime(pitchOf(nearestDegree(180 + charge * 260)), now, 0.02)
       if (now < drips.next) return
       drips.count += 1
       const vary = noise(drips.count * 3.7)
       const out = placeAt(mixer, { pan: vary * 1.6 - 0.8, level: 0.35 + vary * 0.3, wet: 1 })
-      tone(mixer, out, { type: 'sine', from: 1500 + vary * 900, to: 700, length: 0.14, peak: 0.25 })
+      glass(mixer, out, { at: beat(mixer), degree: 12 + Math.floor(vary * 5), peak: 0.12 })
       drips.next = now + 2.5 + noise(drips.count * 5.3) * 5
     },
   }

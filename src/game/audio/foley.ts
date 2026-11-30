@@ -1,6 +1,8 @@
 import { noise } from '@/core/geometry'
+import { grid } from '@/core/music'
 import type { GameEvent, Point } from '@/core/types'
 import { placeAt, placementOf, type Mixer } from './mixer'
+import { beat, felt, glass, marimba, playNote } from './instruments'
 import { bell, burst, tone } from './voices'
 
 type SoundEvent = Extract<GameEvent, { kind: 'sound' }>
@@ -22,57 +24,47 @@ const landing = (mixer: Mixer, out: AudioNode, event: SoundEvent, vary: number) 
   const force = event.radius / 330
   burst(mixer, out, {
     filter: 'lowpass',
-    frequency: 1300,
-    length: 0.22,
-    peak: 0.25 + force * 0.3,
+    frequency: 900,
+    length: 0.18,
+    peak: 0.2 + force * 0.25,
     offset: vary,
   })
-  tone(mixer, out, { type: 'sine', from: 170, to: 45, length: 0.4, peak: 0.35 + force * 0.15 })
-  tone(mixer, out, { type: 'triangle', from: 320, to: 90, length: 0.22, peak: 0.3 })
-  burst(mixer, out, {
-    filter: 'bandpass',
-    frequency: 3200,
-    length: 0.05,
-    peak: 0.2,
-    delay: 0.035,
-    offset: 1 - vary,
-  })
+  const at = beat(mixer)
+  felt(mixer, out, { at, degree: -5, peak: 0.3 + force * 0.2 })
+  felt(mixer, out, { at, degree: -2, peak: 0.18 })
 }
 
 const tap = (mixer: Mixer, out: AudioNode) => {
-  tone(mixer, out, { type: 'sine', from: 2100, to: 1350, length: 0.09, peak: 0.42 })
-  tone(mixer, out, { type: 'square', from: 2600, to: 1900, length: 0.035, peak: 0.12 })
+  burst(mixer, out, { filter: 'highpass', frequency: 4000, length: 0.02, peak: 0.25 })
+  marimba(mixer, out, { at: beat(mixer), degree: 10, peak: 0.3 })
 }
 
 const clap = (mixer: Mixer, out: AudioNode, event: SoundEvent) => {
-  burst(mixer, out, { filter: 'bandpass', frequency: 2400, length: 0.06, peak: 0.85 })
-  burst(mixer, out, {
-    filter: 'bandpass',
-    frequency: 1100,
-    length: 0.28,
-    peak: 0.4 + event.radius / 1300,
-  })
-  tone(mixer, out, { type: 'sine', from: 1500, to: 320, length: 0.35, peak: 0.25 })
+  burst(mixer, out, { filter: 'bandpass', frequency: 2400, length: 0.05, peak: 0.6 })
+  burst(mixer, out, { filter: 'bandpass', frequency: 1100, length: 0.18, peak: 0.25 })
+  const at = beat(mixer)
+  const peak = 0.2 + event.radius / 2600
+  for (const degree of [5, 8, 10]) marimba(mixer, out, { at, degree, peak })
 }
 
-const pebble = (mixer: Mixer, out: AudioNode, vary: number) => {
-  tone(mixer, out, { type: 'triangle', from: 1800 + vary * 500, to: 1000, length: 0.07, peak: 0.4 })
-  tone(mixer, out, { type: 'sine', from: 3100 + vary * 300, to: 2600, length: 0.05, peak: 0.2 })
-  burst(mixer, out, { filter: 'bandpass', frequency: 4000, length: 0.03, peak: 0.3, offset: vary })
+const pebble = (mixer: Mixer, out: AudioNode, event: SoundEvent, vary: number) => {
+  burst(mixer, out, { filter: 'bandpass', frequency: 4000, length: 0.025, peak: 0.2, offset: vary })
+  const degree = 9 + Math.round(((event.radius - 90) / 240) * 4)
+  marimba(mixer, out, { at: beat(mixer), degree, peak: 0.3 })
 }
 
 const clatter = (mixer: Mixer, out: AudioNode, vary: number) => {
-  for (const [index, delay] of [0, 0.05, 0.11].entries()) {
+  const start = beat(mixer) - mixer.context.currentTime
+  for (const [index, step] of [0, 1, 2].entries()) {
     burst(mixer, out, {
       filter: 'bandpass',
-      frequency: 900 + vary * 500 + index * 150,
-      length: 0.035,
-      peak: 0.28,
-      delay,
+      frequency: 2600 + vary * 600 + index * 300,
+      length: 0.03,
+      peak: index === 0 ? 0.3 : 0.16,
+      delay: start + step * grid,
       offset: vary,
     })
   }
-  tone(mixer, out, { type: 'triangle', from: 190, to: 120, length: 0.12, peak: 0.2 })
 }
 
 const wetness: Readonly<Record<SoundEvent['verb'], number>> = {
@@ -85,9 +77,29 @@ const wetness: Readonly<Record<SoundEvent['verb'], number>> = {
   roll: 0.4,
 }
 
+const echoLevel: Readonly<Record<SoundEvent['verb'], number>> = {
+  footstep: 0,
+  landing: 0.12,
+  tap: 0.14,
+  clap: 0.2,
+  pebble: 0.1,
+  chime: 0.05,
+  roll: 0,
+}
+
+const echoes = (mixer: Mixer, out: AudioNode, event: SoundEvent) => {
+  const level = echoLevel[event.verb]
+  if (level <= 0) return
+  for (const [index, note] of event.notes.entries()) {
+    const at = beat(mixer, note.delay)
+    playNote(mixer, out, note.mat, { at, degree: note.degree, peak: level * (1 - index * 0.07) })
+  }
+}
+
 const playSound = (mixer: Mixer, event: SoundEvent, listener: Point) => {
   const out = placeAt(mixer, placementOf(event, listener, wetness[event.verb]))
   const vary = noise(event.x * 0.13 + event.y * 0.71)
+  echoes(mixer, out, event)
   switch (event.verb) {
     case 'footstep': {
       footstep(mixer, out, vary)
@@ -106,7 +118,7 @@ const playSound = (mixer: Mixer, event: SoundEvent, listener: Point) => {
       return
     }
     case 'pebble': {
-      pebble(mixer, out, vary)
+      pebble(mixer, out, event, vary)
       return
     }
     case 'chime': {
@@ -131,23 +143,18 @@ const near = (mixer: Mixer, wet: number) => placeAt(mixer, { pan: 0, level: 1, w
 
 const death = (mixer: Mixer) => {
   const out = near(mixer, 0.8)
-  tone(mixer, out, { type: 'sawtooth', from: 330, to: 55, length: 0.9, peak: 0.3 })
-  tone(mixer, out, { type: 'sine', from: 110, to: 30, length: 1.2, peak: 0.4 })
-  burst(mixer, out, { filter: 'lowpass', frequency: 700, length: 0.9, peak: 0.3 })
+  burst(mixer, out, { filter: 'lowpass', frequency: 500, length: 0.7, peak: 0.25 })
+  const start = beat(mixer)
+  for (const [index, degree] of [5, 3, 2, 1, -2].entries()) {
+    felt(mixer, out, { at: start + index * grid * 2, degree, peak: 0.32 })
+  }
 }
 
 const escape = (mixer: Mixer) => {
   const out = near(mixer, 0.9)
-  for (const [index, ratio] of [1, 1.4983, 2, 2.9966].entries()) {
-    const frequency = chimeNote * ratio
-    tone(mixer, out, {
-      type: 'triangle',
-      from: frequency,
-      to: frequency,
-      length: 1.4,
-      peak: 0.18,
-      delay: index * 0.09,
-    })
+  const start = beat(mixer)
+  for (const [index, degree] of [5, 7, 8, 10, 12, 15].entries()) {
+    glass(mixer, out, { at: start + index * grid, degree, peak: 0.16 })
   }
 }
 
