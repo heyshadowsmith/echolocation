@@ -52,9 +52,6 @@ export const inkLook = (stroke: Stroke, time: number): InkLook | undefined => {
   }
 }
 
-export const imprintLook = (born: number, time: number): InkLook | undefined =>
-  inkLook({ x1: 0, y1: 0, x2: 0, y2: 0, mat: 'stone', born, seed: 0.9, nx: 0, ny: -1 }, time)
-
 export interface Ring {
   radius: number
   alpha: number

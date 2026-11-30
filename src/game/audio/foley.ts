@@ -132,19 +132,6 @@ const escape = (mixer: Mixer) => {
   }
 }
 
-const echoClick = (mixer: Mixer, event: Extract<GameEvent, { kind: 'echo' }>, listener: Point) => {
-  const out = placeAt(mixer, placementOf(event, listener, 0.5))
-  tone(mixer, out, { type: 'sine', from: 3400, to: 2700, length: 0.05, peak: 0.16 })
-  tone(mixer, out, {
-    type: 'triangle',
-    from: 1700,
-    to: 1500,
-    length: 0.04,
-    peak: 0.08,
-    delay: 0.02,
-  })
-}
-
 export const playEvent = (mixer: Mixer, event: GameEvent, listener: Point) => {
   switch (event.kind) {
     case 'sound': {
@@ -166,10 +153,6 @@ export const playEvent = (mixer: Mixer, event: GameEvent, listener: Point) => {
     }
     case 'resonance': {
       bell(mixer, placeAt(mixer, placementOf(event, listener, 0.95)), chimeNote, 0.25)
-      return
-    }
-    case 'echo': {
-      echoClick(mixer, event, listener)
       return
     }
     case 'jump': {

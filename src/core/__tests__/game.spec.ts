@@ -112,31 +112,6 @@ describe('stepGame', () => {
     expect(alert).toStrictEqual({ kind: 'alert', x: 760, y: 480, hunter: target })
   })
 
-  it('paints an imprint of a hunter where the echo finds it, with an echo event', () => {
-    const hunted = settled(room)
-    const hunter = hunted.hunters[0] ?? createHunter({ x: 0, y: 0, minX: 0, maxX: 0 })
-    const wave = {
-      x: hunter.x + 17,
-      y: hunter.y + 20,
-      radius: 300,
-      born: hunted.time,
-      verb: 'tap' as const,
-    }
-    const next = stepGame({ ...hunted, waves: [wave] }, idle, 1 / 60)
-    expect([next.imprints.length, next.imprints[0]?.born, eventKinds(next)]).toStrictEqual([
-      1,
-      next.time,
-      ['echo'],
-    ])
-  })
-
-  it('lets an imprint dry and vanish like ink', () => {
-    const hunted = settled(room)
-    const hunter = hunted.hunters[0] ?? createHunter({ x: 0, y: 0, minX: 0, maxX: 0 })
-    const old = { ...hunted, imprints: [{ hunter, born: hunted.time - 5 }] }
-    expect(stepGame(old, idle, 1 / 60).imprints).toStrictEqual([])
-  })
-
   it('lights the exit when a wave reaches it', () => {
     const game = { ...settled(quietRoom), player: { ...settled(quietRoom).player, x: 800 } }
     const lit = run(press(game, { ...idle, pulse: true }, 3), idle, 20)
