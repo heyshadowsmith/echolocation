@@ -2,7 +2,8 @@ import { noise } from '@/core/geometry'
 import { grid } from '@/core/music'
 import type { GameEvent, Point } from '@/core/types'
 import { placeAt, placementOf, type Mixer } from './mixer'
-import { beat, bowed, felt, glass, marimba, playNote } from './instruments'
+import { playFanfare } from './fanfare'
+import { beat, bowed, felt, marimba, playNote } from './instruments'
 import { burst, tone } from './voices'
 
 type SoundEvent = Extract<GameEvent, { kind: 'sound' }>
@@ -182,12 +183,6 @@ const death = (mixer: Mixer) => {
   for (const degree of [-5, -3, -1]) felt(mixer, out, { at, degree, peak: 0.22 })
 }
 
-const escape = (mixer: Mixer) => {
-  const out = near(mixer, 0.9)
-  const at = beat(mixer)
-  for (const degree of [5, 7, 9, 12]) glass(mixer, out, { at, degree, peak: 0.11 })
-}
-
 export const playEvent = (mixer: Mixer, event: GameEvent, listener: Point) => {
   switch (event.kind) {
     case 'sound': {
@@ -234,7 +229,7 @@ export const playEvent = (mixer: Mixer, event: GameEvent, listener: Point) => {
       return
     }
     case 'escape': {
-      escape(mixer)
+      playFanfare(mixer)
       return
     }
     case 'flap':

@@ -9,7 +9,7 @@ export interface Pluck {
 
 const ringSeconds = 1.8
 const sustain = 1.1
-const cache = new Map<number, AudioBuffer>()
+const cache = new Map<string, AudioBuffer>()
 
 const excite = (data: Float32Array, period: number, seed: number) => {
   const raw = Array.from({ length: period + 1 }, (_, index) => noise(seed + index * 3.17) * 2 - 1)
@@ -18,12 +18,15 @@ const excite = (data: Float32Array, period: number, seed: number) => {
   }
 }
 
+const periodOf = (context: BaseAudioContext, frequency: number): number =>
+  Math.max(2, Math.round(context.sampleRate / frequency - 0.5))
+
 const stringOf = (context: BaseAudioContext, frequency: number): AudioBuffer => {
-  const id = Math.round(frequency * 10)
+  const period = periodOf(context, frequency)
+  const id = `${String(context.sampleRate)}:${String(period)}`
   const held = cache.get(id)
   if (held !== undefined) return held
   const rate = context.sampleRate
-  const period = Math.max(2, Math.round(rate / frequency - 0.5))
   const buffer = context.createBuffer(1, Math.round(rate * ringSeconds), rate)
   const data = buffer.getChannelData(0)
   const loss = Math.exp(-1 / (frequency * sustain))
@@ -40,6 +43,8 @@ export const harp = (mixer: Mixer, target: AudioNode, pluck: Pluck) => {
   const source = context.createBufferSource()
   const gain = context.createGain()
   source.buffer = stringOf(context, pluck.frequency)
+  source.playbackRate.value =
+    (pluck.frequency * (periodOf(context, pluck.frequency) + 0.5)) / context.sampleRate
   gain.gain.value = pluck.peak
   source.connect(gain)
   gain.connect(target)
