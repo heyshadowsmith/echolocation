@@ -21,7 +21,7 @@ export interface Piece {
   end: Cursor
 }
 
-const lowest = 660
+const lowest = 1170
 const highest = 390
 const grid = 30
 
@@ -199,3 +199,24 @@ export const eyeChunk = (cursor: Cursor, roll: Roll): Piece => {
     end: { x: cursor.x + w, y },
   }
 }
+
+const stairs = (cursor: Cursor, roll: Roll, step: { low: number; high: number }): Piece => {
+  const count = unit(roll.seed, 60) < 0.5 ? 3 : 4
+  const built = Array.from({ length: count }).reduce<Pads>(
+    (state, _, index) => {
+      const gap = Math.round(between(roll.seed, 61 + index, 40, 65))
+      const y = level(state.end.y + between(roll.seed, 70 + index, step.low, step.high))
+      const w = index === count - 1 ? 200 : Math.round(between(roll.seed, 80 + index, 140, 180))
+      const x = state.end.x + gap
+      return { pads: [...state.pads, ground({ x, y, w }, roll)], end: { x: x + w, y } }
+    },
+    { pads: [], end: cursor },
+  )
+  return piece([spikes(cursor.x, built.end.x - cursor.x, roll), ...built.pads], built.end)
+}
+
+export const descendChunk = (cursor: Cursor, roll: Roll): Piece =>
+  stairs(cursor, roll, { low: 90, high: 125 })
+
+export const climbChunk = (cursor: Cursor, roll: Roll): Piece =>
+  stairs(cursor, roll, { low: -85, high: -50 })

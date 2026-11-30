@@ -1,4 +1,6 @@
 import {
+  climbChunk,
+  descendChunk,
   eyeChunk,
   gauntletChunk,
   hunterChunk,
@@ -15,9 +17,10 @@ import { mix, unit } from './random'
 import { bounds } from './stages'
 import type { Key, Level, ModeName, Platform } from './types'
 
-export type ChunkKind = 'run' | 'pit' | 'stones' | 'moss' | 'gauntlet' | 'hunter' | 'eye'
+export type ChunkKind =
+  'run' | 'pit' | 'stones' | 'moss' | 'gauntlet' | 'hunter' | 'eye' | 'descend' | 'climb'
 
-const height = 800
+const height = 1300
 const start: Cursor = { x: 330, y: 600 }
 
 const builders: Readonly<Record<ChunkKind, (cursor: Cursor, roll: Roll) => Piece>> = {
@@ -28,6 +31,8 @@ const builders: Readonly<Record<ChunkKind, (cursor: Cursor, roll: Roll) => Piece
   gauntlet: gauntletChunk,
   hunter: hunterChunk,
   eye: eyeChunk,
+  descend: descendChunk,
+  climb: climbChunk,
 }
 
 const weightsFor = (depth: number, index: number): readonly (readonly [ChunkKind, number])[] => {
@@ -40,6 +45,8 @@ const weightsFor = (depth: number, index: number): readonly (readonly [ChunkKind
     ['gauntlet', depth >= 2 ? 1 + hard : 0],
     ['hunter', depth >= 2 && index > 0 ? 1 + depth * 0.3 : 0],
     ['eye', index > 0 ? 1.4 : 0],
+    ['descend', 2.4],
+    ['climb', 1.2],
   ]
 }
 

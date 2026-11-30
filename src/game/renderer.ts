@@ -84,7 +84,14 @@ const drawPebbles = (context: Context, game: Game) => {
   for (const pebble of game.pebbles) context.fillRect(pebble.x - 2, pebble.y - 2, 4, 4)
 }
 
-export const render = (context: Context, game: Game, camera: Camera, landedAt: number) => {
+export interface Frame {
+  camera: Camera
+  landedAt: number
+  lite: boolean
+}
+
+export const render = (context: Context, game: Game, frame: Frame) => {
+  const { camera, landedAt } = frame
   context.setTransform(1, 0, 0, 1, 0, 0)
   context.globalAlpha = 1
   context.fillStyle = voidColor
@@ -99,7 +106,7 @@ export const render = (context: Context, game: Game, camera: Camera, landedAt: n
   )
   context.lineCap = 'round'
   drawWaves(context, game.waves, game.time)
-  drawInk(context, game.strokes, game.time, camera)
+  drawInk(context, game.strokes, game.time, { camera, lite: frame.lite })
   drawExit(context, game)
   drawChimes(context, game)
   for (const hunter of game.hunters) drawHunterOf(context, hunter, game.time)

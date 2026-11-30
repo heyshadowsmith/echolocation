@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { level } from '../chunks'
+import { climbChunk, descendChunk, level } from '../chunks'
 import { chunkCount, chunkKind, generateLevel, keyFor } from '../generator'
 import { between, mix, unit } from '../random'
 import type { Level } from '../types'
@@ -32,7 +32,7 @@ describe('random', () => {
 
 describe('level heights', () => {
   it('snaps a floor to a grid of 30 pixels, in a range', () => {
-    expect([level(500), level(514), level(100), level(900)]).toStrictEqual([510, 510, 390, 660])
+    expect([level(500), level(514), level(100), level(2000)]).toStrictEqual([510, 510, 390, 1170])
   })
 })
 
@@ -43,12 +43,14 @@ describe('chunkKind', () => {
     )
 
   it('keeps hunters and chime gauntlets out of the first depth', () => {
-    expect(kinds(1)).toStrictEqual(new Set(['run', 'pit', 'stones', 'moss', 'eye']))
+    expect(kinds(1)).toStrictEqual(
+      new Set(['run', 'pit', 'stones', 'moss', 'eye', 'descend', 'climb']),
+    )
   })
 
   it('uses each kind of chunk deeper down', () => {
     expect(kinds(6)).toStrictEqual(
-      new Set(['run', 'pit', 'stones', 'moss', 'gauntlet', 'hunter', 'eye']),
+      new Set(['run', 'pit', 'stones', 'moss', 'gauntlet', 'hunter', 'eye', 'descend', 'climb']),
     )
   })
 
@@ -132,6 +134,19 @@ describe('generateLevel', () => {
   it.each(depths)('can be finished at depth %i by a player who jumps at edges', (depth) => {
     const stuck = seeds.filter((seed) => !finishes(withoutHunters(generateLevel(seed, depth))))
     expect(stuck).toStrictEqual([])
+  })
+})
+
+describe('stairs', () => {
+  it('end on a wide landing, lower for a descent and higher for a climb', () => {
+    const roll = { seed: 5, hard: 0, height: 1300 }
+    const down = descendChunk({ x: 0, y: 600 }, roll)
+    const up = climbChunk({ x: 0, y: 900 }, roll)
+    expect([down.end.y > 600, up.end.y < 900, down.platforms.at(-1)?.w]).toStrictEqual([
+      true,
+      true,
+      200,
+    ])
   })
 })
 

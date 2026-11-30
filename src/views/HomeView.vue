@@ -1,8 +1,11 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
 import MainMenu from '@/components/MainMenu.vue'
+import PauseScreen from '@/components/PauseScreen.vue'
 import TouchControls from '@/components/TouchControls.vue'
+import TouchDeck from '@/components/TouchDeck.vue'
 import { useRoute, useRouter } from 'vue-router'
+import { canFullscreen, goFullscreen, watchDevice, type Device } from '@/game/device'
 import type { TouchAction } from '@/game/input'
 import { freshSeed, parseDepth, parseSeed } from '@/game/seed'
 import { createSession, type Session, type SessionView } from '@/game/session'
@@ -11,7 +14,9 @@ const canvas = ref<HTMLCanvasElement | null>(null)
 const session = shallowRef<Session>()
 const view = ref<SessionView>()
 const playing = ref(false)
-const coarsePointer = ref(false)
+const device = ref<Device>({ touch: false, portrait: false })
+const paused = ref(false)
+const deck = computed(() => playing.value && device.value.touch && device.value.portrait)
 const route = useRoute()
 const router = useRouter()
 
@@ -68,8 +73,39 @@ const press = (action: TouchAction, down: boolean) => {
   if (session.value) session.value.touch[action] = down
 }
 
+const aim = (x: number, y: number) => {
+  if (session.value) Object.assign(session.value.touch, { aimX: x, aimY: y })
+}
+
+const pause = () => {
+  if (!playing.value || escaped.value) return
+  paused.value = true
+  session.value?.pause()
+}
+
+const resume = () => {
+  paused.value = false
+  session.value?.resume()
+}
+
+const toMenu = () => {
+  paused.value = false
+  playing.value = false
+}
+
+const pauseKey = (event: KeyboardEvent) => {
+  if (event.code !== 'Escape' && event.code !== 'KeyP') return
+  if (paused.value) resume()
+  else pause()
+}
+
+const watching: { stop?: () => void } = {}
+
 onMounted(() => {
-  coarsePointer.value = matchMedia('(pointer: coarse)').matches
+  watching.stop = watchDevice((next) => {
+    device.value = next
+  }, pause)
+  addEventListener('keydown', pauseKey)
   if (canvas.value === null) return
   session.value = createSession(canvas.value, (next) => {
     view.value = next
@@ -77,43 +113,71 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  watching.stop?.()
+  removeEventListener('keydown', pauseKey)
   session.value?.dispose()
 })
 </script>
 
 <template>
-  <main class="fixed inset-0 overflow-hidden bg-[#050505] text-[#F5F5F5]">
-    <canvas ref="canvas" class="block size-full" aria-label="Cavern" />
+  <main
+    class="fixed inset-0 flex touch-none flex-col overflow-hidden bg-[#050505] text-[#F5F5F5] select-none"
+  >
+    <div class="relative min-h-0 flex-1">
+      <canvas ref="canvas" class="block size-full" aria-label="Cavern" />
 
-    <div
-      v-if="playing && view"
-      class="pointer-events-none absolute top-0 left-0 flex flex-col gap-1 p-4 text-xs tracking-widest uppercase"
-    >
-      <span>{{ title }}</span>
-      <span v-if="view.mode !== 'stages'" class="text-white/50">Seed {{ view.seed }}</span>
-      <span class="text-white/50">Deaths {{ view.deaths }}</span>
-      <span v-if="view.violations > 0" class="text-[#FF2A4B]">
-        Contract violations {{ view.violations }}
-      </span>
-      <span v-if="view.status === 'dead'" class="mt-3 text-[#FF2A4B]">The dark takes you</span>
-      <span v-if="view.status === 'escaped'" class="mt-3 text-[#FFD166]">Threshold reached</span>
-      <span v-if="showHint" :key="view.name" class="hint mt-3 text-[#FFD166] normal-case">{{
-        view.hint
-      }}</span>
+      <div
+        v-if="playing && view"
+        class="pointer-events-none absolute top-0 left-0 flex flex-col gap-1 px-4 pt-[max(1rem,env(safe-area-inset-top))] text-xs tracking-widest uppercase"
+      >
+        <span>{{ title }}</span>
+        <span class="text-white/50">
+          Deaths {{ view.deaths
+          }}<template v-if="view.mode !== 'stages'"> · Seed {{ view.seed }}</template>
+        </span>
+        <span v-if="view.violations > 0" class="text-[#FF2A4B]">
+          Contract violations {{ view.violations }}
+        </span>
+        <span v-if="view.status === 'dead'" class="mt-3 text-[#FF2A4B]">The dark takes you</span>
+        <span v-if="view.status === 'escaped'" class="mt-3 text-[#FFD166]">Threshold reached</span>
+        <span v-if="showHint" :key="view.name" class="hint mt-3 text-[#FFD166] normal-case">{{
+          view.hint
+        }}</span>
+      </div>
+
+      <button
+        v-if="playing && !escaped && !paused"
+        type="button"
+        aria-label="Pause"
+        class="absolute top-0 right-0 px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-3 text-xs tracking-[0.25em] text-white/50 uppercase"
+        @click="pause"
+      >
+        ❚❚
+      </button>
     </div>
+
+    <TouchDeck v-if="deck" class="h-[36%]" @steer="steer" @aim="aim" @press="press" />
+
+    <TouchControls
+      v-if="playing && device.touch && !device.portrait"
+      @steer="steer"
+      @press="press"
+    />
 
     <MainMenu
       v-if="!playing || escaped"
       :escaped="escaped"
       :shared="shared"
-      :touch="coarsePointer"
+      :touch="device.touch"
+      :fullscreen="device.touch && canFullscreen()"
       @start="start"
       @descend="descend"
       @explore="explore"
       @replay="playShared"
+      @fullscreen="goFullscreen"
     />
 
-    <TouchControls v-if="playing && coarsePointer" @steer="steer" @press="press" />
+    <PauseScreen v-if="paused" @resume="resume" @menu="toMenu" />
   </main>
 </template>
 

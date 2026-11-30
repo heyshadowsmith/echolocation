@@ -25,7 +25,8 @@ const needsJump = (game: Game, ahead: number): boolean => {
 }
 
 const botStep = (bot: Bot, ahead: number): Bot => {
-  const hold = Math.max(bot.hold - 1, Number(needsJump(bot.game, ahead)) * 22)
+  const fresh = needsJump(bot.game, ahead) && bot.hold <= 0
+  const hold = Number(fresh) * 22 + Number(!fresh) * (bot.hold - 1)
   const controls = { ...idle, right: true, jump: hold > 0 }
   return { game: stepGame(bot.game, controls, 1 / 60), hold }
 }

@@ -23,6 +23,13 @@
 }
 
 @layer base {
+  html,
+  body {
+    overscroll-behavior: none;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+  }
+
   body {
     background: var(--ui-background);
     color: var(--ui-foreground);

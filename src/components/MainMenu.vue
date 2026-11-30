@@ -7,6 +7,7 @@ const props = defineProps<{
   escaped: boolean
   shared: { seed: number; depth: number } | undefined
   touch: boolean
+  fullscreen: boolean
 }>()
 
 const emit = defineEmits<{
@@ -14,6 +15,7 @@ const emit = defineEmits<{
   descend: []
   explore: []
   replay: []
+  fullscreen: []
 }>()
 
 const number = (index: number) => String(index + 1).padStart(2, '0')
@@ -28,11 +30,11 @@ const keyboard: readonly (readonly [string, string])[] = [
 ]
 
 const touchscreen: readonly (readonly [string, string])[] = [
-  ['Move', 'the left stick'],
-  ['Jump', 'JUMP'],
-  ['Pulse', 'tap PULSE'],
-  ['Clap', 'hold PULSE, then release'],
-  ['Pebble', 'hold PEBBLE, aim with the stick, release'],
+  ['Move', 'drag on the left pad'],
+  ['Pulse', 'tap the right pad'],
+  ['Clap', 'hold the right pad, then release'],
+  ['Jump', 'swipe up on the right pad'],
+  ['Pebble', 'pull back on the right pad, release'],
 ]
 
 const item =
@@ -41,7 +43,9 @@ const item =
 
 <template>
   <section class="absolute inset-0 overflow-y-auto bg-[#050505]">
-    <div class="mx-auto flex min-h-full max-w-3xl flex-col justify-center gap-12 px-6 py-12">
+    <div
+      class="mx-auto flex min-h-full max-w-3xl flex-col justify-center gap-12 px-6 pt-[max(3rem,env(safe-area-inset-top))] pb-[max(3rem,env(safe-area-inset-bottom))] portrait:justify-between portrait:gap-8"
+    >
       <header class="flex flex-col items-center gap-4 text-center">
         <h1 class="text-3xl font-bold tracking-[0.2em] sm:text-6xl sm:tracking-[0.3em]">
           ECHOLOCATION
@@ -93,6 +97,14 @@ const item =
           </ul>
         </nav>
       </div>
+
+      <Button
+        v-if="props.fullscreen"
+        class="mx-auto h-auto min-h-0 rounded-none border border-white/20 bg-transparent px-4 py-2 text-xs tracking-[0.25em] text-white/60 uppercase shadow-none hover:bg-white/10"
+        @click="emit('fullscreen')"
+      >
+        Play fullscreen
+      </Button>
 
       <Collapsible class="mx-auto w-full max-w-md text-xs">
         <CollapsibleTrigger

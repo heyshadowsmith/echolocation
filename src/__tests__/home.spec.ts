@@ -83,7 +83,7 @@ describe('random cavern', () => {
       true,
       true,
     ])
-    expect(wrapper.text()).not.toContain('Seed 42')
+    expect(wrapper.text()).not.toMatch(/Seed 42(?!\d)/)
   })
 })
 
@@ -115,5 +115,40 @@ describe('shared cavern', () => {
   it('offers no shared cavern without a depth in the address', async () => {
     const wrapper = await mountApp('/?seed=42&depth=x')
     expect(wrapper.text()).not.toContain('Shared cavern')
+  })
+})
+
+describe('pause', () => {
+  it('pauses and resumes a stage', async () => {
+    const wrapper = await mountApp()
+    await wrapper.findAll('button')[0]?.trigger('click')
+    await wrapper.get('[aria-label="Pause"]').trigger('click')
+    const paused = wrapper.text().includes('Paused')
+    await wrapper
+      .findAll('button')
+      .find((button) => button.text() === 'Resume')
+      ?.trigger('click')
+    expect([paused, wrapper.text().includes('Paused')]).toStrictEqual([true, false])
+  })
+
+  it('pauses when the page is hidden', async () => {
+    const wrapper = await mountApp()
+    await wrapper.findAll('button')[0]?.trigger('click')
+    Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true })
+    document.dispatchEvent(new Event('visibilitychange'))
+    await flushPromises()
+    expect(wrapper.text()).toContain('Paused')
+    Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true })
+  })
+
+  it('goes back to the menu from the pause screen', async () => {
+    const wrapper = await mountApp()
+    await wrapper.findAll('button')[0]?.trigger('click')
+    await wrapper.get('[aria-label="Pause"]').trigger('click')
+    await wrapper
+      .findAll('button')
+      .find((button) => button.text() === 'Menu')
+      ?.trigger('click')
+    expect(wrapper.find('h1').text()).toBe('ECHOLOCATION')
   })
 })

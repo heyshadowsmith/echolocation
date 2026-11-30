@@ -78,14 +78,14 @@ const drawCore = (context: Context, path: Path2D, look: InkLook) => {
   context.stroke(path)
 }
 
-const drawStroke = (context: Context, stroke: Stroke, time: number) => {
+const drawStroke = (context: Context, stroke: Stroke, time: number, lite: boolean) => {
   const look = inkLook(stroke, time)
   if (look === undefined) return
   const segment = segmentOf(stroke, look)
   const path = line(segment)
   const color = inkOf(stroke.mat).color
   context.strokeStyle = color
-  drawGlow(context, path, look)
+  if (!lite) drawGlow(context, path, look)
   drawCore(context, path, look)
   if (look.drip <= 0.5) return
   context.setLineDash([])
@@ -102,13 +102,13 @@ export const drawInk = (
   context: Context,
   strokes: readonly Stroke[],
   time: number,
-  camera: Camera,
+  view: { camera: Camera; lite: boolean },
 ) => {
   context.save()
   context.globalCompositeOperation = 'lighter'
   context.lineCap = 'round'
   for (const stroke of strokes) {
-    if (inView(stroke, camera)) drawStroke(context, stroke, time)
+    if (inView(stroke, view.camera)) drawStroke(context, stroke, time, view.lite)
   }
   context.restore()
 }

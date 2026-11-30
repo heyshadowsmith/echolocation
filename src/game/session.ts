@@ -7,6 +7,7 @@ import type { Game, GameEvent, Level } from '@/core/types'
 import { createSynth, type Synth } from './audio/synth'
 import { cameraFor, screenToWorld, type Camera } from './camera'
 import { createInput, type InputSource, type TouchState } from './input'
+import { buzz } from './haptics'
 import { render } from './renderer'
 
 const dt = 1 / 60
@@ -29,6 +30,8 @@ export interface SessionView {
 export interface Session {
   touch: TouchState
   start: (stage: number) => void
+  pause: () => void
+  resume: () => void
   descend: (seed: number) => void
   explore: (seed: number, depth: number) => void
   dispose: () => void
@@ -41,10 +44,12 @@ interface State {
   seed: number
   game: Game
   running: boolean
+  paused: boolean
   won: boolean
   violations: number
   camera: Camera
   landedAt: number
+  lite: boolean
 }
 
 type Report = (view: SessionView) => void
@@ -97,6 +102,7 @@ const advance = (state: State, input: InputSource, synth: Synth): boolean => {
   const before = state.game.status
   state.game = stepGame(state.game, controls, dt)
   synth.frame(state.game)
+  buzz(state.game.events)
   if (state.game.events.some(isLanding)) state.landedAt = state.game.time
   const faults = state.game.events.filter((event) => event.kind === 'violation')
   for (const fault of faults) console.error(fault.message)
@@ -110,7 +116,7 @@ const advance = (state: State, input: InputSource, synth: Synth): boolean => {
 type Route = Pick<State, 'mode' | 'stage' | 'depth' | 'seed'>
 
 const begin = (state: State, route: Route, report: Report) => {
-  Object.assign(state, route, { running: true, won: false })
+  Object.assign(state, route, { running: true, paused: false, won: false })
   load(state, 0)
   publish(state, report)
 }
@@ -122,17 +128,35 @@ const fitCanvas = (canvas: HTMLCanvasElement) => {
 }
 
 const listen = (canvas: HTMLCanvasElement, unlock: () => void): (() => void) => {
-  const resize = () => {
+  const observer = new ResizeObserver(() => {
     fitCanvas(canvas)
-  }
+  })
   fitCanvas(canvas)
-  addEventListener('resize', resize)
+  observer.observe(canvas)
   addEventListener('pointerdown', unlock)
   addEventListener('keydown', unlock)
   return () => {
-    removeEventListener('resize', resize)
+    observer.disconnect()
     removeEventListener('pointerdown', unlock)
     removeEventListener('keydown', unlock)
+  }
+}
+
+const initialState = (canvas: HTMLCanvasElement): State => {
+  const game = createGame(firstStage, 0)
+  return {
+    mode: 'stages',
+    stage: 0,
+    depth: 1,
+    seed: 0,
+    game,
+    running: false,
+    paused: false,
+    won: false,
+    violations: 0,
+    camera: cameraFor(game, canvas),
+    landedAt: -1,
+    lite: matchMedia('(pointer: coarse)').matches,
   }
 }
 
@@ -140,19 +164,7 @@ export const createSession = (canvas: HTMLCanvasElement, report: Report): Sessio
   const context = canvas.getContext('2d')
   const synth = createSynth()
   const input = createInput(canvas)
-  const game = createGame(firstStage, 0)
-  const state: State = {
-    mode: 'stages',
-    stage: 0,
-    depth: 1,
-    seed: 0,
-    game,
-    running: false,
-    won: false,
-    violations: 0,
-    camera: cameraFor(game, canvas),
-    landedAt: -1,
-  }
+  const state = initialState(canvas)
   const clock = { frame: 0, last: 0, carry: 0 }
   const unlisten = listen(canvas, () => {
     if (state.running) synth.resume()
@@ -162,11 +174,11 @@ export const createSession = (canvas: HTMLCanvasElement, report: Report): Sessio
     const elapsed = clock.last === 0 ? 0 : (now - clock.last) / 1000
     clock.carry = Math.min(maxFrame, clock.carry + elapsed)
     clock.last = now
-    for (; clock.carry >= dt && state.running && !state.won; clock.carry -= dt) {
+    for (; clock.carry >= dt && state.running && !state.paused && !state.won; clock.carry -= dt) {
       if (advance(state, input, synth)) publish(state, report)
     }
     state.camera = cameraFor(state.game, canvas, state.camera, elapsed)
-    if (context !== null) render(context, state.game, state.camera, state.landedAt)
+    if (context !== null) render(context, state.game, state)
     clock.frame = requestAnimationFrame(tick)
   }
 
@@ -187,6 +199,14 @@ export const createSession = (canvas: HTMLCanvasElement, report: Report): Sessio
     },
     descend: (seed) => {
       launch({ mode: 'descent', stage: 0, depth: 1, seed })
+    },
+    pause: () => {
+      state.paused = true
+      synth.suspend()
+    },
+    resume: () => {
+      state.paused = false
+      synth.resume()
     },
     dispose: () => {
       cancelAnimationFrame(clock.frame)

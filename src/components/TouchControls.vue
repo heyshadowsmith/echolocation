@@ -21,7 +21,11 @@ const steer = (event: PointerEvent) => {
 }
 
 const grab = (event: PointerEvent) => {
-  ;(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId)
+  try {
+    ;(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId)
+  } catch {
+    anchor.value = undefined
+  }
   anchor.value = { x: event.clientX, y: event.clientY }
   steer(event)
 }

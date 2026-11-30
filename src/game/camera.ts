@@ -11,6 +11,8 @@ export interface Camera {
 const viewHeight = 460
 const narrowestView = 520
 const lookahead = 70
+const portraitWidth = 380
+const portraitLookahead = 100
 const lift = 30
 const follow = 5
 const snapDistance = 400
@@ -25,8 +27,12 @@ export const cameraFor = (
   dt = 0,
 ): Camera => {
   const { width, height } = size
-  const scale = Math.min(height / viewHeight, width / narrowestView)
-  const focusX = game.player.x + game.player.w / 2 + game.player.facing * lookahead
+  const portrait = height > width
+  const scale = portrait
+    ? width / portraitWidth
+    : Math.min(height / viewHeight, width / narrowestView)
+  const lead = portrait ? portraitLookahead : lookahead
+  const focusX = game.player.x + game.player.w / 2 + game.player.facing * lead
   const focusY = game.player.y + game.player.h / 2 - lift
   const target = {
     x: span(focusX, width / scale, game.level.width),

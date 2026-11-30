@@ -9,6 +9,7 @@ import { createScore, type Score } from './score'
 
 export interface Synth {
   resume: () => void
+  suspend: () => void
   frame: (game: Game) => void
 }
 
@@ -59,6 +60,9 @@ export const createSynth = (): Synth => {
         engine = { mixer, ambience: createAmbience(mixer), score: createScore(mixer), jumps: 0 }
       }
       if (engine.mixer.context.state !== 'running') void engine.mixer.context.resume()
+    },
+    suspend: () => {
+      if (engine !== undefined) void engine.mixer.context.suspend()
     },
     frame: (game) => {
       if (engine === undefined) return

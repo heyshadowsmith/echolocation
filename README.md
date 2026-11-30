@@ -20,13 +20,13 @@ pnpm dev
 
 Then open the address that Vite shows, and select a stage.
 
-| Action       | Keyboard and mouse                                                                              | Touch                                                      | Sonar radius            |
-| ------------ | ----------------------------------------------------------------------------------------------- | ---------------------------------------------------------- | ----------------------- |
-| Move         | `A` and `D`, or the arrow keys                                                                  | The left joystick                                          | Silent                  |
-| Jump         | `W` or the up arrow                                                                             | `JUMP`                                                     | 140 to 330 px on land   |
-| Tap pulse    | Tap `Space`, `E` or the left button                                                             | Tap `PULSE`                                                | 210 px                  |
-| Charged clap | Hold `Space`, `E` or the left button                                                            | Hold `PULSE`                                               | 210 to 650 px           |
-| Pebble       | Hold `F` and aim with the arrows or WASD, or hold the right button and point. Release to throw. | Hold `PEBBLE` and aim with the joystick. Release to throw. | 90 to 330 px per bounce |
+| Action       | Keyboard and mouse                                                                              | Touch                                         | Sonar radius            |
+| ------------ | ----------------------------------------------------------------------------------------------- | --------------------------------------------- | ----------------------- |
+| Move         | `A` and `D`, or the arrow keys                                                                  | Drag on the left pad                          | Silent                  |
+| Jump         | `W` or the up arrow                                                                             | Swipe up on the right pad                     | 140 to 330 px on land   |
+| Tap pulse    | Tap `Space`, `E` or the left button                                                             | Tap the right pad                             | 210 px                  |
+| Charged clap | Hold `Space`, `E` or the left button                                                            | Hold the right pad                            | 210 to 650 px           |
+| Pebble       | Hold `F` and aim with the arrows or WASD, or hold the right button and point. Release to throw. | Pull back on the right pad. Release to throw. | 90 to 330 px per bounce |
 
 While you aim a pebble, you stand still and a dotted arc shows its path to the first bounce.
 Velvet Moss absorbs landings and pebbles.
@@ -38,6 +38,16 @@ If a hunter that charges or searches touches you, you die.
 A rolling eye clatters as it rolls along its floor, and each clatter lights the cave around it.
 The eye does not see you or hear you, but if it touches you, you die.
 On Velvet Moss its clatter stops, thus it rolls in the dark.
+
+## On a phone
+
+The game is made for a phone that you hold upright.
+The cave fills the top of the screen, and the controls fill the bottom, under your thumbs.
+Drag on the left pad to move.
+The right pad does the rest: tap it, hold it, swipe up on it, or pull back on it.
+
+The game stops when you go to another app, and the pause button is at the top right.
+To play without the browser bar, select **Play fullscreen**, or add the game to your home screen.
 
 ## Stages
 
