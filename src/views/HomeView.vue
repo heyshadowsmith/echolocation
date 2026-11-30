@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
-import { Button } from '@ui-sdk/vue/button'
+import MainMenu from '@/components/MainMenu.vue'
 import TouchControls from '@/components/TouchControls.vue'
-import { stages } from '@/core/stages'
 import { useRoute, useRouter } from 'vue-router'
 import type { TouchAction } from '@/game/input'
 import { freshSeed, parseDepth, parseSeed } from '@/game/seed'
@@ -103,59 +102,16 @@ onBeforeUnmount(() => {
       }}</span>
     </div>
 
-    <section
+    <MainMenu
       v-if="!playing || escaped"
-      class="absolute inset-0 flex flex-col items-center justify-center gap-6 bg-[#050505]/85 p-6 text-center"
-    >
-      <h1 class="text-4xl font-bold tracking-[0.3em] sm:text-6xl">ECHOLOCATION</h1>
-      <p v-if="escaped" class="max-w-md text-[#FFD166]">
-        You found the way out of the dark. Every sound you made, you survived.
-      </p>
-      <p v-else class="max-w-md text-white/60">
-        The cavern is black. Sound is your only light, and the hunters listen too.
-      </p>
-      <ul class="grid gap-1 text-xs text-white/50">
-        <li>Move: A / D or arrows · Jump: W or up</li>
-        <li>Tap pulse: tap Space, E or click · Charged clap: hold, then release</li>
-        <li>
-          Pebble: hold F and aim with the arrows, or hold right-click and point · Release to throw
-        </li>
-      </ul>
-      <div class="flex flex-wrap justify-center gap-3">
-        <Button
-          v-for="(stage, index) in stages"
-          :key="stage.name"
-          class="border border-white/40 bg-transparent px-4 py-2 text-xs tracking-widest text-[#F5F5F5] uppercase hover:bg-white/10"
-          @click="start(index)"
-        >
-          {{ stageLabel(index) }} · {{ stage.name }}
-        </Button>
-      </div>
-      <div class="flex flex-wrap justify-center gap-3">
-        <Button
-          class="border border-[#FFD166]/70 bg-transparent px-5 py-2 text-xs tracking-widest text-[#FFD166] uppercase hover:bg-[#FFD166]/10"
-          @click="descend"
-        >
-          Endless descent
-        </Button>
-        <Button
-          class="border border-white/40 bg-transparent px-5 py-2 text-xs tracking-widest text-[#F5F5F5] uppercase hover:bg-white/10"
-          @click="explore"
-        >
-          Random cavern
-        </Button>
-        <Button
-          v-if="shared"
-          class="border border-[#00F0FF]/70 bg-transparent px-5 py-2 text-xs tracking-widest text-[#00F0FF] uppercase hover:bg-[#00F0FF]/10"
-          @click="playShared"
-        >
-          Shared cavern · depth {{ shared.depth }}
-        </Button>
-      </div>
-      <p class="max-w-md text-xs text-white/40">
-        In the endless descent, each exit leads deeper. Copy the address to share a cavern.
-      </p>
-    </section>
+      :escaped="escaped"
+      :shared="shared"
+      :touch="coarsePointer"
+      @start="start"
+      @descend="descend"
+      @explore="explore"
+      @replay="playShared"
+    />
 
     <TouchControls v-if="playing && coarsePointer" @steer="steer" @press="press" />
   </main>

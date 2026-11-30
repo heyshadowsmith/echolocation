@@ -11,18 +11,39 @@ describe('title screen', () => {
   it('offers each stage', async () => {
     const wrapper = await mountApp()
     expect(wrapper.findAll('button').map((button) => button.text())).toStrictEqual([
-      'Stage 01 · THE HOLLOW',
-      'Stage 02 · VELVET SILENCE',
-      'Stage 03 · THE LISTENER',
-      'Stage 04 · THE ROLLING DARK',
+      '01 THE HOLLOW',
+      '02 VELVET SILENCE',
+      '03 THE LISTENER',
+      '04 THE ROLLING DARK',
       'Endless descent',
       'Random cavern',
+      'Controls',
     ])
   })
 
   it('sends an unknown path to the title screen', async () => {
     const wrapper = await mountApp('/missing')
     expect(wrapper.find('h1').exists()).toBe(true)
+  })
+})
+
+describe('menu', () => {
+  it('names each stage in full for screen readers', async () => {
+    const wrapper = await mountApp()
+    expect(wrapper.findAll('button')[2]?.attributes('aria-label')).toBe('Stage 03 · THE LISTENER')
+  })
+
+  it('shows the controls on request', async () => {
+    const wrapper = await mountApp()
+    const before = wrapper.text().includes('hold Space, then release')
+    await wrapper
+      .findAll('button')
+      .find((button) => button.text() === 'Controls')
+      ?.trigger('click')
+    expect([before, wrapper.text().includes('hold Space, then release')]).toStrictEqual([
+      false,
+      true,
+    ])
   })
 })
 
