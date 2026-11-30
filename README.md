@@ -115,7 +115,7 @@ Its rules apply: read `AGENTS.md` before you change code.
   When a hunter or an eye is near, a low heartbeat starts.
   When a hunter charges or searches, a marimba pulse and a shaker join.
   Each jump plays the next note of a short melody.
-  When you reach the exit, a happy melody plays on the harp, in a bright major key on the root of the stage.
+  When you reach the exit, a short, happy melody plays on the harp, in a bright major key on the root of the stage.
 - A struck chime plays a syncopated melody on a plucked harp while it rings.
   Its notes start off the beat, and each note echoes three times, from left to right.
   Each chime has its own melody, in the key of the stage.

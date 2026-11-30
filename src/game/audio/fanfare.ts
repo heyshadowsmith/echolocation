@@ -7,29 +7,19 @@ import { placeAt, type Mixer } from './mixer'
 type Line = readonly (readonly [step: number, degree: number])[]
 
 const melody: Line = [
-  [0, 7],
-  [4, 9],
-  [8, 11],
+  [0, 9],
+  [4, 11],
+  [8, 13],
   [12, 14],
-  [16, 13],
-  [18, 14],
-  [20, 16],
-  [28, 15],
-  [30, 14],
-  [32, 12],
-  [36, 14],
-  [40, 16],
 ]
 
 const bass: Line = [
-  [0, 0],
-  [16, 4],
-  [32, 5],
-  [40, 0],
+  [0, 4],
+  [12, 0],
 ]
 
-const bloom = [14, 16, 18, 21]
-const finale = 40
+const bloom = [16, 18, 21]
+const finale = 12
 
 const brightOf = (key: Key): Key => ({ root: key.root, mode: 'lydian' })
 
