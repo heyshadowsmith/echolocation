@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
+  chordAt,
+  chordBeats,
+  chordOf,
+  progressionOf,
   echoNotes,
   grid,
   nearestDegree,
@@ -118,5 +122,52 @@ describe('keys and modes', () => {
   it('starts the echo melody two octaves up in any mode', () => {
     const notes = echoNotes([stroke(1)], 1, dorian)
     expect([topDegree(dorian), notes[0]?.degree]).toStrictEqual([16, 16])
+  })
+})
+
+describe('chord progression', () => {
+  it('avoids diminished chords in the seven-note modes', () => {
+    const diminished = (['dorian', 'phrygian', 'lydian'] as const).flatMap((mode) =>
+      progressionOf({ root: 0, mode }).filter((degree) => {
+        const key: Key = { root: 0, mode }
+        const [root = 0, third = 0, fifth = 0] = chordOf(degree).map(
+          (step) => 12 * Math.log2(pitchOf(step, key) / pitchOf(0, key)),
+        )
+        return Math.round(fifth - root) === 6 && Math.round(third - root) === 3
+      }),
+    )
+    expect(diminished).toStrictEqual([])
+  })
+
+  it('walks four chords in each mode', () => {
+    expect(
+      (['minor', 'dorian', 'phrygian', 'lydian', 'wholetone'] as const).map((mode) =>
+        progressionOf({ root: 0, mode }),
+      ),
+    ).toStrictEqual([
+      [0, 3, 1, 4],
+      [0, 6, 3, 4],
+      [0, 1, 6, 5],
+      [0, 1, 5, 1],
+      [0, 1, 2, 1],
+    ])
+  })
+
+  it('stacks every other note of the scale into a chord', () => {
+    expect(chordOf(5)).toStrictEqual([5, 7, 9])
+  })
+
+  it('loops the progression, also before the first bar', () => {
+    const key: Key = { root: 0, mode: 'phrygian' }
+    expect([chordAt(0, key), chordAt(1, key), chordAt(4, key), chordAt(-1, key)]).toStrictEqual([
+      [0, 2, 4],
+      [1, 3, 5],
+      [0, 2, 4],
+      [5, 7, 9],
+    ])
+  })
+
+  it('holds each chord for two bars', () => {
+    expect(chordBeats).toBe(8)
   })
 })

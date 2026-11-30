@@ -67,3 +67,22 @@ export const echoNotes = (
       mat: stroke.mat,
     }))
 }
+
+export const chordBeats = 8
+
+const progressions: Readonly<Record<ModeName, readonly number[]>> = {
+  minor: [0, 3, 1, 4],
+  dorian: [0, 6, 3, 4],
+  phrygian: [0, 1, 6, 5],
+  lydian: [0, 1, 5, 1],
+  wholetone: [0, 1, 2, 1],
+}
+
+export const progressionOf = (key: Key): readonly number[] => progressions[key.mode]
+
+export const chordOf = (degree: number): readonly number[] => [degree, degree + 2, degree + 4]
+
+export const chordAt = (bar: number, key: Key): readonly number[] => {
+  const progression = progressionOf(key)
+  return chordOf(progression[modulo(bar, progression.length)] as number)
+}

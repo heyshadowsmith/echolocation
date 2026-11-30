@@ -80,12 +80,14 @@ Its rules apply: read `AGENTS.md` before you change code.
 - `src/game/audio/` makes each sound with Web Audio.
   A reverb and an echo give the cavern its space.
   Each sound comes from its position, with pan and distance.
-  A low drone and water drops fill the silence, and a hum rises while you charge a clap.
+  A very slow chord progression in the key of the stage fills the silence.
+  Water drops fall, and a hum rises while you charge a clap.
+  Each chord lasts two bars and fades slowly into the next.
 - The sounds are musical.
   All tones use one scale, C minor pentatonic, and the notes wait for the next step of a grid at 72 beats a minute.
   Each surface that a wave paints plays a note.
   Stone is a marimba, moss is a soft felt note, a hazard is a sour pair and a chime is glass.
-  The nearest surfaces play first and highest, thus the shape of a room gives the melody of its echo.
+  The echo of a sound rings as one soft chord on the beat, not as a fast run of notes.
 - Each stage has its own key and mode.
   The Hollow is D Dorian, Velvet Silence is F Lydian, The Listener is E Phrygian and The Rolling Dark is whole tone.
   In the endless descent, each depth drops the key one semitone.

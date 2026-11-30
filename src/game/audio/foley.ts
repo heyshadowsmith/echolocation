@@ -90,9 +90,10 @@ const echoLevel: Readonly<Record<SoundEvent['verb'], number>> = {
 const echoes = (mixer: Mixer, out: AudioNode, event: SoundEvent) => {
   const level = echoLevel[event.verb]
   if (level <= 0) return
-  for (const [index, note] of event.notes.entries()) {
-    const at = beat(mixer, note.delay)
-    playNote(mixer, out, note.mat, { at, degree: note.degree, peak: level * (1 - index * 0.07) })
+  const at = beat(mixer)
+  const chord = event.notes.filter((_, index) => index % 2 === 0).slice(0, 3)
+  for (const note of chord) {
+    playNote(mixer, out, note.mat, { at, degree: note.degree, peak: level * 0.8 })
   }
 }
 
@@ -160,18 +161,14 @@ const near = (mixer: Mixer, wet: number) => placeAt(mixer, { pan: 0, level: 1, w
 const death = (mixer: Mixer) => {
   const out = near(mixer, 0.8)
   burst(mixer, out, { filter: 'lowpass', frequency: 500, length: 0.7, peak: 0.25 })
-  const start = beat(mixer)
-  for (const [index, degree] of [5, 3, 2, 1, -2].entries()) {
-    felt(mixer, out, { at: start + index * grid * 2, degree, peak: 0.32 })
-  }
+  const at = beat(mixer)
+  for (const degree of [-5, -3, -1]) felt(mixer, out, { at, degree, peak: 0.22 })
 }
 
 const escape = (mixer: Mixer) => {
   const out = near(mixer, 0.9)
-  const start = beat(mixer)
-  for (const [index, degree] of [5, 7, 8, 10, 12, 15].entries()) {
-    glass(mixer, out, { at: start + index * grid, degree, peak: 0.16 })
-  }
+  const at = beat(mixer)
+  for (const degree of [5, 7, 9, 12]) glass(mixer, out, { at, degree, peak: 0.11 })
 }
 
 export const playEvent = (mixer: Mixer, event: GameEvent, listener: Point) => {
