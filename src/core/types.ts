@@ -77,6 +77,8 @@ export interface Stroke {
   mat: InkMaterial
   born: number
   seed: number
+  nx: number
+  ny: number
 }
 
 type HunterMode = 'patrol' | 'charge' | 'search'

@@ -1,8 +1,9 @@
 import { inkOf } from '@/core/ink'
-import { inkAlpha, inkJitter, inkLife } from '@/core/sonar'
 import { tuning } from '@/core/tuning'
-import type { Game, Hunter, Stroke } from '@/core/types'
+import type { Game, Hunter } from '@/core/types'
 import type { Camera } from './camera'
+import { drawInk, drawWaves } from './ink-layer'
+import { createPaper } from './paper'
 import { drawHunter } from './sprites/hunter'
 import { drawPlayer } from './sprites/player'
 
@@ -10,35 +11,12 @@ type Context = CanvasRenderingContext2D
 
 const voidColor = '#050505'
 const compassPeriod = 2.4
+const paper = createPaper()
 
 const circle = (x: number, y: number, radius: number): Path2D => {
   const path = new Path2D()
   path.arc(x, y, radius, 0, Math.PI * 2)
   return path
-}
-
-const drawStroke = (context: Context, stroke: Stroke, time: number) => {
-  const life = inkLife(stroke, time)
-  if (life <= 0) return
-  const jitter = inkJitter(stroke, life, time)
-  const path = new Path2D()
-  path.moveTo(stroke.x1 + jitter * 0.6, stroke.y1 + jitter)
-  path.lineTo(stroke.x2 - jitter * 0.4, stroke.y2 + jitter * 0.8)
-  context.globalAlpha = inkAlpha(life)
-  context.strokeStyle = inkOf(stroke.mat).color
-  context.lineWidth = stroke.mat === 'moss' ? 2.5 : 2
-  context.stroke(path)
-}
-
-const drawWaves = (context: Context, game: Game) => {
-  context.lineWidth = 1.5
-  for (const wave of game.waves) {
-    const front = (game.time - wave.born) * tuning.waveSpeed
-    if (front > wave.radius) continue
-    context.globalAlpha = 0.18 * (1 - front / wave.radius)
-    context.strokeStyle = inkOf(wave.verb === 'chime' ? 'chime' : 'stone').color
-    context.stroke(circle(wave.x, wave.y, front))
-  }
 }
 
 const drawExit = (context: Context, game: Game) => {
@@ -98,12 +76,14 @@ export const render = (context: Context, game: Game, camera: Camera, landedAt: n
     -camera.y * camera.scale,
   )
   context.lineCap = 'round'
-  drawWaves(context, game)
-  for (const stroke of game.strokes) drawStroke(context, stroke, game.time)
+  drawWaves(context, game.waves, game.time)
+  drawInk(context, game.strokes, game.time, camera)
   drawExit(context, game)
   drawChimes(context, game)
   for (const hunter of game.hunters) drawHunterOf(context, hunter, game.time)
   drawPebbles(context, game)
   drawPlayer(context, game, landedAt, inkOf('stone').color)
+  context.setTransform(1, 0, 0, 1, 0, 0)
   context.globalAlpha = 1
+  paper.draw(context, camera.width, camera.height)
 }

@@ -69,7 +69,17 @@ describe('sonarStrokes', () => {
 })
 
 describe('ink decay', () => {
-  const stroke: Stroke = { x1: 0, y1: 0, x2: 1, y2: 0, mat: 'stone', born: 1, seed: 0.5 }
+  const stroke: Stroke = {
+    x1: 0,
+    y1: 0,
+    x2: 1,
+    y2: 0,
+    mat: 'stone',
+    born: 1,
+    seed: 0.5,
+    nx: 0,
+    ny: -1,
+  }
 
   it('is invisible before the sound arrives', () => {
     expect(inkLife(stroke, 0.5)).toBe(0)

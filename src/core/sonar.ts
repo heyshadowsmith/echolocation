@@ -57,6 +57,8 @@ const strokeFrom = (a: SurfaceHit, b: SurfaceHit, time: number): Stroke => ({
   mat: a.mat,
   born: time + Math.min(a.travelled, b.travelled) / tuning.waveSpeed,
   seed: noise(a.x * 0.37 + a.y * 1.91),
+  nx: a.nx,
+  ny: a.ny,
 })
 
 const dotStroke = (hit: SurfaceHit, time: number): Stroke =>
