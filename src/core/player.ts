@@ -20,7 +20,6 @@ export const createPlayer = (spawn: Point): Player => ({
   ground: 'air',
   coyote: 0,
   buffer: 0,
-  stepTimer: 0,
   charge: 0,
   charging: false,
   jumpHeld: false,
@@ -94,19 +93,6 @@ const feetOf = (player: Player): Point => ({
   y: player.y + player.h - 2,
 })
 
-const footstep = (
-  before: Player,
-  after: Player,
-  dt: number,
-): readonly [number, readonly Sound[]] => {
-  const walking = after.grounded && before.grounded && Math.abs(after.vx) > tuning.stepMinSpeed
-  if (!walking) return [0, []]
-  const timer = before.stepTimer - dt
-  if (timer > 0) return [timer, []]
-  const sound: Sound = { ...feetOf(after), verb: 'footstep', surface: after.ground, intensity: 0 }
-  return [tuning.stepInterval, [sound]]
-}
-
 const landing = (before: Player, after: Player): readonly Sound[] => {
   const landed = after.grounded && !before.grounded && before.vy > tuning.landingMinSpeed
   if (!landed) return []
@@ -129,10 +115,9 @@ export const stepPlayer = (
   const jumped = jumpFrom({ ...player, vx, facing: facingOf(player, vx) }, controls, dt)
   const falling = { ...jumped, vy: Math.min(tuning.maxFall, jumped.vy + tuning.gravity * dt) }
   const moved = moveY(moveX(falling, solids, dt), solids, dt)
-  const [stepTimer, steps] = footstep(player, moved, dt)
   return {
-    player: { ...moved, stepTimer },
-    sounds: [...steps, ...landing(falling, moved)],
+    player: moved,
+    sounds: landing(falling, moved),
     jumped: jumped.vy < 0 && player.vy >= 0 && jumped.vy === -tuning.jumpSpeed,
   }
 }

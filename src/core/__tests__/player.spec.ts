@@ -123,20 +123,12 @@ describe('stepPlayer', () => {
     expect(run.steps.some((step) => step.jumped)).toBe(true)
   })
 
-  it('makes footsteps on stone', () => {
-    const run = play(standing(), [floor], repeat(right, 60))
-    expect(new Set(sounds(run).map((sound) => `${sound.verb}:${sound.surface}`))).toStrictEqual(
-      new Set(['footstep:stone']),
-    )
+  it('walks without a sound on stone', () => {
+    expect(sounds(play(standing(), [floor], repeat(right, 120)))).toStrictEqual([])
   })
 
-  it('makes footsteps on moss, which the moss absorbs later', () => {
-    const run = play(standing([moss]), [moss], repeat(right, 60))
-    expect(sounds(run).every((sound) => sound.surface === 'moss')).toBe(true)
-  })
-
-  it('makes no footstep while it stands still', () => {
-    expect(sounds(play(standing(), [floor], repeat(idle, 60)))).toStrictEqual([])
+  it('walks without a sound on moss', () => {
+    expect(sounds(play(standing([moss]), [moss], repeat(right, 120)))).toStrictEqual([])
   })
 
   it('makes a landing sound that grows with the fall', () => {

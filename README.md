@@ -2,7 +2,8 @@
 
 A 2D stealth platformer in a cavern that is completely black.
 Sound is the only light.
-Each step, landing, pulse and pebble sends a sonar wave.
+Each landing, pulse and pebble sends a sonar wave.
+Your steps make no sound.
 The wave draws the cavern in wet ink for approximately 4 seconds, then the ink dries and goes dark.
 Blind hunters, the Acoustophobes, hear the same waves.
 
@@ -21,16 +22,18 @@ Then open the address that Vite shows, and select a stage.
 
 | Action       | Keyboard and mouse                                                                              | Touch                                                      | Sonar radius            |
 | ------------ | ----------------------------------------------------------------------------------------------- | ---------------------------------------------------------- | ----------------------- |
-| Move         | `A` and `D`, or the arrow keys                                                                  | The left joystick                                          | 110 px for each step    |
+| Move         | `A` and `D`, or the arrow keys                                                                  | The left joystick                                          | Silent                  |
 | Jump         | `W` or the up arrow                                                                             | `JUMP`                                                     | 140 to 330 px on land   |
 | Tap pulse    | Tap `Space`, `E` or the left button                                                             | Tap `PULSE`                                                | 210 px                  |
 | Charged clap | Hold `Space`, `E` or the left button                                                            | Hold `PULSE`                                               | 210 to 650 px           |
 | Pebble       | Hold `F` and aim with the arrows or WASD, or hold the right button and point. Release to throw. | Hold `PEBBLE` and aim with the joystick. Release to throw. | 90 to 330 px per bounce |
 
 While you aim a pebble, you stand still and a dotted arc shows its path to the first bounce.
-Velvet Moss absorbs steps, landings and pebbles.
+Velvet Moss absorbs landings and pebbles.
 A clap or a pebble makes a Resonance Chime pulse for 8 seconds.
 An Acoustophobe charges the origin of a sound, not your position.
+A hunter on patrol does not notice you, thus you can walk silently through it.
+If a hunter that charges or searches touches you, you die.
 
 ## Stages
 

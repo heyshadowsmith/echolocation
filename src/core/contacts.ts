@@ -13,7 +13,8 @@ export const contactOf = (game: Game): ContactMaterial | undefined => {
     game.player.y > game.level.height + fallMargin ||
     game.level.platforms.some((platform) => platform.mat === 'hazard' && overlaps(body, platform))
   if (hazard) return 'hazard'
-  if (game.hunters.some((hunter) => overlaps(body, hitbox(hunter)))) return 'hunter'
+  const hunting = game.hunters.filter((hunter) => hunter.mode !== 'patrol')
+  if (hunting.some((hunter) => overlaps(body, hitbox(hunter)))) return 'hunter'
   if (overlaps(body, game.level.exit)) return 'exit'
   return game.player.ground === 'air' ? undefined : game.player.ground
 }

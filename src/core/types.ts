@@ -55,7 +55,6 @@ export interface Player extends Box {
   ground: SoundSurface
   coyote: number
   buffer: number
-  stepTimer: number
   charge: number
   charging: boolean
   jumpHeld: boolean

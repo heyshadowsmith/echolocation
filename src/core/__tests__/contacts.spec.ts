@@ -28,10 +28,19 @@ describe('contactOf', () => {
     expect(contactOf(at(650, 700))).toBe('hazard')
   })
 
-  it('finds a hunter', () => {
+  it('finds a hunter that hunts', () => {
+    const hunted = settled(room)
+    const hunters = hunted.hunters.map((hunter) => ({ ...hunter, mode: 'charge' as const }))
+    const x = hunters[0]?.x ?? 0
+    expect(contactOf({ ...hunted, hunters, player: { ...hunted.player, x, y: 465 } })).toBe(
+      'hunter',
+    )
+  })
+
+  it('lets the player walk through a hunter on patrol, which does not notice', () => {
     const hunted = settled(room)
     const x = hunted.hunters[0]?.x ?? 0
-    expect(contactOf({ ...hunted, player: { ...hunted.player, x, y: 465 } })).toBe('hunter')
+    expect(contactOf({ ...hunted, player: { ...hunted.player, x, y: 465 } })).toBe('stone')
   })
 
   it('finds the exit', () => {

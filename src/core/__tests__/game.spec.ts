@@ -123,6 +123,13 @@ describe('stepGame', () => {
     expect(alert).toStrictEqual({ kind: 'alert', x: 760, y: 480, hunter: target })
   })
 
+  it('lets the player walk silently through a hunter on patrol', () => {
+    const hunted = settled(room)
+    const start = { ...hunted, player: { ...hunted.player, x: 740, y: 470 } }
+    const walked = run(start, { ...idle, right: true }, 60)
+    expect([walked.status === 'dead', walked.hunters[0]?.mode]).toStrictEqual([false, 'patrol'])
+  })
+
   it('lights the exit when a wave reaches it', () => {
     const game = { ...settled(quietRoom), player: { ...settled(quietRoom).player, x: 800 } }
     const lit = run(press(game, { ...idle, pulse: true }, 3), idle, 20)

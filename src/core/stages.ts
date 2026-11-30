@@ -35,7 +35,7 @@ const theHollow: Level = {
 
 const velvetSilence: Level = {
   name: 'VELVET SILENCE',
-  hint: 'Moss drinks every step. Throw a pebble. Strike a chime.',
+  hint: 'Moss drinks every landing. Throw a pebble. Strike a chime.',
   width: 2400,
   height: 800,
   spawn: { x: 100, y: 570 },

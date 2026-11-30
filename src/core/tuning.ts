@@ -8,8 +8,6 @@ export const tuning = {
   jumpCut: 0.45,
   coyoteTime: 0.09,
   jumpBuffer: 0.12,
-  stepInterval: 0.34,
-  stepMinSpeed: 60,
   landingMinSpeed: 200,
   tapTime: 0.2,
   fullCharge: 1,
