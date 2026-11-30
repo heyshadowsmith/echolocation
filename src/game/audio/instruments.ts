@@ -1,6 +1,7 @@
 import { defaultKey, onBeat, pitchOf } from '@/core/music'
 import type { InkMaterial, Key } from '@/core/types'
 import type { Mixer } from './mixer'
+import { burst } from './voices'
 
 export interface Strike {
   at: number
@@ -16,7 +17,7 @@ interface Partial {
   attack?: number
 }
 
-export const partial = (mixer: Mixer, target: AudioNode, spec: Partial): OscillatorNode => {
+const partial = (mixer: Mixer, target: AudioNode, spec: Partial): OscillatorNode => {
   const { context } = mixer
   const oscillator = context.createOscillator()
   const gain = context.createGain()
@@ -56,6 +57,21 @@ export const marimba = (mixer: Mixer, target: AudioNode, strike: Strike) => {
     at: strike.at,
     length: 0.04,
     peak: strike.peak * 0.12,
+  })
+}
+
+const kalimba = (mixer: Mixer, target: AudioNode, strike: Strike) => {
+  const frequency = pitchOf(strike.degree, current.key)
+  const at = strike.at
+  partial(mixer, target, { frequency, at, length: 1.6, peak: strike.peak * 0.75 })
+  partial(mixer, target, { frequency: frequency * 5.4, at, length: 0.2, peak: strike.peak * 0.2 })
+  partial(mixer, target, { frequency: frequency * 2.01, at, length: 0.5, peak: strike.peak * 0.08 })
+  burst(mixer, target, {
+    filter: 'bandpass',
+    frequency: Math.min(7000, frequency * 8),
+    length: 0.018,
+    peak: strike.peak * 0.35,
+    delay: Math.max(0, at - mixer.context.currentTime),
   })
 }
 
@@ -106,7 +122,7 @@ const sour = (mixer: Mixer, target: AudioNode, strike: Strike) => {
 export const playNote = (mixer: Mixer, target: AudioNode, mat: InkMaterial, strike: Strike) => {
   switch (mat) {
     case 'stone': {
-      marimba(mixer, target, strike)
+      kalimba(mixer, target, strike)
       return
     }
     case 'moss': {

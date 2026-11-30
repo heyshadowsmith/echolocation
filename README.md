@@ -90,13 +90,14 @@ Its rules apply: read `AGENTS.md` before you change code.
 - `src/game/audio/` makes each sound with Web Audio.
   A reverb and an echo give the cavern its space.
   Each sound comes from its position, with pan and distance.
-  A very slow chord progression in the key of the stage fills the silence.
   Water drops fall, and a hum rises while you charge a clap.
+- A very slow chord progression in the key of the stage fills the silence.
+  A distant choir sings the chords over a soft bass.
   Each chord lasts two bars and fades slowly into the next.
 - The sounds are musical.
   All tones use one scale, C minor pentatonic, and the notes wait for the next step of a grid at 72 beats a minute.
   Each surface that a wave paints plays a note.
-  Stone is a marimba, moss is a soft felt note, a hazard is a sour pair and a chime is glass.
+  Stone is a kalimba, moss is a soft felt note, a hazard is a sour pair and a chime is glass.
   The echo of a sound rings as one soft chord on the beat, not as a fast run of notes.
 - Each stage has its own key and mode.
   The Hollow is D Dorian, Velvet Silence is F Lydian, The Listener is E Phrygian and The Rolling Dark is whole tone.
@@ -106,7 +107,7 @@ Its rules apply: read `AGENTS.md` before you change code.
   When a hunter or an eye is near, a low heartbeat starts.
   When a hunter charges or searches, a marimba pulse and a shaker join.
   Each jump plays the next note of a short melody.
-- A struck chime plays a syncopated melody of bells while it rings.
+- A struck chime plays a syncopated melody on a plucked harp while it rings.
   Its notes start off the beat, and each note echoes three times, from left to right.
   Each chime has its own melody, in the key of the stage.
 - The hunters are musical too.

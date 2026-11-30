@@ -9,6 +9,7 @@ export interface Pad {
 const chordSeconds = grid * 8 * chordBeats
 const swell = 2.2
 const release = 1.4
+const choirPeak = 0.09
 
 interface Voice {
   frequency: number
@@ -16,7 +17,25 @@ interface Voice {
   peak: number
 }
 
-const startVoice = (mixer: Mixer, bus: AudioNode, voice: Voice): GainNode => {
+interface Bus {
+  low: AudioNode
+  choir: AudioNode
+}
+
+type Timbre = readonly (readonly [type: OscillatorType, cents: number])[]
+
+const warm: Timbre = [
+  ['sine', 0],
+  ['triangle', 6],
+]
+
+const choral: Timbre = [
+  ['sawtooth', -9],
+  ['sawtooth', 0],
+  ['sawtooth', 8],
+]
+
+const startVoice = (mixer: Mixer, bus: AudioNode, voice: Voice, timbre: Timbre): GainNode => {
   const { context } = mixer
   const gain = context.createGain()
   const end = voice.at + chordSeconds + swell
@@ -25,10 +44,7 @@ const startVoice = (mixer: Mixer, bus: AudioNode, voice: Voice): GainNode => {
   gain.gain.setValueAtTime(voice.peak, voice.at + chordSeconds)
   gain.gain.linearRampToValueAtTime(0, end)
   gain.connect(bus)
-  for (const [type, cents] of [
-    ['sine', 0],
-    ['triangle', 6],
-  ] as const) {
+  for (const [type, cents] of timbre) {
     const oscillator = context.createOscillator()
     oscillator.type = type
     oscillator.frequency.value = voice.frequency
@@ -40,39 +56,76 @@ const startVoice = (mixer: Mixer, bus: AudioNode, voice: Voice): GainNode => {
   return gain
 }
 
-const createBus = (mixer: Mixer): AudioNode => {
+const output = (mixer: Mixer, wetness: number): AudioNode => {
+  const level = mixer.context.createGain()
+  const wet = mixer.context.createGain()
+  wet.gain.value = wetness
+  level.connect(mixer.master)
+  level.connect(wet)
+  wet.connect(mixer.send)
+  return level
+}
+
+const formants = [
+  [1, 520, 6, 1],
+  [2, 900, 7, 0.45],
+  [3, 2500, 9, 0.12],
+] as const
+
+const createChoir = (mixer: Mixer, wobble: AudioNode): AudioNode => {
+  const { context } = mixer
+  const input = context.createGain()
+  const out = output(mixer, 0.7)
+  for (const [index, frequency, q, gain] of formants) {
+    const band = context.createBiquadFilter()
+    const level = context.createGain()
+    band.type = 'bandpass'
+    band.frequency.value = frequency
+    band.Q.value = q
+    level.gain.value = gain
+    if (index === 1) wobble.connect(band.frequency)
+    input.connect(band)
+    band.connect(level)
+    level.connect(out)
+  }
+  return input
+}
+
+const createBus = (mixer: Mixer): Bus => {
   const { context } = mixer
   const filter = context.createBiquadFilter()
   const wobble = context.createOscillator()
   const depth = context.createGain()
-  const level = context.createGain()
-  const wet = context.createGain()
+  const vowel = context.createGain()
   filter.type = 'lowpass'
   filter.frequency.value = 700
   wobble.frequency.value = 0.05
   depth.gain.value = 250
-  level.gain.value = 1
-  wet.gain.value = 0.5
+  vowel.gain.value = 150
   wobble.connect(depth)
+  wobble.connect(vowel)
   depth.connect(filter.frequency)
   wobble.start()
-  filter.connect(level)
-  level.connect(mixer.master)
-  level.connect(wet)
-  wet.connect(mixer.send)
-  return filter
+  filter.connect(output(mixer, 0.5))
+  return { low: filter, choir: createChoir(mixer, vowel) }
 }
 
-const playChord = (mixer: Mixer, bus: AudioNode, key: Key, chord: { bar: number; at: number }) => {
+const playChord = (mixer: Mixer, bus: Bus, key: Key, chord: { bar: number; at: number }) => {
   const degrees = chordAt(chord.bar, key)
   const root = degrees[0] as number
-  const bass = startVoice(mixer, bus, {
-    frequency: pitchOf(root - scaleOf(key).length, key),
-    at: chord.at,
-    peak: 0.05,
-  })
+  const bass = startVoice(
+    mixer,
+    bus.low,
+    { frequency: pitchOf(root - scaleOf(key).length, key), at: chord.at, peak: 0.05 },
+    warm,
+  )
   const tones = degrees.map((degree) =>
-    startVoice(mixer, bus, { frequency: pitchOf(degree, key), at: chord.at, peak: 0.028 }),
+    startVoice(
+      mixer,
+      bus.choir,
+      { frequency: pitchOf(degree, key), at: chord.at, peak: choirPeak },
+      choral,
+    ),
   )
   return [bass, ...tones]
 }

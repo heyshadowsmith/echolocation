@@ -1,7 +1,8 @@
 import { noise } from '@/core/geometry'
 import { grid, pitchOf, scaleOf } from '@/core/music'
 import type { Key, Point } from '@/core/types'
-import { currentKey, partial } from './instruments'
+import { currentKey } from './instruments'
+import { harp } from './harp'
 import { placeAt, placementOf, type Mixer } from './mixer'
 
 export interface Chimes {
@@ -48,14 +49,7 @@ interface Note {
 
 const ring = (mixer: Mixer, note: Note, key: Key) => {
   const out = placeAt(mixer, { pan: note.pan, level: note.level, wet: 0.95 })
-  const frequency = pitchOf(note.degree, key)
-  partial(mixer, out, { frequency, at: note.at, length: 1.3, peak: note.peak })
-  partial(mixer, out, {
-    frequency: frequency * 2.76,
-    at: note.at,
-    length: 0.35,
-    peak: note.peak * 0.25,
-  })
+  harp(mixer, out, { ...note, frequency: pitchOf(note.degree, key), peak: note.peak * 2.2 })
 }
 
 const withEchoes = (mixer: Mixer, note: Note, key: Key) => {
