@@ -9,6 +9,7 @@ describe('stages', () => {
       'THE HOLLOW',
       'VELVET SILENCE',
       'THE LISTENER',
+      'THE ROLLING DARK',
     ])
   })
 

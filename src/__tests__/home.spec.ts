@@ -13,6 +13,7 @@ describe('title screen', () => {
       'Stage 01 · THE HOLLOW',
       'Stage 02 · VELVET SILENCE',
       'Stage 03 · THE LISTENER',
+      'Stage 04 · THE ROLLING DARK',
       'Endless descent',
     ])
   })
@@ -37,7 +38,7 @@ describe('a stage', () => {
 describe('endless descent', () => {
   it('starts at depth 1 of the cavern of the seed in the address', async () => {
     const wrapper = await mountApp('/?seed=42')
-    await wrapper.findAll('button')[3]?.trigger('click')
+    await wrapper.findAll('button')[4]?.trigger('click')
     expect([
       wrapper.text().includes('DEPTH 1 ·'),
       wrapper.text().includes('Seed 42'),
@@ -46,7 +47,7 @@ describe('endless descent', () => {
 
   it('starts a new cavern without a seed in the address', async () => {
     const wrapper = await mountApp()
-    await wrapper.findAll('button')[3]?.trigger('click')
+    await wrapper.findAll('button')[4]?.trigger('click')
     expect(wrapper.text()).toMatch(/Seed \d+/)
   })
 })

@@ -103,6 +103,43 @@ const theListener: Level = {
   exit: { x: 2500, y: 295, w: 44, h: 85 },
 }
 
-export const stages: readonly Level[] = [theHollow, velvetSilence, theListener]
+const theRollingDark: Level = {
+  name: 'THE ROLLING DARK',
+  hint: 'Eyes roll blind and loud. Jump them, and watch the moss.',
+  width: 3000,
+  height: 800,
+  spawn: { x: 80, y: 570 },
+  platforms: [
+    ...bounds(3000, 800),
+    { x: 30, y: 600, w: 300, h: 200, mat: 'stone' },
+    { x: 330, y: 600, w: 520, h: 200, mat: 'stone' },
+    { x: 420, y: 380, w: 200, h: 24, mat: 'stone' },
+    { x: 850, y: 770, w: 100, h: 30, mat: 'hazard' },
+    { x: 950, y: 570, w: 180, h: 230, mat: 'stone' },
+    { x: 1130, y: 570, w: 150, h: 230, mat: 'moss' },
+    { x: 1280, y: 570, w: 190, h: 230, mat: 'stone' },
+    { x: 1470, y: 600, w: 560, h: 200, mat: 'stone' },
+    { x: 1520, y: 490, w: 150, h: 18, mat: 'moss' },
+    { x: 1720, y: 450, w: 150, h: 18, mat: 'moss' },
+    { x: 1920, y: 490, w: 120, h: 18, mat: 'moss' },
+    { x: 2030, y: 770, w: 330, h: 30, mat: 'hazard' },
+    { x: 2100, y: 540, w: 80, h: 18, mat: 'stone' },
+    { x: 2240, y: 510, w: 80, h: 18, mat: 'stone' },
+    { x: 2360, y: 560, w: 380, h: 240, mat: 'stone' },
+    { x: 2740, y: 470, w: 230, h: 330, mat: 'stone' },
+  ],
+  chimes: [],
+  enemies: [],
+  eyes: [
+    { x: 560, y: 588, minX: 340, maxX: 760 },
+    { x: 1200, y: 558, minX: 1040, maxX: 1460 },
+    { x: 1560, y: 588, minX: 1480, maxX: 1760 },
+    { x: 1850, y: 588, minX: 1740, maxX: 1930 },
+    { x: 2580, y: 548, minX: 2500, maxX: 2660 },
+  ],
+  exit: { x: 2880, y: 385, w: 44, h: 85 },
+}
+
+export const stages: readonly Level[] = [theHollow, velvetSilence, theListener, theRollingDark]
 
 export const firstStage: Level = theHollow

@@ -17,7 +17,11 @@ const needsJump = (game: Game, ahead: number): boolean => {
   const { player } = game
   const edge = !solidAt(game, player.x + player.w + ahead, player.y + player.h + 5)
   const wall = solidAt(game, player.x + player.w + 12, player.y + 10)
-  return player.grounded && (edge || wall)
+  const eye = game.eyes.some((rolling) => {
+    const gap = rolling.x - rolling.radius - (player.x + player.w)
+    return gap > 0 && gap < 70 && Math.abs(rolling.y + rolling.radius - (player.y + player.h)) < 4
+  })
+  return player.grounded && (edge || wall || eye)
 }
 
 const botStep = (bot: Bot, ahead: number): Bot => {

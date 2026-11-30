@@ -44,6 +44,7 @@ On Velvet Moss its clatter stops, thus it rolls in the dark.
 1. **The Hollow**: taps and claps, jumps, arches that send echoes back, and crimson spike pits.
 2. **Velvet Silence**: moss bridges, pebbles, and a gauntlet under Resonance Chimes.
 3. **The Listener**: patrols of Acoustophobes, moss catwalks above them, and pebble lures.
+4. **The Rolling Dark**: rolling eyes to jump, an eye that goes dark on moss, and two eyes under a moss catwalk.
 
 ## Endless descent
 
