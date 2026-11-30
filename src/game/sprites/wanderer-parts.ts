@@ -1,19 +1,6 @@
 import type { Joints } from './player-limbs'
 import type { Pose } from './player-pose'
 
-const hood = (path: Path2D, pose: Pose, joints: Joints) => {
-  const { head } = joints
-  const back = -pose.look
-  path.moveTo(head.x + back * 4.2, head.y - 2.8)
-  path.quadraticCurveTo(
-    head.x + back * 7,
-    head.y - 3,
-    head.x + back * (9.5 + pose.speed * 3),
-    head.y + 2,
-  )
-  path.lineTo(head.x + back * 4.2, head.y + 3)
-}
-
 const ears = (path: Path2D, pose: Pose, joints: Joints) => {
   const { head } = joints
   const sweep = -pose.look * pose.speed * 3
@@ -47,7 +34,6 @@ const wings = (path: Path2D, pose: Pose, joints: Joints) => {
 }
 
 export const headgear = (path: Path2D, pose: Pose, joints: Joints) => {
-  hood(path, pose, joints)
   ears(path, pose, joints)
   wings(path, pose, joints)
 }
