@@ -46,6 +46,12 @@ A rolling eye clatters as it rolls along its floor, and each clatter lights the 
 The eye does not see you or hear you, but if it touches you, you die.
 On Velvet Moss its clatter stops, thus it rolls in the dark.
 
+A pebble is also your only weapon.
+If a pebble hits a hunter or a rolling eye, the creature dies.
+Its death makes a loud cry with a sonar radius of 480 px, and the cave flashes crimson.
+Each hunter that hears the cry charges to the place where the creature died.
+Thus each death has a cost: it can wake the other hunters in the cave.
+
 ## On a phone
 
 The game is made for a phone that you hold upright.

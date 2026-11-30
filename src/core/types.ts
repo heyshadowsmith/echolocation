@@ -1,7 +1,7 @@
 export type PlatformMaterial = 'stone' | 'moss' | 'hazard'
 export type InkMaterial = PlatformMaterial | 'chime' | 'exit'
 export type SoundVerb =
-  'footstep' | 'landing' | 'tap' | 'clap' | 'pebble' | 'chime' | 'roll' | 'flap'
+  'footstep' | 'landing' | 'tap' | 'clap' | 'pebble' | 'chime' | 'roll' | 'flap' | 'cry'
 export type SoundSurface = 'stone' | 'moss' | 'air'
 
 export interface Point {
@@ -156,6 +156,7 @@ export type GameEvent =
   | { kind: 'jump' }
   | { kind: 'flap' }
   | { kind: 'throw' }
+  | { kind: 'slain'; creature: 'hunter' | 'eye'; x: number; y: number }
   | { kind: 'death'; cause: string }
   | { kind: 'escape' }
   | { kind: 'violation'; message: string }

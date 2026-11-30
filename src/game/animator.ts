@@ -5,6 +5,15 @@ export interface Moment {
   value: number
 }
 
+export interface Remains {
+  x: number
+  y: number
+  creature: 'hunter' | 'eye'
+  at: number
+}
+
+export const remainsLife = 1.6
+
 export interface Anim {
   idle: number
   skid: Moment
@@ -15,6 +24,7 @@ export interface Anim {
   throw: Moment
   flinch: Moment
   flap: Moment
+  remains: readonly Remains[]
   lastVx: number
   lastTime: number
 }
@@ -31,6 +41,7 @@ export const createAnim = (): Anim => ({
   throw: never,
   flinch: never,
   flap: never,
+  remains: [],
   lastVx: 0,
   lastTime: 0,
 })
@@ -40,6 +51,9 @@ const remember = (anim: Anim, event: GameEvent, game: Game) => {
   if (event.kind === 'jump' && Math.abs(game.player.vx) > 150) anim.flip = { at, value: 1 }
   if (event.kind === 'throw') anim.throw = { at, value: 1 }
   if (event.kind === 'flap') anim.flap = { at, value: 1 }
+  if (event.kind === 'slain') {
+    anim.remains = [...anim.remains, { x: event.x, y: event.y, creature: event.creature, at }]
+  }
   if (event.kind === 'alert') {
     anim.flinch = { at, value: Math.sign(event.hunter.x - game.player.x) || 1 }
   }
@@ -61,6 +75,7 @@ export const stepAnim = (anim: Anim, game: Game, dt: number) => {
     player.grounded && Math.abs(player.vx) > 90 && Math.abs(player.vx) < Math.abs(anim.lastVx) - 20
   if (braking) anim.skid = { at: game.time, value: 1 }
   if (player.grounded && game.time - anim.flip.at > 0.1) anim.flip = never
+  anim.remains = anim.remains.filter((item) => game.time - item.at < remainsLife)
   anim.lastVx = player.vx
   anim.lastTime = game.time
 }

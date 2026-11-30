@@ -4,6 +4,7 @@ import { centerOf } from './geometry'
 import { alertHunter, createHunter, stepHunter, touchedByWave } from './hunters'
 import { stepPebble } from './pebbles'
 import { createPlayer, stepPlayer } from './player'
+import { strikeCreatures } from './slaying'
 import { inkLife } from './sonar'
 import { emitSound, emitSounds, strikeChime } from './sounds'
 import { cooledDown, steeringOf, stepAim } from './throwing'
@@ -88,10 +89,8 @@ const actPebbles = (game: Game, dt: number): Game => {
     pebbles: steps.flatMap((step) => (step.pebble === undefined ? [] : [step.pebble])),
   }
   const struck = steps.flatMap((step) => step.struck)
-  const sounded = emitSounds(
-    moved,
-    steps.flatMap((step) => step.sounds),
-  )
+  const slain = strikeCreatures(moved)
+  const sounded = emitSounds(slain.game, [...steps.flatMap((step) => step.sounds), ...slain.sounds])
   return struck.reduce((current, index) => strikeChime(current, index, 'pebble'), sounded)
 }
 

@@ -122,10 +122,16 @@ const strength: Readonly<Record<Wave['verb'], number>> = {
   chime: 0.8,
   roll: 0.4,
   flap: 0.45,
+  cry: 1,
+}
+
+const colorOf = (verb: Wave['verb']): string => {
+  if (verb === 'chime') return '0, 240, 255'
+  return verb === 'cry' ? '255, 42, 75' : '245, 245, 245'
 }
 
 const band = (context: Context, wave: Wave, radius: number, alpha: number) => {
-  const color = wave.verb === 'chime' ? '0, 240, 255' : '245, 245, 245'
+  const color = colorOf(wave.verb)
   const inner = Math.max(0, radius - 18)
   const gradient = context.createRadialGradient(wave.x, wave.y, inner, wave.x, wave.y, radius + 2)
   gradient.addColorStop(0, `rgba(${color}, 0)`)

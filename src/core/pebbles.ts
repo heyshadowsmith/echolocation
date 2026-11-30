@@ -9,7 +9,7 @@ export interface PebbleStep {
   struck: readonly number[]
 }
 
-const boxOf = (pebble: Point): Box => ({
+export const pebbleBox = (pebble: Point): Box => ({
   x: pebble.x - pebbleSize / 2,
   y: pebble.y - pebbleSize / 2,
   w: pebbleSize,
@@ -52,7 +52,7 @@ const bounceAxis = (
     ...step.pebble,
     [axis.position]: step.pebble[axis.position] + step.pebble[axis.velocity] * dt,
   }
-  const hit = platforms.find((platform) => overlaps(boxOf(moved), platform))
+  const hit = platforms.find((platform) => overlaps(pebbleBox(moved), platform))
   if (hit === undefined) return { ...step, pebble: moved }
   const speed = Math.abs(step.pebble[axis.velocity])
   const bounced: Pebble =

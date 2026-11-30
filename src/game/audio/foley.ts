@@ -3,6 +3,7 @@ import { grid } from '@/core/music'
 import type { GameEvent, Point } from '@/core/types'
 import { placeAt, placementOf, type Mixer } from './mixer'
 import { playFanfare } from './fanfare'
+import { playCry } from './cries'
 import { beat, bowed, felt, marimba, playNote } from './instruments'
 import { burst, tone } from './voices'
 
@@ -89,6 +90,7 @@ const wetness: Readonly<Record<SoundEvent['verb'], number>> = {
   chime: 0.9,
   roll: 0.4,
   flap: 0.6,
+  cry: 1,
 }
 
 const echoLevel: Readonly<Record<SoundEvent['verb'], number>> = {
@@ -100,6 +102,7 @@ const echoLevel: Readonly<Record<SoundEvent['verb'], number>> = {
   chime: 0.05,
   roll: 0,
   flap: 0.08,
+  cry: 0.2,
 }
 
 const echoes = (mixer: Mixer, out: AudioNode, event: SoundEvent) => {
@@ -146,7 +149,9 @@ const playSound = (mixer: Mixer, event: SoundEvent, listener: Point) => {
     }
     case 'flap': {
       flutter(mixer, out, vary)
+      return
     }
+    case 'cry':
   }
 }
 
@@ -222,6 +227,10 @@ export const playEvent = (mixer: Mixer, event: GameEvent, listener: Point) => {
         length: 0.09,
         peak: 0.18,
       })
+      return
+    }
+    case 'slain': {
+      playCry(mixer, event, listener)
       return
     }
     case 'death': {
