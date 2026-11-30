@@ -220,3 +220,24 @@ export const descendChunk = (cursor: Cursor, roll: Roll): Piece =>
 
 export const climbChunk = (cursor: Cursor, roll: Roll): Piece =>
   stairs(cursor, roll, { low: -85, high: -50 })
+
+export const chasmChunk = (cursor: Cursor, roll: Roll): Piece => {
+  const { y } = cursor
+  const gap = Math.round(between(roll.seed, 1, 200, 215))
+  const w = Math.round(between(roll.seed, 2, 220, 320))
+  return piece([spikes(cursor.x, gap, roll), ground({ x: cursor.x + gap, y, w }, roll)], {
+    x: cursor.x + gap + w,
+    y,
+  })
+}
+
+export const ledgeChunk = (cursor: Cursor, roll: Roll): Piece => {
+  const run = Math.round(between(roll.seed, 1, 160, 240))
+  const y = level(cursor.y - 150)
+  const w = Math.round(between(roll.seed, 2, 220, 320))
+  const x = cursor.x + run
+  return piece([ground({ x: cursor.x, y: cursor.y, w: run }, roll), ground({ x, y, w }, roll)], {
+    x: x + w,
+    y,
+  })
+}

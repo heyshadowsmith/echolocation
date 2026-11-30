@@ -5,6 +5,7 @@ export const tuning = {
   groundAccel: 2600,
   airAccel: 1500,
   jumpSpeed: 700,
+  flapSpeed: 540,
   jumpCut: 0.45,
   coyoteTime: 0.09,
   jumpBuffer: 0.12,

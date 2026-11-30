@@ -30,6 +30,7 @@ export interface Pose {
   stretch: number
   look: number
   sneak: boolean
+  beat: number
   arms: ArmMode
 }
 
@@ -119,6 +120,7 @@ export const poseOf = (game: Game, anim: Anim): Pose => {
     stretch: player.vy < 0 ? Math.min(0.16, -player.vy / 4200) : 0,
     look: lookOf(anim, game),
     sneak,
+    beat: fresh(game, anim.flap, 0.4),
     arms: armsOf(game, anim),
   }
 }

@@ -117,10 +117,35 @@ describe('stepPlayer', () => {
     expect(run.steps.some((step) => step.jumped)).toBe(true)
   })
 
-  it('jumps when the key is pressed just before it lands', () => {
-    const air = createPlayer({ x: 100, y: 440 })
+  it('jumps when the key is pressed just before it lands, after its flap', () => {
+    const air = { ...createPlayer({ x: 100, y: 440 }), flapped: true }
     const run = play(air, [floor], [...repeat(idle, 8), jump, ...repeat(jump, 6)])
     expect(run.steps.some((step) => step.jumped)).toBe(true)
+  })
+
+  it('flaps once in the air, with a soft hop and a sound', () => {
+    const jumped = play(standing(), [floor], repeat(jump, 12))
+    const run = play(jumped.player, [floor], [idle, jump, idle, jump])
+    const flaps = run.steps.filter((step) => step.flapped)
+    expect([
+      flaps.length,
+      run.steps[1]?.player.vy,
+      sounds(run).map((sound) => sound.verb),
+    ]).toStrictEqual([1, -540 + 35, ['flap']])
+  })
+
+  it('flaps after it walks off a ledge', () => {
+    const ledge: Platform = { x: 0, y: 500, w: 120, h: 100, mat: 'stone' }
+    const off = play(standing([ledge]), [ledge], repeat(right, 20))
+    const run = play(off.player, [ledge], [jump])
+    expect([off.player.grounded, run.steps[0]?.flapped]).toStrictEqual([false, true])
+  })
+
+  it('can flap again after it lands', () => {
+    const air = { ...createPlayer({ x: 100, y: 440 }), flapped: true }
+    const landed = play(air, [floor], repeat(idle, 30)).player
+    const run = play(landed, [floor], [...repeat(jump, 12), idle, jump])
+    expect([landed.flapped, run.steps.some((step) => step.flapped)]).toStrictEqual([false, true])
   })
 
   it('walks without a sound on stone', () => {

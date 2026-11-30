@@ -49,6 +49,13 @@ describe('stepGame', () => {
     expect(kinds).toContain('jump')
   })
 
+  it('reports a flap in the air, with a soft sound that a hunter can hear', () => {
+    const jumped = run(settled(quietRoom), { ...idle, jump: true }, 12)
+    const flapped = run(run(jumped, idle, 1), { ...idle, jump: true }, 1)
+    const radii = soundsOf(flapped).map((event) => event.radius)
+    expect([eventKinds(flapped).includes('flap'), radii]).toStrictEqual([true, [180]])
+  })
+
   it('aims while the pebble button is held, and throws on release', () => {
     const aiming = run(settled(quietRoom), { ...idle, pebble: true }, 40)
     const kinds = collect(aiming, idle, 1)

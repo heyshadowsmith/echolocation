@@ -6,6 +6,7 @@ import { idle } from './fixtures'
 interface Bot {
   game: Game
   hold: number
+  held: boolean
 }
 
 const solidAt = (game: Game, x: number, y: number): boolean =>
@@ -13,9 +14,34 @@ const solidAt = (game: Game, x: number, y: number): boolean =>
     (platform) => platform.mat !== 'hazard' && overlaps({ x, y, w: 2, h: 2 }, platform),
   )
 
+const groundBelow = (game: Game, x: number, depth: number): boolean => {
+  const feet = game.player.y + game.player.h
+  return game.level.platforms.some(
+    (platform) =>
+      platform.mat !== 'hazard' &&
+      platform.x <= x &&
+      platform.x + platform.w >= x &&
+      platform.y + platform.h > feet &&
+      platform.y < feet + depth,
+  )
+}
+
+const needsFlap = (game: Game): boolean => {
+  const { player } = game
+  const front = player.x + player.w
+  const ready = !player.grounded && !player.flapped && Math.abs(player.vy) < 80
+  const chasm = () => [50, 90].every((ahead) => !groundBelow(game, front + ahead, 420))
+  const ledge = () => solidAt(game, front + 12, player.y + player.h - 4)
+  return ready && (chasm() || ledge())
+}
+
 const needsJump = (game: Game, ahead: number): boolean => {
   const { player } = game
-  const edge = !solidAt(game, player.x + player.w + ahead, player.y + player.h + 5)
+  const front = player.x + player.w
+  const chasm =
+    player.grounded && [100, 140, 180].every((far) => !groundBelow(game, front + ahead + far, 420))
+  const reach = Number(chasm) * 4 + Number(!chasm) * ahead
+  const edge = !solidAt(game, front + reach, player.y + player.h + 5)
   const wall = solidAt(game, player.x + player.w + 12, player.y + 10)
   const eye = game.eyes.some((rolling) => {
     const gap = rolling.x - rolling.radius - (player.x + player.w)
@@ -25,16 +51,22 @@ const needsJump = (game: Game, ahead: number): boolean => {
 }
 
 const botStep = (bot: Bot, ahead: number): Bot => {
+  const flap = needsFlap(bot.game)
+  const press = flap && !bot.held
+  const release = flap && bot.held
   const fresh = needsJump(bot.game, ahead) && bot.hold <= 0
-  const hold = Number(fresh) * 22 + Number(!fresh) * (bot.hold - 1)
+  const steady = !press && !release
+  const hold =
+    Number(press) * 16 + Number(steady && fresh) * 22 + Number(steady && !fresh) * (bot.hold - 1)
   const controls = { ...idle, right: true, jump: hold > 0 }
-  return { game: stepGame(bot.game, controls, 1 / 60), hold }
+  return { game: stepGame(bot.game, controls, 1 / 60), hold, held: hold > 0 }
 }
 
 export const runRight = (level: Level, ahead = 30): Game =>
   Array.from({ length: 60 * 60 }).reduce<Bot>((bot) => botStep(bot, ahead), {
     game: createGame(level, 0),
     hold: 0,
+    held: false,
   }).game
 
 export const finishes = (level: Level): boolean =>

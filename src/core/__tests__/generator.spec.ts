@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { climbChunk, descendChunk, level } from '../chunks'
+import { chasmChunk, climbChunk, descendChunk, ledgeChunk, level } from '../chunks'
+import { tuning } from '../tuning'
 import { chunkCount, chunkKind, generateLevel, keyFor } from '../generator'
 import { between, mix, unit } from '../random'
 import type { Level } from '../types'
@@ -44,13 +45,25 @@ describe('chunkKind', () => {
 
   it('keeps hunters and chime gauntlets out of the first depth', () => {
     expect(kinds(1)).toStrictEqual(
-      new Set(['run', 'pit', 'stones', 'moss', 'eye', 'descend', 'climb']),
+      new Set(['run', 'pit', 'stones', 'moss', 'eye', 'descend', 'climb', 'chasm', 'ledge']),
     )
   })
 
   it('uses each kind of chunk deeper down', () => {
     expect(kinds(6)).toStrictEqual(
-      new Set(['run', 'pit', 'stones', 'moss', 'gauntlet', 'hunter', 'eye', 'descend', 'climb']),
+      new Set([
+        'run',
+        'pit',
+        'stones',
+        'moss',
+        'gauntlet',
+        'hunter',
+        'eye',
+        'descend',
+        'climb',
+        'chasm',
+        'ledge',
+      ]),
     )
   })
 
@@ -147,6 +160,21 @@ describe('stairs', () => {
       true,
       200,
     ])
+  })
+})
+
+describe('flap chunks', () => {
+  const roll = { seed: 5, hard: 0, height: 1300 }
+  const reach = tuning.jumpSpeed ** 2 / (2 * tuning.gravity)
+
+  it('raise a ledge higher than one jump can reach', () => {
+    const [low, high] = ledgeChunk({ x: 0, y: 900 }, roll).platforms
+    expect([(low?.y ?? 0) - (high?.y ?? 0), reach < 150]).toStrictEqual([150, true])
+  })
+
+  it('open a chasm wider than one jump can cross', () => {
+    const [pit] = chasmChunk({ x: 0, y: 900 }, roll).platforms
+    expect([(pit?.w ?? 0) >= 200, pit?.mat]).toStrictEqual([true, 'hazard'])
   })
 })
 

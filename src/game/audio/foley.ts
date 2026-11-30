@@ -65,6 +65,20 @@ const clatter = (mixer: Mixer, out: AudioNode, vary: number) => {
   }
 }
 
+const flutter = (mixer: Mixer, out: AudioNode, vary: number) => {
+  for (const [index, frequency] of [520, 380].entries()) {
+    burst(mixer, out, {
+      filter: 'lowpass',
+      frequency: frequency + vary * 120,
+      length: 0.14,
+      peak: 0.4 - index * 0.12,
+      delay: index * 0.07,
+      offset: vary,
+    })
+  }
+  felt(mixer, out, { at: beat(mixer), degree: 7, peak: 0.16 })
+}
+
 const wetness: Readonly<Record<SoundEvent['verb'], number>> = {
   footstep: 0.25,
   landing: 0.5,
@@ -73,6 +87,7 @@ const wetness: Readonly<Record<SoundEvent['verb'], number>> = {
   pebble: 0.6,
   chime: 0.9,
   roll: 0.4,
+  flap: 0.6,
 }
 
 const echoLevel: Readonly<Record<SoundEvent['verb'], number>> = {
@@ -83,6 +98,7 @@ const echoLevel: Readonly<Record<SoundEvent['verb'], number>> = {
   pebble: 0.1,
   chime: 0.05,
   roll: 0,
+  flap: 0.08,
 }
 
 const echoes = (mixer: Mixer, out: AudioNode, event: SoundEvent) => {
@@ -125,6 +141,10 @@ const playSound = (mixer: Mixer, event: SoundEvent, listener: Point) => {
     }
     case 'roll': {
       clatter(mixer, out, vary)
+      return
+    }
+    case 'flap': {
+      flutter(mixer, out, vary)
     }
   }
 }
@@ -217,6 +237,7 @@ export const playEvent = (mixer: Mixer, event: GameEvent, listener: Point) => {
       escape(mixer)
       return
     }
+    case 'flap':
     case 'resonance':
     case 'violation':
   }

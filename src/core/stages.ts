@@ -8,7 +8,7 @@ export const bounds = (width: number, height: number): readonly Platform[] => [
 
 const theHollow: Level = {
   name: 'THE HOLLOW',
-  hint: 'Tap to listen. Hold to clap. The ink dries fast.',
+  hint: 'Tap to listen. Hold to clap. Jump again in the air to flap.',
   width: 2000,
   height: 800,
   spawn: { x: 80, y: 570 },
@@ -26,13 +26,13 @@ const theHollow: Level = {
     { x: 1400, y: 770, w: 320, h: 30, mat: 'hazard' },
     { x: 1470, y: 500, w: 70, h: 20, mat: 'stone' },
     { x: 1600, y: 450, w: 70, h: 20, mat: 'stone' },
-    { x: 1720, y: 400, w: 250, h: 400, mat: 'stone' },
+    { x: 1720, y: 300, w: 250, h: 500, mat: 'stone' },
   ],
   chimes: [],
   enemies: [],
   eyes: [],
   key: { root: 2, mode: 'dorian' },
-  exit: { x: 1890, y: 315, w: 44, h: 85 },
+  exit: { x: 1890, y: 215, w: 44, h: 85 },
 }
 
 const velvetSilence: Level = {
@@ -58,7 +58,7 @@ const velvetSilence: Level = {
     { x: 1700, y: 520, w: 140, h: 280, mat: 'stone' },
     { x: 1840, y: 520, w: 220, h: 280, mat: 'moss' },
     { x: 2060, y: 430, w: 120, h: 370, mat: 'stone' },
-    { x: 2180, y: 340, w: 190, h: 460, mat: 'stone' },
+    { x: 2180, y: 280, w: 190, h: 520, mat: 'stone' },
   ],
   chimes: [
     { x: 1020, y: 310, radius: 16 },
@@ -67,7 +67,7 @@ const velvetSilence: Level = {
   enemies: [],
   eyes: [],
   key: { root: 5, mode: 'lydian' },
-  exit: { x: 2290, y: 255, w: 44, h: 85 },
+  exit: { x: 2290, y: 195, w: 44, h: 85 },
 }
 
 const theListener: Level = {

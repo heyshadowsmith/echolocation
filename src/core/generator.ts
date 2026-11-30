@@ -1,9 +1,11 @@
 import {
+  chasmChunk,
   climbChunk,
   descendChunk,
   eyeChunk,
   gauntletChunk,
   hunterChunk,
+  ledgeChunk,
   mossChunk,
   pitChunk,
   runChunk,
@@ -18,7 +20,17 @@ import { bounds } from './stages'
 import type { Key, Level, ModeName, Platform } from './types'
 
 export type ChunkKind =
-  'run' | 'pit' | 'stones' | 'moss' | 'gauntlet' | 'hunter' | 'eye' | 'descend' | 'climb'
+  | 'run'
+  | 'pit'
+  | 'stones'
+  | 'moss'
+  | 'gauntlet'
+  | 'hunter'
+  | 'eye'
+  | 'descend'
+  | 'climb'
+  | 'chasm'
+  | 'ledge'
 
 const height = 1300
 const start: Cursor = { x: 330, y: 600 }
@@ -33,6 +45,8 @@ const builders: Readonly<Record<ChunkKind, (cursor: Cursor, roll: Roll) => Piece
   eye: eyeChunk,
   descend: descendChunk,
   climb: climbChunk,
+  chasm: chasmChunk,
+  ledge: ledgeChunk,
 }
 
 const weightsFor = (depth: number, index: number): readonly (readonly [ChunkKind, number])[] => {
@@ -47,6 +61,8 @@ const weightsFor = (depth: number, index: number): readonly (readonly [ChunkKind
     ['eye', index > 0 ? 1.4 : 0],
     ['descend', 2.4],
     ['climb', 1.2],
+    ['chasm', index > 0 ? 1.2 : 0],
+    ['ledge', index > 0 ? 1.2 : 0],
   ]
 }
 

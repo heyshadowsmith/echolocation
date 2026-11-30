@@ -165,7 +165,7 @@ onBeforeUnmount(() => {
       <span
         class="absolute bottom-2 px-2 text-center text-[0.6rem] tracking-[0.15em] text-white/35 uppercase"
       >
-        Tap pulse · hold clap · swipe up jump · pull pebble
+        Tap pulse · hold clap · swipe up jump, again to flap · pull pebble
       </span>
     </div>
   </div>

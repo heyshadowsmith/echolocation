@@ -24,9 +24,15 @@ Then open the address that Vite shows, and select a stage.
 | ------------ | ----------------------------------------------------------------------------------------------- | --------------------------------------------- | ----------------------- |
 | Move         | `A` and `D`, or the arrow keys                                                                  | Drag on the left pad                          | Silent                  |
 | Jump         | `W` or the up arrow                                                                             | Swipe up on the right pad                     | 140 to 330 px on land   |
+| Flap         | Jump again in the air                                                                           | Swipe up again in the air                     | 180 px                  |
 | Tap pulse    | Tap `Space`, `E` or the left button                                                             | Tap the right pad                             | 210 px                  |
 | Charged clap | Hold `Space`, `E` or the left button                                                            | Hold the right pad                            | 210 to 650 px           |
 | Pebble       | Hold `F` and aim with the arrows or WASD, or hold the right button and point. Release to throw. | Pull back on the right pad. Release to throw. | 90 to 330 px per bounce |
+
+The wanderer can flap its moth wings once in the air, after a jump or a fall.
+The flap is a smaller second hop, approximately 60% of a jump.
+It makes a soft flutter that paints the cave near you, and a hunter can hear it.
+When you land, you can flap again.
 
 While you aim a pebble, you stand still and a dotted arc shows its path to the first bounce.
 Velvet Moss absorbs landings and pebbles.
@@ -51,8 +57,8 @@ To play without the browser bar, select **Play fullscreen**, or add the game to 
 
 ## Stages
 
-1. **The Hollow**: taps and claps, jumps, arches that send echoes back, and crimson spike pits.
-2. **Velvet Silence**: moss bridges, pebbles, and a gauntlet under Resonance Chimes.
+1. **The Hollow**: taps and claps, jumps, arches that send echoes back, crimson spike pits, and a high ledge to flap to.
+2. **Velvet Silence**: moss bridges, pebbles, a gauntlet under Resonance Chimes, and a flap up to the exit.
 3. **The Listener**: patrols of Acoustophobes, moss catwalks above them, and pebble lures.
 4. **The Rolling Dark**: rolling eyes to jump, an eye that goes dark on moss, and two eyes under a moss catwalk.
 
@@ -72,6 +78,7 @@ Open that address and select **Shared cavern** to play the same cavern.
 The generator builds each cavern from chunks.
 The chunks are runs, spike pits, stepping stones, moss bridges and chime gauntlets.
 There are also floors with a rolling eye, and hunter corridors with moss catwalks.
+Chasms and high ledges need a flap, because one jump cannot cross or climb them.
 Each gap and step stays in the limits of a jump.
 A test runs a bot through 144 generated caverns, and the bot must finish each one.
 

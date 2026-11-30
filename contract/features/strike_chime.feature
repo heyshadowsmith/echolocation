@@ -28,6 +28,7 @@ Feature: Strike a Resonance Chime
       | landing  |
       | chime    |
       | roll     |
+      | flap     |
 
   Scenario: A strike request needs a verb
     When I run "strike_chime" with:

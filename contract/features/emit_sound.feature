@@ -22,6 +22,7 @@ Feature: Emit a sound
       | pebble   | stone   | 1         | 330    |
       | chime    | air     | 0         | 360    |
       | roll     | stone   | 0         | 150    |
+      | flap     | air     | 0         | 180    |
 
   Scenario Outline: Velvet Moss absorbs a footstep, a landing and a pebble
     When I run "emit_sound" with:

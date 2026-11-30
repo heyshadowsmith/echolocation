@@ -1,6 +1,7 @@
 export type PlatformMaterial = 'stone' | 'moss' | 'hazard'
 export type InkMaterial = PlatformMaterial | 'chime' | 'exit'
-export type SoundVerb = 'footstep' | 'landing' | 'tap' | 'clap' | 'pebble' | 'chime' | 'roll'
+export type SoundVerb =
+  'footstep' | 'landing' | 'tap' | 'clap' | 'pebble' | 'chime' | 'roll' | 'flap'
 export type SoundSurface = 'stone' | 'moss' | 'air'
 
 export interface Point {
@@ -72,6 +73,7 @@ export interface Player extends Box {
   charge: number
   charging: boolean
   jumpHeld: boolean
+  flapped: boolean
   aiming: boolean
   aim: Point
   cooldown: number
@@ -152,6 +154,7 @@ export type GameEvent =
   | { kind: 'calm'; x: number; y: number }
   | { kind: 'resonance'; x: number; y: number }
   | { kind: 'jump' }
+  | { kind: 'flap' }
   | { kind: 'throw' }
   | { kind: 'death'; cause: string }
   | { kind: 'escape' }

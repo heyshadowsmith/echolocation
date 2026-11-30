@@ -1,14 +1,14 @@
 manifest:
   namespace: echolocation
   domain: acoustics
-  version: 0.2.0
+  version: 0.3.0
 
 definitions:
   verb:
     description: An action that makes a sound
     type: string
     rules:
-      - enum: [footstep, landing, tap, clap, pebble, chime, roll]
+      - enum: [footstep, landing, tap, clap, pebble, chime, roll, flap]
 
   surface:
     description: The surface under the origin of a sound, or air
@@ -209,6 +209,10 @@ rules:
     description: The clatter of a rolling eye has a sonar radius of 150 pixels
     rule: input.verb != 'roll' || output.radius == 150.0
     failure_message: A roll must have a radius of 150 pixels
+  flap_is_a_flutter:
+    description: A flap of the wings in the air has a sonar radius of 180 pixels
+    rule: input.verb != 'flap' || output.radius == 180.0
+    failure_message: A flap must have a radius of 180 pixels
   carries:
     description: Velvet Moss does not absorb the sound
     rule: input.surface != 'moss' || !(input.verb in ['footstep', 'landing', 'pebble', 'roll'])
@@ -318,6 +322,7 @@ operations:
           - pebble_scales_with_the_impact
           - chime_pulse_is_steady
           - roll_is_a_rumble
+          - flap_is_a_flutter
       - silence: [absorbed_by_moss, names_the_surface]
 
   hear_ripple:

@@ -6,6 +6,7 @@ export interface PlayerStep {
   player: Player
   sounds: readonly Sound[]
   jumped: boolean
+  flapped: boolean
 }
 
 export const createPlayer = (spawn: Point): Player => ({
@@ -23,6 +24,7 @@ export const createPlayer = (spawn: Point): Player => ({
   charge: 0,
   charging: false,
   jumpHeld: false,
+  flapped: false,
   aiming: false,
   aim: { x: 1, y: -0.75 },
   cooldown: 0,
@@ -82,11 +84,25 @@ const jumpFrom = (player: Player, controls: Controls, dt: number): Player => {
   const buffer = pressed ? tuning.jumpBuffer : Math.max(0, player.buffer - dt)
   const coyote = player.grounded ? tuning.coyoteTime : Math.max(0, player.coyote - dt)
   const cut = !controls.jump && player.vy < 0 ? tuning.jumpCut : 1
-  const base = { ...player, buffer, coyote, jumpHeld: controls.jump, vy: player.vy * cut }
-  return buffer > 0 && coyote > 0
-    ? { ...base, vy: -tuning.jumpSpeed, buffer: 0, coyote: 0, grounded: false }
+  const flapped = player.flapped && !player.grounded
+  const base = { ...player, buffer, coyote, flapped, jumpHeld: controls.jump, vy: player.vy * cut }
+  if (buffer > 0 && coyote > 0) {
+    return { ...base, vy: -tuning.jumpSpeed, buffer: 0, coyote: 0, grounded: false }
+  }
+  return pressed && !flapped && !player.grounded
+    ? { ...base, vy: -tuning.flapSpeed, buffer: 0, flapped: true }
     : base
 }
+
+const flapOf = (player: Player): readonly Sound[] => [
+  {
+    x: player.x + player.w / 2,
+    y: player.y + player.h / 2,
+    verb: 'flap',
+    surface: 'air',
+    intensity: 0,
+  },
+]
 
 const feetOf = (player: Player): Point => ({
   x: player.x + player.w / 2,
@@ -115,9 +131,11 @@ export const stepPlayer = (
   const jumped = jumpFrom({ ...player, vx, facing: facingOf(player, vx) }, controls, dt)
   const falling = { ...jumped, vy: Math.min(tuning.maxFall, jumped.vy + tuning.gravity * dt) }
   const moved = moveY(moveX(falling, solids, dt), solids, dt)
+  const flapped = jumped.flapped && !player.flapped
   return {
     player: moved,
-    sounds: landing(falling, moved),
+    sounds: [...landing(falling, moved), ...(flapped ? flapOf(jumped) : [])],
     jumped: jumped.vy < 0 && player.vy >= 0 && jumped.vy === -tuning.jumpSpeed,
+    flapped,
   }
 }

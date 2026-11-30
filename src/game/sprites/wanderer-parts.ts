@@ -27,9 +27,12 @@ const ears = (path: Path2D, pose: Pose, joints: Joints) => {
 
 const wings = (path: Path2D, pose: Pose, joints: Joints) => {
   const { neck } = joints
-  const flap = pose.grounded ? Math.sin(pose.time * 2) * 0.6 : Math.sin(pose.time * 18) * 3
+  const drift = pose.grounded ? Math.sin(pose.time * 2) * 0.6 : Math.sin(pose.time * 18) * 3
+  const stroke = Math.cos((1 - pose.beat) * Math.PI) * 11 * Math.min(1, pose.beat * 3)
+  const flap = pose.beat > 0 ? stroke : drift
+  const reach = 11 + pose.beat * 5
   path.moveTo(neck.x - 1, neck.y + 1)
-  path.quadraticCurveTo(-11, neck.y - 5 - flap, -9, neck.y + 9)
+  path.quadraticCurveTo(-reach, neck.y - 5 - flap, -9 - pose.beat * 3, neck.y + 9)
   path.quadraticCurveTo(-5, neck.y + 6, neck.x - 1, neck.y + 5)
 }
 

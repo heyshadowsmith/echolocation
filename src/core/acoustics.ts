@@ -26,6 +26,9 @@ const radiusOf = (verb: Verb, intensity: number): number => {
     case 'roll': {
       return 150
     }
+    case 'flap': {
+      return 180
+    }
   }
 }
 

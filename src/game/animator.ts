@@ -14,6 +14,7 @@ export interface Anim {
   tap: Moment
   throw: Moment
   flinch: Moment
+  flap: Moment
   lastVx: number
   lastTime: number
 }
@@ -29,6 +30,7 @@ export const createAnim = (): Anim => ({
   tap: never,
   throw: never,
   flinch: never,
+  flap: never,
   lastVx: 0,
   lastTime: 0,
 })
@@ -37,6 +39,7 @@ const remember = (anim: Anim, event: GameEvent, game: Game) => {
   const at = game.time
   if (event.kind === 'jump' && Math.abs(game.player.vx) > 150) anim.flip = { at, value: 1 }
   if (event.kind === 'throw') anim.throw = { at, value: 1 }
+  if (event.kind === 'flap') anim.flap = { at, value: 1 }
   if (event.kind === 'alert') {
     anim.flinch = { at, value: Math.sign(event.hunter.x - game.player.x) || 1 }
   }
