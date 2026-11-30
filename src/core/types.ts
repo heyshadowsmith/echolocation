@@ -31,6 +31,13 @@ export interface EyeSpot extends Point {
   maxX: number
 }
 
+export type ModeName = 'minor' | 'dorian' | 'phrygian' | 'lydian' | 'wholetone'
+
+export interface Key {
+  root: number
+  mode: ModeName
+}
+
 export interface Level {
   name: string
   hint: string
@@ -41,6 +48,7 @@ export interface Level {
   chimes: readonly ChimeSpot[]
   enemies: readonly HunterSpot[]
   eyes: readonly EyeSpot[]
+  key: Key
   exit: Box
 }
 

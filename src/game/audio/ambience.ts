@@ -1,15 +1,17 @@
 import { noise } from '@/core/geometry'
-import type { Player } from '@/core/types'
+import type { Key, Player } from '@/core/types'
 import { nearestDegree, pitchOf } from '@/core/music'
 import { tuning } from '@/core/tuning'
 import { placeAt, type Mixer } from './mixer'
 import { beat, glass } from './instruments'
 
 export interface Ambience {
-  update: (player: Player) => void
+  update: (player: Player, key: Key) => void
 }
 
-const startDrone = (mixer: Mixer) => {
+const droneRatios = [0.5, 0.75, 1] as const
+
+const startDrone = (mixer: Mixer): readonly OscillatorNode[] => {
   const { context } = mixer
   const filter = context.createBiquadFilter()
   const level = context.createGain()
@@ -24,18 +26,15 @@ const startDrone = (mixer: Mixer) => {
   depth.connect(filter.frequency)
   filter.connect(level)
   level.connect(mixer.master)
-  for (const [frequency, type] of [
-    [65.41, 'sine'],
-    [98, 'sine'],
-    [130.81, 'triangle'],
-  ] as const) {
+  wobble.start()
+  return droneRatios.map((ratio) => {
     const oscillator = context.createOscillator()
-    oscillator.type = type
-    oscillator.frequency.value = frequency
+    oscillator.type = ratio === 1 ? 'triangle' : 'sine'
+    oscillator.frequency.value = pitchOf(0) * ratio
     oscillator.connect(filter)
     oscillator.start()
-  }
-  wobble.start()
+    return oscillator
+  })
 }
 
 const startHum = (mixer: Mixer) => {
@@ -52,17 +51,24 @@ const startHum = (mixer: Mixer) => {
 }
 
 export const createAmbience = (mixer: Mixer): Ambience => {
-  startDrone(mixer)
+  const drone = startDrone(mixer)
   const hum = startHum(mixer)
   const drips = { next: 1.5, count: 0 }
   return {
-    update: (player) => {
+    update: (player, key) => {
       const now = mixer.context.currentTime
+      for (const [index, oscillator] of drone.entries()) {
+        oscillator.frequency.setTargetAtTime(pitchOf(0, key) * (droneRatios[index] ?? 1), now, 0.4)
+      }
       const charge = player.charging
         ? Math.min(1, player.charge / (tuning.tapTime + tuning.fullCharge))
         : 0
       hum.level.gain.setTargetAtTime(charge * 0.16, now, 0.05)
-      hum.voice.frequency.setTargetAtTime(pitchOf(nearestDegree(180 + charge * 260)), now, 0.02)
+      hum.voice.frequency.setTargetAtTime(
+        pitchOf(nearestDegree(180 + charge * 260, key), key),
+        now,
+        0.02,
+      )
       if (now < drips.next) return
       drips.count += 1
       const vary = noise(drips.count * 3.7)

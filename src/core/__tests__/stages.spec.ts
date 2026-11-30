@@ -27,4 +27,13 @@ describe('stages', () => {
       expect(runRight(stage).status).toBe('escaped')
     },
   )
+
+  it('gives each stage its own key', () => {
+    expect(stages.map((stage) => `${stage.key.root} ${stage.key.mode}`)).toStrictEqual([
+      '2 dorian',
+      '5 lydian',
+      '4 phrygian',
+      '0 wholetone',
+    ])
+  })
 })

@@ -13,7 +13,7 @@ import {
 } from './chunks'
 import { mix, unit } from './random'
 import { bounds } from './stages'
-import type { Level, Platform } from './types'
+import type { Key, Level, ModeName, Platform } from './types'
 
 export type ChunkKind = 'run' | 'pit' | 'stones' | 'moss' | 'gauntlet' | 'hunter' | 'eye'
 
@@ -79,6 +79,13 @@ const finale = (
   return [[ledge], { x: cursor.x + 170, y: y - 85, w: 44, h: 85 }, cursor.x + 260 + 30]
 }
 
+const descentModes: readonly ModeName[] = ['minor', 'dorian', 'phrygian']
+
+export const keyFor = (seed: number, depth: number): Key => ({
+  root: ((-depth % 12) + 12) % 12,
+  mode: descentModes[Math.floor(unit(seed, 7) * descentModes.length)] as ModeName,
+})
+
 interface Built {
   pieces: readonly Piece[]
   cursor: Cursor
@@ -111,6 +118,7 @@ export const generateLevel = (seed: number, depth: number): Level => {
     chimes: pieces.flatMap((item) => item.chimes),
     enemies: pieces.flatMap((item) => item.enemies),
     eyes: pieces.flatMap((item) => item.eyes),
+    key: keyFor(levelSeed, depth),
     exit,
   }
 }

@@ -31,6 +31,7 @@ const theHollow: Level = {
   chimes: [],
   enemies: [],
   eyes: [],
+  key: { root: 2, mode: 'dorian' },
   exit: { x: 1890, y: 315, w: 44, h: 85 },
 }
 
@@ -65,6 +66,7 @@ const velvetSilence: Level = {
   ],
   enemies: [],
   eyes: [],
+  key: { root: 5, mode: 'lydian' },
   exit: { x: 2290, y: 255, w: 44, h: 85 },
 }
 
@@ -100,6 +102,7 @@ const theListener: Level = {
     { x: 2150, y: 520, minX: 2010, maxX: 2370 },
   ],
   eyes: [],
+  key: { root: 4, mode: 'phrygian' },
   exit: { x: 2500, y: 295, w: 44, h: 85 },
 }
 
@@ -137,6 +140,7 @@ const theRollingDark: Level = {
     { x: 1850, y: 588, minX: 1740, maxX: 1930 },
     { x: 2580, y: 548, minX: 2500, maxX: 2660 },
   ],
+  key: { root: 0, mode: 'wholetone' },
   exit: { x: 2880, y: 385, w: 44, h: 85 },
 }
 

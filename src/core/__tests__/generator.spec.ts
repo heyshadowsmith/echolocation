@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { level } from '../chunks'
-import { chunkCount, chunkKind, generateLevel } from '../generator'
+import { chunkCount, chunkKind, generateLevel, keyFor } from '../generator'
 import { between, mix, unit } from '../random'
 import type { Level } from '../types'
 import { finishes, settle } from './bot'
@@ -132,5 +132,17 @@ describe('generateLevel', () => {
   it.each(depths)('can be finished at depth %i by a player who jumps at edges', (depth) => {
     const stuck = seeds.filter((seed) => !finishes(withoutHunters(generateLevel(seed, depth))))
     expect(stuck).toStrictEqual([])
+  })
+})
+
+describe('keyFor', () => {
+  it('drops the key a semitone at each depth', () => {
+    expect([1, 2, 12, 13].map((depth) => keyFor(7, depth).root)).toStrictEqual([11, 10, 0, 11])
+  })
+
+  it('picks a minor, dorian or phrygian mode from the seed', () => {
+    expect(new Set(seeds.map((seed) => keyFor(seed, 1).mode))).toStrictEqual(
+      new Set(['minor', 'dorian', 'phrygian']),
+    )
   })
 })

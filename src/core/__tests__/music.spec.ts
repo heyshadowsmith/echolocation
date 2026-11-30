@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { echoNotes, grid, nearestDegree, onBeat, pitchOf, tonic } from '../music'
+import {
+  echoNotes,
+  grid,
+  nearestDegree,
+  onBeat,
+  pitchOf,
+  scaleOf,
+  tonic,
+  topDegree,
+} from '../music'
+import type { Key } from '../types'
 import type { Stroke } from '../types'
 
 const stroke = (born: number, mat: Stroke['mat'] = 'stone'): Stroke => ({
@@ -79,5 +89,34 @@ describe('echoNotes', () => {
 
   it('plays nothing for a sound that paints nothing', () => {
     expect(echoNotes([], 1)).toStrictEqual([])
+  })
+})
+
+describe('keys and modes', () => {
+  const dorian: Key = { root: 2, mode: 'dorian' }
+
+  it('gives each mode its own scale', () => {
+    expect(
+      (['minor', 'dorian', 'phrygian', 'lydian', 'wholetone'] as const).map(
+        (mode) => scaleOf({ root: 0, mode }).length,
+      ),
+    ).toStrictEqual([5, 7, 7, 7, 6])
+  })
+
+  it('starts the scale on the root of the key', () => {
+    expect(pitchOf(0, dorian)).toBeCloseTo(146.83)
+  })
+
+  it('climbs an octave after each note of the mode', () => {
+    expect(pitchOf(7, dorian)).toBeCloseTo(pitchOf(0, dorian) * 2)
+  })
+
+  it('finds the degree of a note in a key', () => {
+    expect(nearestDegree(pitchOf(9, dorian), dorian)).toBe(9)
+  })
+
+  it('starts the echo melody two octaves up in any mode', () => {
+    const notes = echoNotes([stroke(1)], 1, dorian)
+    expect([topDegree(dorian), notes[0]?.degree]).toStrictEqual([16, 16])
   })
 })

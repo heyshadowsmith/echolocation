@@ -86,6 +86,14 @@ Its rules apply: read `AGENTS.md` before you change code.
   Each surface that a wave paints plays a note.
   Stone is a marimba, moss is a soft felt note, a hazard is a sour pair and a chime is glass.
   The nearest surfaces play first and highest, thus the shape of a room gives the melody of its echo.
+- Each stage has its own key and mode.
+  The Hollow is D Dorian, Velvet Silence is F Lydian, The Listener is E Phrygian and The Rolling Dark is whole tone.
+  In the endless descent, each depth drops the key one semitone.
+- A score plays with the game and follows the danger.
+  When all is calm, glass notes play a slow melody.
+  When a hunter or an eye is near, a low heartbeat starts.
+  When a hunter charges or searches, a marimba pulse and a shaker join.
+  Each jump plays the next note of a short melody.
 - The hunters are musical too.
   An alerted hunter screeches a tense chord of bowed strings.
   When the hunter stops its search, the chord resolves into a soft C minor chord.

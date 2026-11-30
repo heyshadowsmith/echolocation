@@ -1,5 +1,5 @@
-import { onBeat, pitchOf } from '@/core/music'
-import type { InkMaterial } from '@/core/types'
+import { defaultKey, onBeat, pitchOf } from '@/core/music'
+import type { InkMaterial, Key } from '@/core/types'
 import type { Mixer } from './mixer'
 
 export interface Strike {
@@ -32,10 +32,16 @@ const partial = (mixer: Mixer, target: AudioNode, spec: Partial): OscillatorNode
   return oscillator
 }
 
+const current = { key: defaultKey }
+
+export const useKey = (key: Key) => {
+  current.key = key
+}
+
 export const beat = (mixer: Mixer, delay = 0): number => onBeat(mixer.context.currentTime + delay)
 
 export const marimba = (mixer: Mixer, target: AudioNode, strike: Strike) => {
-  const frequency = pitchOf(strike.degree)
+  const frequency = pitchOf(strike.degree, current.key)
   partial(mixer, target, { frequency, at: strike.at, length: 0.9, peak: strike.peak })
   partial(mixer, target, {
     frequency: frequency * 4,
@@ -52,7 +58,7 @@ export const marimba = (mixer: Mixer, target: AudioNode, strike: Strike) => {
 }
 
 export const felt = (mixer: Mixer, target: AudioNode, strike: Strike) => {
-  const frequency = pitchOf(strike.degree)
+  const frequency = pitchOf(strike.degree, current.key)
   const at = strike.at
   partial(mixer, target, { frequency, at, length: 1.4, peak: strike.peak, attack: 0.025 })
   partial(mixer, target, {
@@ -66,7 +72,7 @@ export const felt = (mixer: Mixer, target: AudioNode, strike: Strike) => {
 
 export const glass = (mixer: Mixer, target: AudioNode, strike: Strike) => {
   const { context } = mixer
-  const frequency = pitchOf(strike.degree)
+  const frequency = pitchOf(strike.degree, current.key)
   const carrier = partial(mixer, target, {
     frequency,
     at: strike.at,
@@ -85,7 +91,7 @@ export const glass = (mixer: Mixer, target: AudioNode, strike: Strike) => {
 }
 
 const sour = (mixer: Mixer, target: AudioNode, strike: Strike) => {
-  const frequency = pitchOf(strike.degree)
+  const frequency = pitchOf(strike.degree, current.key)
   partial(mixer, target, { frequency, at: strike.at, length: 0.7, peak: strike.peak * 0.6 })
   partial(mixer, target, {
     frequency: frequency * 2 ** (1 / 12),

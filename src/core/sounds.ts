@@ -60,7 +60,7 @@ const ripple = (game: Game, sound: Sound, radius: number): Game => {
       ? []
       : [...hunterAlerts(game, sound, radius), ...chimeStrikes(game, sound, radius)]
   const painted = sonarStrokes(game.level.platforms, emission)
-  const notes = echoNotes(painted, game.time)
+  const notes = echoNotes(painted, game.time, game.level.key)
   const event: GameEvent = {
     kind: 'sound',
     verb: sound.verb,
