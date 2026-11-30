@@ -150,7 +150,7 @@ export const createSession = (canvas: HTMLCanvasElement, report: Report): Sessio
     running: false,
     won: false,
     violations: 0,
-    camera: cameraFor(game, canvas.width, canvas.height),
+    camera: cameraFor(game, canvas),
     landedAt: -1,
   }
   const clock = { frame: 0, last: 0, carry: 0 }
@@ -165,7 +165,7 @@ export const createSession = (canvas: HTMLCanvasElement, report: Report): Sessio
     for (; clock.carry >= dt && state.running && !state.won; clock.carry -= dt) {
       if (advance(state, input, synth)) publish(state, report)
     }
-    state.camera = cameraFor(state.game, canvas.width, canvas.height)
+    state.camera = cameraFor(state.game, canvas, state.camera, elapsed)
     if (context !== null) render(context, state.game, state.camera, state.landedAt)
     clock.frame = requestAnimationFrame(tick)
   }
