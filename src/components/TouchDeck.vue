@@ -10,7 +10,8 @@ const emit = defineEmits<{
 }>()
 
 const reach = 50
-const holdDelay = 180
+const jumpDelay = 50
+const tapLength = 70
 
 const move = ref<{ anchor: number; offset: number }>()
 const action = ref<{ x: number; y: number; dx: number; dy: number; gesture: Gesture }>()
@@ -42,7 +43,7 @@ const moveUp = () => {
 }
 
 const begin = (gesture: Gesture) => {
-  if (gesture === 'hold') emit('press', 'pulse', true)
+  if (gesture === 'pulse') emit('press', 'pulse', true)
   if (gesture === 'jump') emit('press', 'jump', true)
   if (gesture === 'aim') emit('press', 'pebble', true)
 }
@@ -53,9 +54,9 @@ const actionDown = (event: PointerEvent) => {
   clearTimeout(timers.hold)
   timers.hold = setTimeout(() => {
     if (action.value?.gesture !== 'pending') return
-    action.value = { ...action.value, gesture: 'hold' }
-    begin('hold')
-  }, holdDelay)
+    action.value = { ...action.value, gesture: 'jump' }
+    begin('jump')
+  }, jumpDelay)
 }
 
 const actionDrag = (event: PointerEvent) => {
@@ -71,16 +72,16 @@ const actionDrag = (event: PointerEvent) => {
 }
 
 const tap = () => {
-  emit('press', 'pulse', true)
+  emit('press', 'jump', true)
   clearTimeout(timers.tap)
   timers.tap = setTimeout(() => {
-    emit('press', 'pulse', false)
-  }, 70)
+    emit('press', 'jump', false)
+  }, tapLength)
 }
 
 const releases: Readonly<Record<Gesture, () => void>> = {
   pending: tap,
-  hold: () => {
+  pulse: () => {
     emit('press', 'pulse', false)
   },
   jump: () => {
@@ -165,7 +166,7 @@ onBeforeUnmount(() => {
       <span
         class="absolute bottom-2 px-2 text-center text-[0.6rem] tracking-[0.15em] text-white/35 uppercase"
       >
-        Tap pulse · hold clap · swipe up jump, again to flap · pull pebble
+        Tap jump, again to flap · swipe up pulse, hold to clap · pull pebble
       </span>
     </div>
   </div>

@@ -23,6 +23,7 @@ const number = (index: number) => String(index + 1).padStart(2, '0')
 const keyboard: readonly (readonly [string, string])[] = [
   ['Move', 'A and D, or the arrows'],
   ['Jump', 'W or up'],
+  ['Flap', 'W or up again in the air'],
   ['Pulse', 'tap Space, E or click'],
   ['Clap', 'hold Space, then release'],
   ['Pebble', 'hold F, aim with the arrows, release'],
@@ -31,9 +32,10 @@ const keyboard: readonly (readonly [string, string])[] = [
 
 const touchscreen: readonly (readonly [string, string])[] = [
   ['Move', 'drag on the left pad'],
-  ['Pulse', 'tap the right pad'],
-  ['Clap', 'hold the right pad, then release'],
-  ['Jump', 'swipe up on the right pad'],
+  ['Jump', 'tap the right pad'],
+  ['Flap', 'tap again in the air'],
+  ['Pulse', 'swipe up on the right pad'],
+  ['Clap', 'swipe up and hold, then release'],
   ['Pebble', 'pull back on the right pad, release'],
 ]
 

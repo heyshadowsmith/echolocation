@@ -23,10 +23,10 @@ Then open the address that Vite shows, and select a stage.
 | Action       | Keyboard and mouse                                                                              | Touch                                         | Sonar radius            |
 | ------------ | ----------------------------------------------------------------------------------------------- | --------------------------------------------- | ----------------------- |
 | Move         | `A` and `D`, or the arrow keys                                                                  | Drag on the left pad                          | Silent                  |
-| Jump         | `W` or the up arrow                                                                             | Swipe up on the right pad                     | 140 to 330 px on land   |
-| Flap         | Jump again in the air                                                                           | Swipe up again in the air                     | 180 px                  |
-| Tap pulse    | Tap `Space`, `E` or the left button                                                             | Tap the right pad                             | 210 px                  |
-| Charged clap | Hold `Space`, `E` or the left button                                                            | Hold the right pad                            | 210 to 650 px           |
+| Jump         | `W` or the up arrow                                                                             | Tap the right pad                             | 140 to 330 px on land   |
+| Flap         | Jump again in the air                                                                           | Tap again in the air                          | 180 px                  |
+| Tap pulse    | Tap `Space`, `E` or the left button                                                             | Swipe up on the right pad                     | 210 px                  |
+| Charged clap | Hold `Space`, `E` or the left button                                                            | Swipe up and hold                             | 210 to 650 px           |
 | Pebble       | Hold `F` and aim with the arrows or WASD, or hold the right button and point. Release to throw. | Pull back on the right pad. Release to throw. | 90 to 330 px per bounce |
 
 The wanderer can flap its moth wings once in the air, after a jump or a fall.
@@ -57,7 +57,11 @@ Thus each death has a cost: it can wake the other hunters in the cave.
 The game is made for a phone that you hold upright.
 The cave fills the top of the screen, and the controls fill the bottom, under your thumbs.
 Drag on the left pad to move.
-The right pad does the rest: tap it, hold it, swipe up on it, or pull back on it.
+
+Tap the right pad to jump, and tap it again in the air to flap.
+Hold your finger on the pad to jump higher.
+Swipe up on it to pulse, or swipe up and hold to charge a clap.
+Pull back on it to aim a pebble.
 
 The game stops when you go to another app, and the pause button is at the top right.
 To play without the browser bar, select **Play fullscreen**, or add the game to your home screen.

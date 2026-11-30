@@ -6,8 +6,8 @@ describe('classify', () => {
     expect(classify('pending', { dx: 5, dy: -8 })).toBe('pending')
   })
 
-  it('reads a swipe up as a jump', () => {
-    expect(classify('pending', { dx: 6, dy: -40 })).toBe('jump')
+  it('reads a swipe up as a pulse', () => {
+    expect(classify('pending', { dx: 6, dy: -40 })).toBe('pulse')
   })
 
   it('reads a pull in any other direction as an aim', () => {
@@ -18,7 +18,10 @@ describe('classify', () => {
   })
 
   it('keeps a gesture once it has started', () => {
-    expect(classify('hold', { dx: 0, dy: -60 })).toBe('hold')
+    expect([
+      classify('jump', { dx: 0, dy: -60 }),
+      classify('pulse', { dx: 0, dy: 60 }),
+    ]).toStrictEqual(['jump', 'pulse'])
   })
 })
 
