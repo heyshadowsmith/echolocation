@@ -2,7 +2,7 @@ import { noise } from '@/core/geometry'
 import { grid } from '@/core/music'
 import type { GameEvent, Point } from '@/core/types'
 import { placeAt, placementOf, type Mixer } from './mixer'
-import { beat, felt, glass, marimba, playNote } from './instruments'
+import { beat, bowed, felt, glass, marimba, playNote } from './instruments'
 import { bell, burst, tone } from './voices'
 
 type SoundEvent = Extract<GameEvent, { kind: 'sound' }>
@@ -131,12 +131,28 @@ const playSound = (mixer: Mixer, event: SoundEvent, listener: Point) => {
   }
 }
 
+const tension = [261.63, 369.99, 493.88]
+
 const screech = (mixer: Mixer, from: Point, listener: Point) => {
   const out = placeAt(mixer, placementOf(from, listener, 0.6))
-  tone(mixer, out, { type: 'sawtooth', from: 640, to: 380, length: 0.55, peak: 0.26 })
-  tone(mixer, out, { type: 'sawtooth', from: 671, to: 398, length: 0.55, peak: 0.2 })
-  tone(mixer, out, { type: 'square', from: 320, to: 180, length: 0.5, peak: 0.12 })
-  burst(mixer, out, { filter: 'bandpass', frequency: 3600, length: 0.4, peak: 0.25 })
+  const at = beat(mixer)
+  for (const frequency of tension) {
+    bowed(mixer, out, { at, frequency, length: 0.75, peak: 0.13, swoop: 1 })
+  }
+  burst(mixer, out, {
+    filter: 'bandpass',
+    frequency: 3600,
+    length: 0.35,
+    peak: 0.12,
+    delay: at - mixer.context.currentTime,
+  })
+}
+
+const calm = (mixer: Mixer, from: Point, listener: Point) => {
+  const out = placeAt(mixer, placementOf(from, listener, 0.8))
+  const at = beat(mixer)
+  bowed(mixer, out, { at, frequency: 392, length: 0.9, peak: 0.06, swoop: 1 })
+  for (const degree of [5, 6, 8]) felt(mixer, out, { at, degree, peak: 0.1 })
 }
 
 const near = (mixer: Mixer, wet: number) => placeAt(mixer, { pan: 0, level: 1, wet })
@@ -175,6 +191,10 @@ export const playEvent = (mixer: Mixer, event: GameEvent, listener: Point) => {
     }
     case 'alert': {
       screech(mixer, event.hunter, listener)
+      return
+    }
+    case 'calm': {
+      calm(mixer, event, listener)
       return
     }
     case 'resonance': {

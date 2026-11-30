@@ -146,9 +146,21 @@ const actPending = (game: Game): Game => {
   return due.reduce<Game>((current, item) => settle(current, item), { ...game, pending: waiting })
 }
 
+const actHunters = (game: Game, dt: number): Game => {
+  const steps = game.hunters.map((before) => {
+    const after = stepHunter(before, game.waves, game.time, dt)
+    const calm = before.mode === 'search' && after.mode === 'patrol'
+    return { after, calmed: calm ? [{ kind: 'calm', ...centerOf(after) } as const] : [] }
+  })
+  return {
+    ...game,
+    hunters: steps.map((step) => step.after),
+    events: [...game.events, ...steps.flatMap((step) => step.calmed)],
+  }
+}
+
 const actWorld = (game: Game, dt: number): Game => ({
-  ...game,
-  hunters: game.hunters.map((hunter) => stepHunter(hunter, game.waves, game.time, dt)),
+  ...actHunters(game, dt),
   exitLit: touchedByWave(
     centerOf(game.level.exit),
     game.waves.filter((wave) => wave.verb !== 'chime'),

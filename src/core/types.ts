@@ -141,6 +141,7 @@ export type GameEvent =
     }
   | { kind: 'silenced'; verb: SoundVerb; x: number; y: number }
   | { kind: 'alert'; x: number; y: number; hunter: Point }
+  | { kind: 'calm'; x: number; y: number }
   | { kind: 'resonance'; x: number; y: number }
   | { kind: 'jump' }
   | { kind: 'throw' }

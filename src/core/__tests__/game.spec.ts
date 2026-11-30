@@ -138,6 +138,28 @@ describe('stepGame', () => {
     expect([kinds.includes('sound'), touched.status]).toStrictEqual([true, 'dead'])
   })
 
+  it('calms a hunter that ends its search, with a calm event at the hunter', () => {
+    const hunted = settled(room)
+    const searching = hunted.hunters.map((hunter) => ({
+      ...hunter,
+      mode: 'search' as const,
+      timer: 0.01,
+    }))
+    const next = stepGame({ ...hunted, hunters: searching }, idle, 1 / 60)
+    const calm = next.events.find((event) => event.kind === 'calm')
+    expect([next.hunters[0]?.mode, calm?.kind]).toStrictEqual(['patrol', 'calm'])
+  })
+
+  it('stays quiet while a hunter keeps searching', () => {
+    const hunted = settled(room)
+    const searching = hunted.hunters.map((hunter) => ({
+      ...hunter,
+      mode: 'search' as const,
+      timer: 1,
+    }))
+    expect(eventKinds(stepGame({ ...hunted, hunters: searching }, idle, 1 / 60))).toStrictEqual([])
+  })
+
   it('lights the exit when a wave reaches it', () => {
     const game = { ...settled(quietRoom), player: { ...settled(quietRoom).player, x: 800 } }
     const lit = run(press(game, { ...idle, pulse: true }, 3), idle, 20)

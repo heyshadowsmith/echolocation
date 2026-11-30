@@ -86,6 +86,9 @@ Its rules apply: read `AGENTS.md` before you change code.
   Each surface that a wave paints plays a note.
   Stone is a marimba, moss is a soft felt note, a hazard is a sour pair and a chime is glass.
   The nearest surfaces play first and highest, thus the shape of a room gives the melody of its echo.
+- The hunters are musical too.
+  An alerted hunter screeches a tense chord of bowed strings.
+  When the hunter stops its search, the chord resolves into a soft C minor chord.
 - `src/views/HomeView.vue` shows the canvas, the stage menu, the display and the touch controls.
 
 ## The acoustic contract

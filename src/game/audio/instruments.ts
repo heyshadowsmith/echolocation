@@ -115,3 +115,47 @@ export const playNote = (mixer: Mixer, target: AudioNode, mat: InkMaterial, stri
     }
   }
 }
+
+export interface Bow {
+  at: number
+  frequency: number
+  length: number
+  peak: number
+  swoop: number
+}
+
+const vibrato = (mixer: Mixer, bow: Bow): AudioNode => {
+  const lfo = mixer.context.createOscillator()
+  const depth = mixer.context.createGain()
+  lfo.frequency.value = 6
+  depth.gain.value = bow.frequency * 0.012
+  lfo.connect(depth)
+  lfo.start(bow.at)
+  lfo.stop(bow.at + bow.length + 0.05)
+  return depth
+}
+
+export const bowed = (mixer: Mixer, target: AudioNode, bow: Bow) => {
+  const { context } = mixer
+  const filter = context.createBiquadFilter()
+  const gain = context.createGain()
+  const shake = vibrato(mixer, bow)
+  filter.type = 'lowpass'
+  filter.frequency.value = 2200
+  gain.gain.setValueAtTime(0.0001, bow.at)
+  gain.gain.exponentialRampToValueAtTime(bow.peak, bow.at + 0.09)
+  gain.gain.exponentialRampToValueAtTime(0.0001, bow.at + bow.length)
+  filter.connect(gain)
+  gain.connect(target)
+  for (const cents of [-4, 4]) {
+    const voice = context.createOscillator()
+    voice.type = 'sawtooth'
+    voice.detune.value = cents
+    voice.frequency.setValueAtTime(bow.frequency * 2 ** (-bow.swoop / 12), bow.at)
+    voice.frequency.exponentialRampToValueAtTime(bow.frequency, bow.at + 0.06)
+    shake.connect(voice.frequency)
+    voice.connect(filter)
+    voice.start(bow.at)
+    voice.stop(bow.at + bow.length + 0.05)
+  }
+}
