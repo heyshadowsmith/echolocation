@@ -49,22 +49,33 @@ describe('stepGame', () => {
     expect(kinds).toContain('jump')
   })
 
-  it('throws one pebble for each press, after a cooldown', () => {
-    const game = settled(quietRoom)
-    const kinds = collect(game, { ...idle, pebble: true }, 40)
-    const again = collect(run(game, { ...idle, pebble: true }, 1), idle, 1)
-    expect([kinds.filter((kind) => kind === 'throw').length, again]).toStrictEqual([1, []])
+  it('aims while the pebble button is held, and throws on release', () => {
+    const aiming = run(settled(quietRoom), { ...idle, pebble: true }, 40)
+    const kinds = collect(aiming, idle, 1)
+    expect([aiming.player.aiming, aiming.pebbles, kinds]).toStrictEqual([true, [], ['throw']])
   })
 
-  it('throws no pebble while the arm rests', () => {
-    const rested = { ...settled(quietRoom), player: { ...settled(quietRoom).player, cooldown: 1 } }
-    expect(run(rested, { ...idle, pebble: true }, 1).pebbles).toStrictEqual([])
+  it('throws along the aim of the stick', () => {
+    const aiming = run(settled(quietRoom), { ...idle, pebble: true, aim: { x: 0, y: -1 } }, 3)
+    const thrown = run(aiming, idle, 1).pebbles[0]
+    expect([thrown?.vx, (thrown?.vy ?? 0) < 0]).toStrictEqual([0, true])
+  })
+
+  it('stands still while it aims', () => {
+    const start = settled(quietRoom)
+    const aiming = run(start, { ...idle, pebble: true, right: true, jump: true }, 30)
+    expect([aiming.player.x, aiming.player.vy]).toStrictEqual([start.player.x, start.player.vy])
+  })
+
+  it('cannot aim again while the arm rests', () => {
+    const thrown = run(run(settled(quietRoom), { ...idle, pebble: true }, 2), idle, 1)
+    expect(run(thrown, { ...idle, pebble: true }, 1).player.aiming).toBe(false)
   })
 
   it('rings a chime that a pebble strikes, and the chime pulses', () => {
     const game = settled({ ...quietRoom, chimes: [{ x: 200, y: 480, radius: 16 }] })
-    const aim = { x: 400, y: 478 }
-    const kinds = collect(game, { ...idle, pebble: true, aim }, 120)
+    const aim = { x: 1, y: 0 }
+    const kinds = collect(run(game, { ...idle, pebble: true, aim }, 2), idle, 120)
     expect(kinds).toContain('resonance')
     expect(kinds.filter((kind) => kind === 'sound').length).toBeGreaterThan(1)
   })

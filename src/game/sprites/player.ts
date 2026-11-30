@@ -29,7 +29,24 @@ const legs = (path: Path2D, pose: Pose) => {
   }
 }
 
-const arms = (path: Path2D, pose: Pose, charging: boolean) => {
+const aimingArm = (path: Path2D, player: Player) => {
+  const length = Math.hypot(player.aim.x, player.aim.y) || 1
+  const dx = (player.aim.x * player.facing) / length
+  const dy = player.aim.y / length
+  path.moveTo(0.5, -19)
+  path.lineTo(0.5 + dx * 4.5 - dy, -19 + dy * 4.5 + dx)
+  path.lineTo(0.5 + dx * 9, -19 + dy * 9)
+  path.moveTo(0.5, -19)
+  path.lineTo(-1.5, -15)
+  path.lineTo(-1, -11.5)
+}
+
+const arms = (path: Path2D, pose: Pose, player: Player) => {
+  if (player.aiming) {
+    aimingArm(path, player)
+    return
+  }
+  const { charging } = player
   for (const side of [1, -1]) {
     path.moveTo(0.5, -19 - pose.bob * 0.5)
     if (charging) {
@@ -69,14 +86,14 @@ const cloak = (path: Path2D, pose: Pose) => {
   path.quadraticCurveTo(3.5, -17, 2.5, -21.5 + lift)
 }
 
-const figure = (pose: Pose, charging: boolean): Path2D => {
+const figure = (pose: Pose, player: Player): Path2D => {
   const path = new Path2D()
   const lift = -pose.bob * 0.5
   path.moveTo(5.8, -25.5 + lift)
   path.arc(1.6, -25.5 + lift, 4.2, 0, Math.PI * 2)
   cloak(path, pose)
   legs(path, pose)
-  arms(path, pose, charging)
+  arms(path, pose, player)
   hoodAndScarf(path, pose)
   return path
 }
@@ -116,7 +133,7 @@ export const drawPlayer = (context: Context, game: Game, landedAt: number, color
   context.lineJoin = 'round'
   const dead = game.status === 'dead'
   context.globalAlpha = dead ? Math.max(0.1, 0.9 - game.statusTime) : 0.95
-  context.stroke(figure(pose, player.charging))
+  context.stroke(figure(pose, player))
   if (player.charging) voice(context, player)
   if (dead) drips(context, game.statusTime)
   context.restore()

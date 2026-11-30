@@ -1,4 +1,5 @@
 import { inkOf } from '@/core/ink'
+import { pebblePath } from '@/core/throwing'
 import { tuning } from '@/core/tuning'
 import type { Game, Hunter } from '@/core/types'
 import type { Camera } from './camera'
@@ -56,6 +57,26 @@ const drawHunterOf = (context: Context, hunter: Hunter, time: number) => {
   drawHunter(context, hunter, time)
 }
 
+const drawAim = (context: Context, game: Game) => {
+  if (!game.player.aiming) return
+  const path = pebblePath(game.player, game.level.platforms, game.chimes)
+  context.fillStyle = inkOf('stone').color
+  for (const [index, point] of path.entries()) {
+    const dot = new Path2D()
+    dot.arc(point.x, point.y, 1.6, 0, Math.PI * 2)
+    context.globalAlpha = 0.7 * (1 - index / (path.length + 4))
+    context.fill(dot)
+  }
+  const last = path.at(-1)
+  if (last === undefined) return
+  const target = new Path2D()
+  target.arc(last.x, last.y, 6 + Math.sin(game.time * 8), 0, Math.PI * 2)
+  context.strokeStyle = inkOf('stone').color
+  context.globalAlpha = 0.5
+  context.lineWidth = 1.2
+  context.stroke(target)
+}
+
 const drawPebbles = (context: Context, game: Game) => {
   context.globalAlpha = 0.7
   context.fillStyle = inkOf('stone').color
@@ -82,6 +103,7 @@ export const render = (context: Context, game: Game, camera: Camera, landedAt: n
   drawChimes(context, game)
   for (const hunter of game.hunters) drawHunterOf(context, hunter, game.time)
   drawPebbles(context, game)
+  drawAim(context, game)
   drawPlayer(context, game, landedAt, inkOf('stone').color)
   context.setTransform(1, 0, 0, 1, 0, 0)
   context.globalAlpha = 1

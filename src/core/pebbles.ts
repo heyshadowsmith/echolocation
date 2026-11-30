@@ -16,15 +16,14 @@ const boxOf = (pebble: Point): Box => ({
   h: pebbleSize,
 })
 
-export const throwPebble = (player: Player, aim: Point | null): Pebble => {
-  const origin = { x: player.x + player.w / 2, y: player.y + 8 }
-  const raw =
-    aim === null ? { x: player.facing, y: -0.75 } : { x: aim.x - origin.x, y: aim.y - origin.y }
-  const length = Math.hypot(raw.x, raw.y) || 1
+export const handOf = (player: Player): Point => ({ x: player.x + player.w / 2, y: player.y + 8 })
+
+export const throwPebble = (player: Player, direction: Point): Pebble => {
+  const length = Math.hypot(direction.x, direction.y) || 1
   return {
-    ...origin,
-    vx: (raw.x / length) * tuning.pebbleSpeed,
-    vy: (raw.y / length) * tuning.pebbleSpeed,
+    ...handOf(player),
+    vx: (direction.x / length) * tuning.pebbleSpeed,
+    vy: (direction.y / length) * tuning.pebbleSpeed,
     bounces: 0,
     age: 0,
   }

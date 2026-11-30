@@ -24,7 +24,8 @@ export const createPlayer = (spawn: Point): Player => ({
   charge: 0,
   charging: false,
   jumpHeld: false,
-  pebbleHeld: false,
+  aiming: false,
+  aim: { x: 1, y: -0.75 },
   cooldown: 0,
 })
 

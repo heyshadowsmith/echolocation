@@ -1,10 +1,11 @@
 import { resolveContacts } from './contacts'
 import { centerOf } from './geometry'
 import { alertHunter, createHunter, stepHunter, touchedByWave } from './hunters'
-import { stepPebble, throwPebble } from './pebbles'
+import { stepPebble } from './pebbles'
 import { createPlayer, stepPlayer } from './player'
 import { inkLife } from './sonar'
 import { emitSound, emitSounds, strikeChime } from './sounds'
+import { cooledDown, steeringOf, stepAim } from './throwing'
 import { tuning } from './tuning'
 import type { Controls, Game, GameEvent, Level, Pending, Player, Sound } from './types'
 
@@ -52,21 +53,24 @@ const pulse = (
 }
 
 const actPlayer = (game: Game, controls: Controls, dt: number): Game => {
-  const step = stepPlayer(game.player, controls, game.level.platforms, dt)
+  const aimed = stepAim(game.player, controls)
+  const step = stepPlayer(
+    aimed.player,
+    steeringOf(aimed.player, controls),
+    game.level.platforms,
+    dt,
+  )
   const [player, voice] = pulse(step.player, controls, dt)
-  const throwing = controls.pebble && !player.pebbleHeld && player.cooldown <= 0
+  const { thrown } = aimed
+  const throwing = thrown !== undefined
   const events: readonly GameEvent[] = [
     ...(step.jumped ? [{ kind: 'jump' } as const] : []),
     ...(throwing ? [{ kind: 'throw' } as const] : []),
   ]
   const moved = {
     ...game,
-    player: {
-      ...player,
-      pebbleHeld: controls.pebble,
-      cooldown: throwing ? tuning.pebbleCooldown : Math.max(0, player.cooldown - dt),
-    },
-    pebbles: throwing ? [...game.pebbles, throwPebble(player, controls.aim)] : game.pebbles,
+    player: { ...player, cooldown: cooledDown(player, throwing, dt) },
+    pebbles: thrown === undefined ? game.pebbles : [...game.pebbles, thrown],
     events: [...game.events, ...events],
   }
   return emitSounds(moved, [...step.sounds, ...voice])

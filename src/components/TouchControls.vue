@@ -3,31 +3,33 @@ import { ref } from 'vue'
 import type { TouchAction } from '@/game/input'
 
 const emit = defineEmits<{
-  steer: [axis: number]
+  steer: [x: number, y: number]
   press: [action: TouchAction, down: boolean]
 }>()
 
-const knob = ref(0)
-const anchor = ref<number | undefined>(undefined)
+const knob = ref({ x: 0, y: 0 })
+const anchor = ref<{ x: number; y: number } | undefined>(undefined)
 const reach = 48
 
 const steer = (event: PointerEvent) => {
   if (anchor.value === undefined) return
-  const offset = Math.max(-reach, Math.min(reach, event.clientX - anchor.value))
-  knob.value = offset
-  emit('steer', offset / reach)
+  const dx = event.clientX - anchor.value.x
+  const dy = event.clientY - anchor.value.y
+  const scale = Math.min(1, reach / (Math.hypot(dx, dy) || 1))
+  knob.value = { x: dx * scale, y: dy * scale }
+  emit('steer', knob.value.x / reach, knob.value.y / reach)
 }
 
 const grab = (event: PointerEvent) => {
   ;(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId)
-  anchor.value = event.clientX
+  anchor.value = { x: event.clientX, y: event.clientY }
   steer(event)
 }
 
 const release = () => {
   anchor.value = undefined
-  knob.value = 0
-  emit('steer', 0)
+  knob.value = { x: 0, y: 0 }
+  emit('steer', 0, 0)
 }
 
 const press = (action: TouchAction, down: boolean) => {
@@ -51,7 +53,7 @@ const actions: readonly { action: TouchAction; label: string }[] = [
       aria-label="Move"
       aria-valuemin="-1"
       aria-valuemax="1"
-      :aria-valuenow="knob / reach"
+      :aria-valuenow="knob.x / reach"
       tabindex="-1"
       @pointerdown="grab"
       @pointermove="steer"
@@ -60,7 +62,7 @@ const actions: readonly { action: TouchAction; label: string }[] = [
     >
       <div
         class="absolute top-1/2 left-1/2 size-12 -translate-y-1/2 rounded-full border border-white/50"
-        :style="{ transform: `translate(calc(-50% + ${knob}px), -50%)` }"
+        :style="{ transform: `translate(calc(-50% + ${knob.x}px), calc(-50% + ${knob.y}px))` }"
       />
     </div>
     <div class="pointer-events-auto flex items-end gap-3">

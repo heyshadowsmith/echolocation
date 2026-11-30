@@ -19,14 +19,15 @@ pnpm dev
 
 Then open the address that Vite shows, and select a stage.
 
-| Action       | Keyboard and mouse                   | Touch             | Sonar radius            |
-| ------------ | ------------------------------------ | ----------------- | ----------------------- |
-| Move         | `A` and `D`, or the arrow keys       | The left joystick | 110 px for each step    |
-| Jump         | `W` or the up arrow                  | `JUMP`            | 140 to 330 px on land   |
-| Tap pulse    | Tap `Space`, `E` or the left button  | Tap `PULSE`       | 210 px                  |
-| Charged clap | Hold `Space`, `E` or the left button | Hold `PULSE`      | 210 to 650 px           |
-| Pebble       | `F`, or the right button to aim      | `PEBBLE`          | 90 to 330 px per bounce |
+| Action       | Keyboard and mouse                                                                              | Touch                                                      | Sonar radius            |
+| ------------ | ----------------------------------------------------------------------------------------------- | ---------------------------------------------------------- | ----------------------- |
+| Move         | `A` and `D`, or the arrow keys                                                                  | The left joystick                                          | 110 px for each step    |
+| Jump         | `W` or the up arrow                                                                             | `JUMP`                                                     | 140 to 330 px on land   |
+| Tap pulse    | Tap `Space`, `E` or the left button                                                             | Tap `PULSE`                                                | 210 px                  |
+| Charged clap | Hold `Space`, `E` or the left button                                                            | Hold `PULSE`                                               | 210 to 650 px           |
+| Pebble       | Hold `F` and aim with the arrows or WASD, or hold the right button and point. Release to throw. | Hold `PEBBLE` and aim with the joystick. Release to throw. | 90 to 330 px per bounce |
 
+While you aim a pebble, you stand still and a dotted arc shows its path to the first bounce.
 Velvet Moss absorbs steps, landings and pebbles.
 A clap or a pebble makes a Resonance Chime pulse for 8 seconds.
 An Acoustophobe charges the origin of a sound, not your position.

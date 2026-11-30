@@ -40,8 +40,8 @@ const descend = () => {
   void router.replace({ query: { seed: String(seed) } })
 }
 
-const steer = (axis: number) => {
-  if (session.value) session.value.touch.axis = axis
+const steer = (x: number, y: number) => {
+  if (session.value) Object.assign(session.value.touch, { x, y })
 }
 
 const press = (action: TouchAction, down: boolean) => {
@@ -96,7 +96,9 @@ onBeforeUnmount(() => {
       <ul class="grid gap-1 text-xs text-white/50">
         <li>Move: A / D or arrows · Jump: W or up</li>
         <li>Tap pulse: tap Space, E or click · Charged clap: hold, then release</li>
-        <li>Pebble: F or right-click to aim</li>
+        <li>
+          Pebble: hold F and aim with the arrows, or hold right-click and point · Release to throw
+        </li>
       </ul>
       <div class="flex flex-wrap justify-center gap-3">
         <Button

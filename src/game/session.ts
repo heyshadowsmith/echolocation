@@ -2,6 +2,7 @@ import { createGame, stepGame } from '@/core/game'
 import { firstStage, stages } from '@/core/stages'
 import { tuning } from '@/core/tuning'
 import { generateLevel } from '@/core/generator'
+import { handOf } from '@/core/pebbles'
 import type { Game, GameEvent, Level } from '@/core/types'
 import { createSynth, type Synth } from './audio/synth'
 import { cameraFor, screenToWorld, type Camera } from './camera'
@@ -84,7 +85,10 @@ const isLanding = (event: GameEvent) =>
   (event.kind === 'sound' || event.kind === 'silenced') && event.verb === 'landing'
 
 const advance = (state: State, input: InputSource, synth: Synth): boolean => {
-  const controls = input.controls((screen) => screenToWorld(state.camera, screen))
+  const controls = input.controls(
+    (screen) => screenToWorld(state.camera, screen),
+    handOf(state.game.player),
+  )
   const before = state.game.status
   state.game = stepGame(state.game, controls, dt)
   synth.frame(state.game)

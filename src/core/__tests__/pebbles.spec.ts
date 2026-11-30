@@ -21,18 +21,18 @@ const pebble = (values: Partial<Pebble>): Pebble => ({
 })
 
 describe('throwPebble', () => {
-  it('throws up and forward when there is no aim', () => {
-    const thrown = throwPebble(player, null)
-    expect([thrown.vx, thrown.vy]).toStrictEqual([496, -372])
+  it('throws along the aim at full speed, from the hand', () => {
+    const thrown = throwPebble(player, { x: 3, y: -4 })
+    expect([thrown.x, thrown.y, thrown.vx, thrown.vy]).toStrictEqual([109, 108, 372, -496])
   })
 
-  it('throws toward the aim', () => {
-    const thrown = throwPebble(player, { x: 109, y: 0 })
+  it('throws straight up', () => {
+    const thrown = throwPebble(player, { x: 0, y: -1 })
     expect([thrown.vx, thrown.vy]).toStrictEqual([0, -620])
   })
 
-  it('does not fail when the aim is the hand', () => {
-    const thrown = throwPebble(player, { x: 109, y: 108 })
+  it('does not fail for an aim with no direction', () => {
+    const thrown = throwPebble(player, { x: 0, y: 0 })
     expect([thrown.vx, thrown.vy]).toStrictEqual([0, 0])
   })
 })

@@ -59,7 +59,8 @@ export interface Player extends Box {
   charge: number
   charging: boolean
   jumpHeld: boolean
-  pebbleHeld: boolean
+  aiming: boolean
+  aim: Point
   cooldown: number
 }
 
