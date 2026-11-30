@@ -1,32 +1,21 @@
 import { tuning } from '@/core/tuning'
 import type { Game, Player, Point } from '@/core/types'
 import { shoulderOf, type Anim } from '../animator'
-import { arms, jointsOf, legs, type Joints } from './player-limbs'
+import { arms, jointsOf, legs } from './player-limbs'
 import { poseOf, type Pose } from './player-pose'
+import { headgear } from './wanderer-parts'
 
 type Context = CanvasRenderingContext2D
-
-const hood = (path: Path2D, pose: Pose, joints: Joints) => {
-  const { head } = joints
-  const back = -pose.look
-  path.moveTo(head.x + back * 4.2, head.y - 2.8)
-  path.quadraticCurveTo(
-    head.x + back * 7,
-    head.y - 3,
-    head.x + back * (9.5 + pose.speed * 3),
-    head.y + 2,
-  )
-  path.lineTo(head.x + back * 4.2, head.y + 3)
-}
 
 const figure = (pose: Pose, player: Player): Path2D => {
   const joints = jointsOf(pose)
   const path = new Path2D()
-  path.moveTo(joints.head.x + 4.2, joints.head.y)
-  path.arc(joints.head.x, joints.head.y, 4.2, 0, Math.PI * 2)
+  const radius = 4.2
+  path.moveTo(joints.head.x + radius, joints.head.y)
+  path.arc(joints.head.x, joints.head.y, radius, 0, Math.PI * 2)
   path.moveTo(joints.neck.x, joints.neck.y)
   path.lineTo(joints.hip.x, joints.hip.y)
-  hood(path, pose, joints)
+  headgear(path, pose, joints)
   legs(path, pose, joints)
   arms(path, pose, joints, player)
   return path
