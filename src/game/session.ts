@@ -1,7 +1,8 @@
 import { createGame, stepGame } from '@/core/game'
 import { firstStage, stages } from '@/core/stages'
 import { tuning } from '@/core/tuning'
-import type { Game, GameEvent } from '@/core/types'
+import { generateLevel } from '@/core/generator'
+import type { Game, GameEvent, Level } from '@/core/types'
 import { createSynth, type Synth } from './audio/synth'
 import { cameraFor, screenToWorld, type Camera } from './camera'
 import { createInput, type InputSource, type TouchState } from './input'
@@ -10,8 +11,13 @@ import { render } from './renderer'
 const dt = 1 / 60
 const maxFrame = 0.25
 
+type Mode = 'stages' | 'descent'
+
 export interface SessionView {
+  mode: Mode
   stage: number
+  depth: number
+  seed: number
   name: string
   hint: string
   deaths: number
@@ -22,11 +28,15 @@ export interface SessionView {
 export interface Session {
   touch: TouchState
   start: (stage: number) => void
+  descend: (seed: number) => void
   dispose: () => void
 }
 
 interface State {
+  mode: Mode
   stage: number
+  depth: number
+  seed: number
   game: Game
   running: boolean
   won: boolean
@@ -39,7 +49,10 @@ type Report = (view: SessionView) => void
 
 const publish = (state: State, report: Report) => {
   report({
+    mode: state.mode,
     stage: state.stage,
+    depth: state.depth,
+    seed: state.seed,
     name: state.game.level.name,
     hint: state.game.level.hint,
     deaths: state.game.deaths,
@@ -48,15 +61,23 @@ const publish = (state: State, report: Report) => {
   })
 }
 
-const load = (state: State, index: number, deaths: number) => {
-  const level = stages[index]
+const levelOf = (state: State): Level | undefined =>
+  state.mode === 'descent' ? generateLevel(state.seed, state.depth) : stages[state.stage]
+
+const load = (state: State, deaths: number) => {
+  const level = levelOf(state)
   if (level === undefined) {
     state.won = true
     return
   }
-  state.stage = index
   state.game = createGame(level, deaths)
   state.landedAt = -1
+}
+
+const nextLevel = (state: State) => {
+  if (state.mode === 'descent') state.depth += 1
+  else state.stage += 1
+  load(state, state.game.deaths)
 }
 
 const isLanding = (event: GameEvent) =>
@@ -72,9 +93,17 @@ const advance = (state: State, input: InputSource, synth: Synth): boolean => {
   for (const fault of faults) console.error(fault.message)
   state.violations += faults.length
   const { status, statusTime, deaths } = state.game
-  if (status === 'dead' && statusTime > tuning.restartDelay) load(state, state.stage, deaths + 1)
-  if (status === 'escaped' && statusTime > tuning.restartDelay) load(state, state.stage + 1, deaths)
+  if (status === 'dead' && statusTime > tuning.restartDelay) load(state, deaths + 1)
+  if (status === 'escaped' && statusTime > tuning.restartDelay) nextLevel(state)
   return before !== state.game.status || faults.length > 0 || state.won
+}
+
+type Route = Pick<State, 'mode' | 'stage' | 'depth' | 'seed'>
+
+const begin = (state: State, route: Route, report: Report) => {
+  Object.assign(state, route, { running: true, won: false })
+  load(state, 0)
+  publish(state, report)
 }
 
 const fitCanvas = (canvas: HTMLCanvasElement) => {
@@ -89,7 +118,10 @@ export const createSession = (canvas: HTMLCanvasElement, report: Report): Sessio
   const input = createInput(canvas)
   const game = createGame(firstStage, 0)
   const state: State = {
+    mode: 'stages',
     stage: 0,
+    depth: 1,
+    seed: 0,
     game,
     running: false,
     won: false,
@@ -127,10 +159,11 @@ export const createSession = (canvas: HTMLCanvasElement, report: Report): Sessio
     touch: input.touch,
     start: (index) => {
       synth.resume()
-      state.running = true
-      state.won = false
-      load(state, index, 0)
-      publish(state, report)
+      begin(state, { mode: 'stages', stage: index, depth: 1, seed: 0 }, report)
+    },
+    descend: (seed) => {
+      synth.resume()
+      begin(state, { mode: 'descent', stage: 0, depth: 1, seed }, report)
     },
     dispose: () => {
       cancelAnimationFrame(clock.frame)

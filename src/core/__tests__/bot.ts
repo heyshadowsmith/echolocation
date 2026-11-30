@@ -1,0 +1,42 @@
+import { createGame, stepGame } from '../game'
+import { overlaps } from '../geometry'
+import type { Game, Level } from '../types'
+import { idle } from './fixtures'
+
+interface Bot {
+  game: Game
+  hold: number
+}
+
+const solidAt = (game: Game, x: number, y: number): boolean =>
+  game.level.platforms.some(
+    (platform) => platform.mat !== 'hazard' && overlaps({ x, y, w: 2, h: 2 }, platform),
+  )
+
+const needsJump = (game: Game, ahead: number): boolean => {
+  const { player } = game
+  const edge = !solidAt(game, player.x + player.w + ahead, player.y + player.h + 5)
+  const wall = solidAt(game, player.x + player.w + 12, player.y + 10)
+  return player.grounded && (edge || wall)
+}
+
+const botStep = (bot: Bot, ahead: number): Bot => {
+  const hold = Math.max(bot.hold - 1, Number(needsJump(bot.game, ahead)) * 22)
+  const controls = { ...idle, right: true, jump: hold > 0 }
+  return { game: stepGame(bot.game, controls, 1 / 60), hold }
+}
+
+export const runRight = (level: Level, ahead = 30): Game =>
+  Array.from({ length: 60 * 60 }).reduce<Bot>((bot) => botStep(bot, ahead), {
+    game: createGame(level, 0),
+    hold: 0,
+  }).game
+
+export const finishes = (level: Level): boolean =>
+  [30, 6].some((ahead) => runRight(level, ahead).status === 'escaped')
+
+export const settle = (level: Level): Game =>
+  Array.from({ length: 30 }).reduce<Game>(
+    (current) => stepGame(current, idle, 1 / 60),
+    createGame(level, 0),
+  )

@@ -272,6 +272,13 @@ The stages are data in `src/core/stages.ts`.
 A test runs a bot through each stage.
 If you change a stage, make sure that the bot can finish it.
 
+`src/core/generator.ts` makes the caverns of the endless descent from a seed and a depth.
+The chunks are in `src/core/chunks.ts`, and `src/core/random.ts` gives the random numbers.
+The random numbers come from a hash of the seed, thus the same seed always gives the same cavern.
+Floor heights snap to a grid of 30 pixels, because the player cannot walk up a small step.
+A test runs the bot through many generated caverns.
+If you change a chunk, make sure that the bot can still finish each one.
+
 ## The acoustic contract
 
 urn-forge checks the acoustic rules of the design.

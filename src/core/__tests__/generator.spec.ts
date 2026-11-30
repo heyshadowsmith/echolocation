@@ -1,0 +1,122 @@
+import { describe, expect, it } from 'vitest'
+import { level } from '../chunks'
+import { chunkCount, chunkKind, generateLevel } from '../generator'
+import { between, mix, unit } from '../random'
+import type { Level } from '../types'
+import { finishes, settle } from './bot'
+
+const seeds = Array.from({ length: 24 }, (_, index) => mix(2026, index))
+const depths = [1, 2, 3, 4, 6, 8]
+const levels = seeds.flatMap((seed) => depths.map((depth) => generateLevel(seed, depth)))
+const withoutHunters = (cavern: Level): Level => ({ ...cavern, enemies: [] })
+
+describe('random', () => {
+  it('gives the same number for the same seed and salt', () => {
+    expect(unit(7, 3)).toBe(unit(7, 3))
+  })
+
+  it('gives numbers from 0 to 1', () => {
+    const values = seeds.map((seed) => unit(seed, 1))
+    expect([Math.min(...values) >= 0, Math.max(...values) < 1]).toStrictEqual([true, true])
+  })
+
+  it('gives a number in a range', () => {
+    const value = between(9, 2, 10, 20)
+    expect([value >= 10, value < 20]).toStrictEqual([true, true])
+  })
+
+  it('mixes a seed into a new one', () => {
+    expect(new Set([mix(1, 1), mix(1, 2), mix(2, 1)]).size).toBe(3)
+  })
+})
+
+describe('level heights', () => {
+  it('snaps a floor to a grid of 30 pixels, in a range', () => {
+    expect([level(500), level(514), level(100), level(900)]).toStrictEqual([510, 510, 390, 660])
+  })
+})
+
+describe('chunkKind', () => {
+  const kinds = (depth: number) =>
+    new Set(
+      seeds.flatMap((seed) => [0, 1, 2, 3, 4, 5].map((index) => chunkKind(seed, depth, index))),
+    )
+
+  it('keeps hunters and chime gauntlets out of the first depth', () => {
+    expect(kinds(1)).toStrictEqual(new Set(['run', 'pit', 'stones', 'moss']))
+  })
+
+  it('uses each kind of chunk deeper down', () => {
+    expect(kinds(6)).toStrictEqual(new Set(['run', 'pit', 'stones', 'moss', 'gauntlet', 'hunter']))
+  })
+
+  it('never starts a cavern with a hunter', () => {
+    expect(seeds.some((seed) => chunkKind(seed, 8, 0) === 'hunter')).toBe(false)
+  })
+
+  it('adds chunks with depth, up to a limit', () => {
+    expect([chunkCount(1), chunkCount(5), chunkCount(30)]).toStrictEqual([5, 9, 12])
+  })
+})
+
+describe('generateLevel', () => {
+  it('makes the same cavern from the same seed and depth', () => {
+    expect(generateLevel(42, 3)).toStrictEqual(generateLevel(42, 3))
+  })
+
+  it('makes a new cavern at each depth', () => {
+    expect(generateLevel(42, 3)).not.toStrictEqual(generateLevel(42, 4))
+  })
+
+  it('names the depth', () => {
+    expect(generateLevel(42, 3).name).toMatch(/^DEPTH 3 · THE [A-Z]+ [A-Z]+$/)
+  })
+
+  it('gives a hint for what waits in the cavern', () => {
+    const hints = new Set(seeds.map((seed) => generateLevel(seed, 2).hint))
+    expect(hints).toStrictEqual(
+      new Set([
+        'Listen, then leap.',
+        'A chime hangs in the dark. Wake it.',
+        'Something listens here. Keep to the moss.',
+      ]),
+    )
+  })
+
+  it('keeps each platform, chime and exit inside the cavern', () => {
+    const outside = levels.filter(
+      (cavern) =>
+        cavern.platforms.some((item) => item.x < 0 || item.x + item.w > cavern.width) ||
+        cavern.chimes.some((chime) => chime.y < 60 || chime.x > cavern.width) ||
+        cavern.exit.x + cavern.exit.w > cavern.width,
+    )
+    expect(outside).toStrictEqual([])
+  })
+
+  it('puts each hunter on a stone floor that holds its patrol', () => {
+    const stranded = levels.flatMap((cavern) =>
+      cavern.enemies.filter((hunter) =>
+        cavern.platforms.every(
+          (item) =>
+            !(
+              item.mat === 'stone' &&
+              item.y === hunter.y + 40 &&
+              item.x <= hunter.minX &&
+              item.x + item.w >= hunter.maxX
+            ),
+        ),
+      ),
+    )
+    expect(stranded).toStrictEqual([])
+  })
+
+  it('starts the player on solid ground', () => {
+    const game = settle(generateLevel(42, 5))
+    expect([game.status, game.player.grounded]).toStrictEqual(['playing', true])
+  })
+
+  it.each(depths)('can be finished at depth %i by a player who jumps at edges', (depth) => {
+    const stuck = seeds.filter((seed) => !finishes(withoutHunters(generateLevel(seed, depth))))
+    expect(stuck).toStrictEqual([])
+  })
+})

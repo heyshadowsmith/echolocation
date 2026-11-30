@@ -1,6 +1,6 @@
 import type { Level, Platform } from './types'
 
-const bounds = (width: number, height: number): readonly Platform[] => [
+export const bounds = (width: number, height: number): readonly Platform[] => [
   { x: 0, y: 0, w: width, h: 30, mat: 'stone' },
   { x: 0, y: 0, w: 30, h: height, mat: 'stone' },
   { x: width - 30, y: 0, w: 30, h: height, mat: 'stone' },

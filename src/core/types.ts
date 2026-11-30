@@ -1,4 +1,4 @@
-type PlatformMaterial = 'stone' | 'moss' | 'hazard'
+export type PlatformMaterial = 'stone' | 'moss' | 'hazard'
 export type InkMaterial = PlatformMaterial | 'chime' | 'exit'
 export type SoundVerb = 'footstep' | 'landing' | 'tap' | 'clap' | 'pebble' | 'chime'
 export type SoundSurface = 'stone' | 'moss' | 'air'
@@ -17,7 +17,7 @@ export interface Platform extends Box {
   mat: PlatformMaterial
 }
 
-interface ChimeSpot extends Point {
+export interface ChimeSpot extends Point {
   radius: number
 }
 

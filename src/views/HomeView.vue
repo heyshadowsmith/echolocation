@@ -3,7 +3,9 @@ import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
 import { Button } from '@ui-sdk/vue/button'
 import TouchControls from '@/components/TouchControls.vue'
 import { stages } from '@/core/stages'
+import { useRoute, useRouter } from 'vue-router'
 import type { TouchAction } from '@/game/input'
+import { freshSeed, parseSeed } from '@/game/seed'
 import { createSession, type Session, type SessionView } from '@/game/session'
 
 const canvas = ref<HTMLCanvasElement | null>(null)
@@ -11,15 +13,31 @@ const session = shallowRef<Session>()
 const view = ref<SessionView>()
 const playing = ref(false)
 const coarsePointer = ref(false)
+const route = useRoute()
+const router = useRouter()
 
 const showHint = computed(() => view.value?.status === 'playing')
 const escaped = computed(() => view.value?.status === 'won')
 
 const stageLabel = (index: number) => `Stage ${String(index + 1).padStart(2, '0')}`
 
+const title = computed(() => {
+  const current = view.value
+  if (current === undefined) return ''
+  if (current.mode === 'descent') return current.name
+  return `${stageLabel(current.stage)} · ${current.name}`
+})
+
 const start = (index: number) => {
   playing.value = true
   session.value?.start(index)
+}
+
+const descend = () => {
+  const seed = parseSeed(route.query['seed']) ?? freshSeed()
+  playing.value = true
+  session.value?.descend(seed)
+  void router.replace({ query: { seed: String(seed) } })
 }
 
 const steer = (axis: number) => {
@@ -51,7 +69,8 @@ onBeforeUnmount(() => {
       v-if="playing && view"
       class="pointer-events-none absolute top-0 left-0 flex flex-col gap-1 p-4 text-xs tracking-widest uppercase"
     >
-      <span>{{ stageLabel(view.stage) }} · {{ view.name }}</span>
+      <span>{{ title }}</span>
+      <span v-if="view.mode === 'descent'" class="text-white/50">Seed {{ view.seed }}</span>
       <span class="text-white/50">Deaths {{ view.deaths }}</span>
       <span v-if="view.violations > 0" class="text-[#FF2A4B]">
         Contract violations {{ view.violations }}
@@ -89,6 +108,15 @@ onBeforeUnmount(() => {
           {{ stageLabel(index) }} · {{ stage.name }}
         </Button>
       </div>
+      <Button
+        class="border border-[#FFD166]/70 bg-transparent px-5 py-2 text-xs tracking-widest text-[#FFD166] uppercase hover:bg-[#FFD166]/10"
+        @click="descend"
+      >
+        Endless descent
+      </Button>
+      <p class="max-w-md text-xs text-white/40">
+        Each exit leads deeper into a new cavern. Add ?seed= to the address to replay one.
+      </p>
     </section>
 
     <TouchControls v-if="playing && coarsePointer" @steer="steer" @press="press" />

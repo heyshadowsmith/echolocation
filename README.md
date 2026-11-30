@@ -37,6 +37,18 @@ An Acoustophobe charges the origin of a sound, not your position.
 2. **Velvet Silence**: moss bridges, pebbles, and a gauntlet under Resonance Chimes.
 3. **The Listener**: patrols of Acoustophobes, moss catwalks above them, and pebble lures.
 
+## Endless descent
+
+Select **Endless descent** to play caverns that the game makes from a seed.
+Each exit takes you one depth deeper, into a new cavern.
+Deeper caverns are longer, with wider gaps, more chime gauntlets and more hunters.
+The seed shows on the screen and in the address.
+To play a cavern again, or to give it to a friend, open the address with the same `?seed=`.
+
+The generator builds each cavern from chunks: runs, spike pits, stepping stones, moss bridges, chime gauntlets and hunter corridors with moss catwalks.
+Each gap and step stays in the limits of a jump.
+A test runs a bot through 144 generated caverns, and the bot must finish each one.
+
 ## How the code works
 
 The project starts from [Agentic Dev Vue Starter](https://github.com/heyshadowsmith/agentic-dev-vue-starter).
