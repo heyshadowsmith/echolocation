@@ -17,6 +17,12 @@ describe('title screen', () => {
       'Stage 04 · THE ROLLING DARK',
       'Endless descent',
       'Random cavern',
+      'Wet ink',
+      'Neon',
+      'Chalk',
+      'Phosphor',
+      'Sumi-e',
+      'Pixel',
     ])
   })
 
@@ -94,5 +100,31 @@ describe('shared cavern', () => {
   it('offers no shared cavern without a depth in the address', async () => {
     const wrapper = await mountApp('/?seed=42&depth=x')
     expect(wrapper.text()).not.toContain('Shared cavern')
+  })
+})
+
+describe('art style', () => {
+  it('remembers the chosen style', async () => {
+    const wrapper = await mountApp()
+    await wrapper
+      .findAll('button')
+      .find((button) => button.text() === 'Chalk')
+      ?.trigger('click')
+    await flushPromises()
+    expect(localStorage.getItem('echolocation-style')).toBe('chalk')
+  })
+
+  it('moves to the next style with the V key', async () => {
+    localStorage.setItem('echolocation-style', 'pixel')
+    await mountApp()
+    dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyV' }))
+    await flushPromises()
+    expect(localStorage.getItem('echolocation-style')).toBe('ink')
+  })
+
+  it('starts in the saved style', async () => {
+    localStorage.setItem('echolocation-style', 'sumi')
+    const wrapper = await mountApp()
+    expect(wrapper.get('main').attributes('style')).toContain('rgb(239, 230, 210)')
   })
 })

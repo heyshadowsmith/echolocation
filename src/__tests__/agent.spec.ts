@@ -17,6 +17,7 @@ describe('agent access', () => {
       'unnamed components',
     ).toStrictEqual([])
     expect(labels).toContain('Stage 01 · THE HOLLOW')
+    expect(labels).toContain('Art style')
   })
 
   it('starts a stage', async () => {

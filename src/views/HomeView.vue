@@ -1,12 +1,15 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { Button } from '@ui-sdk/vue/button'
+import StylePicker from '@/components/StylePicker.vue'
 import TouchControls from '@/components/TouchControls.vue'
 import { stages } from '@/core/stages'
 import { useRoute, useRouter } from 'vue-router'
 import type { TouchAction } from '@/game/input'
 import { freshSeed, parseDepth, parseSeed } from '@/game/seed'
 import { createSession, type Session, type SessionView } from '@/game/session'
+import { loadStyle, nextStyle, saveStyle } from '@/game/style-choice'
+import { styleNamed, type StyleName } from '@/game/styles'
 
 const canvas = ref<HTMLCanvasElement | null>(null)
 const session = shallowRef<Session>()
@@ -69,38 +72,61 @@ const press = (action: TouchAction, down: boolean) => {
   if (session.value) session.value.touch[action] = down
 }
 
+const styleName = ref<StyleName>(loadStyle())
+const style = computed(() => styleNamed(styleName.value))
+
+watch(styleName, (name) => {
+  saveStyle(name)
+  session.value?.restyle(styleNamed(name))
+})
+
+const cycleStyle = (event: KeyboardEvent) => {
+  if (event.code === 'KeyV' && !event.repeat) styleName.value = nextStyle(styleName.value)
+}
+
 onMounted(() => {
   coarsePointer.value = matchMedia('(pointer: coarse)').matches
+  addEventListener('keydown', cycleStyle)
   if (canvas.value === null) return
   session.value = createSession(canvas.value, (next) => {
     view.value = next
   })
+  session.value.restyle(style.value)
 })
 
 onBeforeUnmount(() => {
+  removeEventListener('keydown', cycleStyle)
   session.value?.dispose()
 })
 </script>
 
 <template>
-  <main class="fixed inset-0 overflow-hidden bg-[#050505] text-[#F5F5F5]">
+  <main
+    class="fixed inset-0 overflow-hidden text-[#F5F5F5]"
+    :style="{ background: style.background }"
+  >
     <canvas ref="canvas" class="block size-full" aria-label="Cavern" />
 
     <div
       v-if="playing && view"
       class="pointer-events-none absolute top-0 left-0 flex flex-col gap-1 p-4 text-xs tracking-widest uppercase"
+      :style="{ color: style.hud }"
     >
       <span>{{ title }}</span>
-      <span v-if="view.mode !== 'stages'" class="text-white/50">Seed {{ view.seed }}</span>
-      <span class="text-white/50">Deaths {{ view.deaths }}</span>
+      <span v-if="view.mode !== 'stages'" class="opacity-60">Seed {{ view.seed }}</span>
+      <span class="opacity-60">Deaths {{ view.deaths }}</span>
       <span v-if="view.violations > 0" class="text-[#FF2A4B]">
         Contract violations {{ view.violations }}
       </span>
       <span v-if="view.status === 'dead'" class="mt-3 text-[#FF2A4B]">The dark takes you</span>
       <span v-if="view.status === 'escaped'" class="mt-3 text-[#FFD166]">Threshold reached</span>
-      <span v-if="showHint" :key="view.name" class="hint mt-3 text-[#FFD166] normal-case">{{
-        view.hint
-      }}</span>
+      <span
+        v-if="showHint"
+        :key="view.name"
+        class="hint mt-3 normal-case"
+        :style="{ color: style.accent }"
+        >{{ view.hint }}</span
+      >
     </div>
 
     <section
@@ -120,6 +146,7 @@ onBeforeUnmount(() => {
         <li>
           Pebble: hold F and aim with the arrows, or hold right-click and point · Release to throw
         </li>
+        <li>Art style: V</li>
       </ul>
       <div class="flex flex-wrap justify-center gap-3">
         <Button
@@ -152,6 +179,7 @@ onBeforeUnmount(() => {
           Shared cavern · depth {{ shared.depth }}
         </Button>
       </div>
+      <StylePicker v-model="styleName" />
       <p class="max-w-md text-xs text-white/40">
         In the endless descent, each exit leads deeper. Copy the address to share a cavern.
       </p>

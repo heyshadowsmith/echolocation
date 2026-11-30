@@ -27,6 +27,9 @@ document.head.append(
 )
 
 enableAutoUnmount(afterEach)
+afterEach(() => {
+  localStorage.clear()
+})
 
 globalThis.matchMedia = (query: string) =>
   ({ matches: false, media: query }) as unknown as MediaQueryList

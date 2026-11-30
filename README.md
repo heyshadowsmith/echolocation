@@ -39,6 +39,21 @@ A rolling eye clatters as it rolls along its floor, and each clatter lights the 
 The eye does not see you or hear you, but if it touches you, you die.
 On Velvet Moss its clatter stops, thus it rolls in the dark.
 
+## Art styles
+
+Select an art style on the menu, or press `V` during the game.
+The game keeps your choice for the next visit.
+
+- **Wet ink** is the original look: white ink on a black void.
+- **Neon** draws glowing tubes of light on deep purple.
+- **Chalk** draws dusty lines on a slate board.
+- **Phosphor** is a green sonar screen with afterglow and scanlines.
+- **Sumi-e** draws black brush ink on parchment.
+- **Pixel** draws the cave at low resolution with a small palette.
+
+The art style changes only the picture.
+The game, the sounds and the acoustic contract stay the same.
+
 ## Stages
 
 1. **The Hollow**: taps and claps, jumps, arches that send echoes back, and crimson spike pits.

@@ -1,6 +1,6 @@
-import { inkOf } from '@/core/ink'
 import { tuning } from '@/core/tuning'
 import type { Eye } from '@/core/types'
+import type { Style } from '../styles'
 
 type Context = CanvasRenderingContext2D
 
@@ -47,7 +47,7 @@ const streaks = (eye: Eye): Path2D => {
   return path
 }
 
-export const drawEye = (context: Context, eye: Eye) => {
+export const drawEye = (context: Context, eye: Eye, style: Style) => {
   const seen = eye.revealed / tuning.hunterRevealTime
   if (seen <= 0) return
   const [ring, pupil] = iris(eye)
@@ -56,18 +56,18 @@ export const drawEye = (context: Context, eye: Eye) => {
   context.lineWidth = 1.6
   context.lineCap = 'round'
   context.globalAlpha = seen
-  context.strokeStyle = inkOf('stone').color
+  context.strokeStyle = style.figure
   context.stroke(ball(eye))
   context.globalAlpha = seen * 0.5
   context.stroke(streaks(eye))
   context.globalAlpha = seen * 0.8
-  context.strokeStyle = inkOf('hazard').color
+  context.strokeStyle = style.colors.hazard
   context.lineWidth = 0.9
   context.stroke(veins(eye))
   context.globalAlpha = seen
   context.lineWidth = 1.6
   context.stroke(ring)
-  context.fillStyle = inkOf('stone').color
+  context.fillStyle = style.figure
   context.fill(pupil)
   context.restore()
 }
