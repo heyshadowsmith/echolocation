@@ -102,11 +102,21 @@ const jumpUp = () => {
   emit('press', 'jump', false)
 }
 
-const band = computed(() => {
+const knobReach = 34
+
+const mode = computed(() => {
+  const gesture = action.value?.gesture
+  return gesture === 'pulse' || gesture === 'aim' ? gesture : 'idle'
+})
+
+const clampKnob = (value: number) => Math.max(-knobReach, Math.min(knobReach, value / 2))
+
+const knob = computed(() => {
   const current = action.value
-  return current?.gesture === 'aim'
-    ? { x2: 50 + current.dx / 2, y2: 50 + current.dy / 2 }
-    : undefined
+  if (current === undefined || mode.value === 'idle') return { x: 0, y: 0 }
+  return mode.value === 'pulse'
+    ? { x: 0, y: Math.min(0, clampKnob(current.dy)) }
+    : { x: clampKnob(current.dx), y: clampKnob(current.dy) }
 })
 
 onBeforeUnmount(() => {
@@ -142,7 +152,7 @@ onBeforeUnmount(() => {
       </span>
     </div>
     <div
-      class="relative flex touch-none items-center justify-center rounded-2xl border border-white/15"
+      class="relative flex touch-none items-center justify-center overflow-hidden rounded-2xl border border-white/15"
       role="button"
       aria-label="Sound pad"
       tabindex="-1"
@@ -151,24 +161,75 @@ onBeforeUnmount(() => {
       @pointerup="soundUp"
       @pointercancel="soundUp"
     >
-      <svg viewBox="0 0 100 100" class="pointer-events-none absolute size-24 text-white/50">
-        <circle cx="50" cy="50" r="18" fill="none" stroke="currentColor" stroke-width="1.5" />
+      <div
+        class="pointer-events-none absolute top-2 flex flex-col items-center gap-0.5 text-[0.6rem] tracking-[0.25em] uppercase transition-colors"
+        :class="mode === 'pulse' ? 'text-white' : 'text-white/40'"
+      >
+        <svg viewBox="0 0 24 12" class="nudge-up h-3 w-6" aria-hidden="true">
+          <path
+            d="M4 10 L12 3 L20 10"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+          />
+        </svg>
+        Clap
+      </div>
+      <svg
+        viewBox="0 0 100 100"
+        class="pointer-events-none absolute size-28 overflow-visible text-white/60"
+      >
         <line
-          v-if="band"
+          v-if="mode === 'aim'"
           x1="50"
           y1="50"
-          :x2="band.x2"
-          :y2="band.y2"
+          :x2="50 + knob.x"
+          :y2="50 + knob.y"
           stroke="currentColor"
           stroke-width="2"
+          stroke-dasharray="3 4"
           stroke-linecap="round"
         />
+        <g :transform="`translate(${knob.x} ${knob.y})`">
+          <circle
+            cx="50"
+            cy="50"
+            r="16"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+            :class="mode === 'idle' ? '' : 'text-white'"
+          />
+          <circle
+            v-if="mode === 'pulse'"
+            class="charge text-white"
+            cx="50"
+            cy="50"
+            r="22"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.5"
+            stroke-linecap="round"
+            transform="rotate(-90 50 50)"
+          />
+        </g>
       </svg>
-      <span
-        class="absolute bottom-2 px-2 text-center text-[0.6rem] tracking-[0.25em] text-white/35 uppercase"
+      <div
+        class="pointer-events-none absolute bottom-2 flex flex-col items-center gap-0.5 text-[0.6rem] tracking-[0.25em] uppercase transition-colors"
+        :class="mode === 'aim' ? 'text-white' : 'text-white/40'"
       >
-        Sound
-      </span>
+        Pebble
+        <svg viewBox="0 0 24 12" class="nudge-down h-3 w-6" aria-hidden="true">
+          <path
+            d="M4 2 L12 9 L20 2"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+          />
+        </svg>
+      </div>
     </div>
     <div
       class="relative flex touch-none items-center justify-center rounded-2xl border transition-colors"
@@ -198,3 +259,44 @@ onBeforeUnmount(() => {
     </div>
   </div>
 </template>
+
+<style scoped>
+.charge {
+  stroke-dasharray: 138.2;
+  stroke-dashoffset: 138.2;
+  animation: charge 1.2s linear forwards;
+}
+
+.nudge-up {
+  animation: nudge-up 1.8s ease-in-out infinite;
+}
+
+.nudge-down {
+  animation: nudge-down 1.8s ease-in-out infinite;
+}
+
+@keyframes charge {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes nudge-up {
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes nudge-down {
+  50% {
+    transform: translateY(3px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nudge-up,
+  .nudge-down {
+    animation: none;
+  }
+}
+</style>
