@@ -1,4 +1,5 @@
 import {
+  eyeChunk,
   gauntletChunk,
   hunterChunk,
   mossChunk,
@@ -14,7 +15,7 @@ import { mix, unit } from './random'
 import { bounds } from './stages'
 import type { Level, Platform } from './types'
 
-export type ChunkKind = 'run' | 'pit' | 'stones' | 'moss' | 'gauntlet' | 'hunter'
+export type ChunkKind = 'run' | 'pit' | 'stones' | 'moss' | 'gauntlet' | 'hunter' | 'eye'
 
 const height = 800
 const start: Cursor = { x: 330, y: 600 }
@@ -26,6 +27,7 @@ const builders: Readonly<Record<ChunkKind, (cursor: Cursor, roll: Roll) => Piece
   moss: mossChunk,
   gauntlet: gauntletChunk,
   hunter: hunterChunk,
+  eye: eyeChunk,
 }
 
 const weightsFor = (depth: number, index: number): readonly (readonly [ChunkKind, number])[] => {
@@ -37,6 +39,7 @@ const weightsFor = (depth: number, index: number): readonly (readonly [ChunkKind
     ['moss', 1.5],
     ['gauntlet', depth >= 2 ? 1 + hard : 0],
     ['hunter', depth >= 2 && index > 0 ? 1 + depth * 0.3 : 0],
+    ['eye', index > 0 ? 1.4 : 0],
   ]
 }
 
@@ -62,6 +65,7 @@ const pickWord = (words: readonly string[], seed: number, salt: number): string 
 const hintFor = (pieces: readonly Piece[]): string => {
   if (pieces.some((item) => item.enemies.length > 0))
     return 'Something listens here. Keep to the moss.'
+  if (pieces.some((item) => item.eyes.length > 0)) return 'Something rolls in the dark. Jump it.'
   if (pieces.some((item) => item.chimes.length > 0)) return 'A chime hangs in the dark. Wake it.'
   return 'Listen, then leap.'
 }
@@ -106,6 +110,7 @@ export const generateLevel = (seed: number, depth: number): Level => {
     ],
     chimes: pieces.flatMap((item) => item.chimes),
     enemies: pieces.flatMap((item) => item.enemies),
+    eyes: pieces.flatMap((item) => item.eyes),
     exit,
   }
 }

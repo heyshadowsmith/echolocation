@@ -1,5 +1,6 @@
 import { acoustics } from './acoustics'
 import { runOperation, type ContactMaterial } from './contract/domain.generated'
+import { eyeBox } from './eyes'
 import { overlaps } from './geometry'
 import type { Box, Game, GameEvent } from './types'
 
@@ -13,6 +14,7 @@ export const contactOf = (game: Game): ContactMaterial | undefined => {
     game.player.y > game.level.height + fallMargin ||
     game.level.platforms.some((platform) => platform.mat === 'hazard' && overlaps(body, platform))
   if (hazard) return 'hazard'
+  if (game.eyes.some((eye) => overlaps(body, eyeBox(eye)))) return 'eye'
   const hunting = game.hunters.filter((hunter) => hunter.mode !== 'patrol')
   if (hunting.some((hunter) => overlaps(body, hitbox(hunter)))) return 'hunter'
   if (overlaps(body, game.level.exit)) return 'exit'

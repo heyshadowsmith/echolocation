@@ -61,6 +61,20 @@ const pebble = (mixer: Mixer, out: AudioNode, vary: number) => {
   burst(mixer, out, { filter: 'bandpass', frequency: 4000, length: 0.03, peak: 0.3, offset: vary })
 }
 
+const clatter = (mixer: Mixer, out: AudioNode, vary: number) => {
+  for (const [index, delay] of [0, 0.05, 0.11].entries()) {
+    burst(mixer, out, {
+      filter: 'bandpass',
+      frequency: 900 + vary * 500 + index * 150,
+      length: 0.035,
+      peak: 0.28,
+      delay,
+      offset: vary,
+    })
+  }
+  tone(mixer, out, { type: 'triangle', from: 190, to: 120, length: 0.12, peak: 0.2 })
+}
+
 const wetness: Readonly<Record<SoundEvent['verb'], number>> = {
   footstep: 0.25,
   landing: 0.5,
@@ -68,6 +82,7 @@ const wetness: Readonly<Record<SoundEvent['verb'], number>> = {
   clap: 0.95,
   pebble: 0.6,
   chime: 0.9,
+  roll: 0.4,
 }
 
 const playSound = (mixer: Mixer, event: SoundEvent, listener: Point) => {
@@ -96,6 +111,10 @@ const playSound = (mixer: Mixer, event: SoundEvent, listener: Point) => {
     }
     case 'chime': {
       bell(mixer, out, chimeNote, 0.3)
+      return
+    }
+    case 'roll': {
+      clatter(mixer, out, vary)
     }
   }
 }

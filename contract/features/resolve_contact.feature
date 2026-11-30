@@ -13,6 +13,14 @@ Feature: Resolve a contact of the player
       | hazard   |
       | hunter   |
 
+  Scenario: A rolling eye kills the player
+    When I run "resolve_contact" with:
+      | material |
+      | eye      |
+    Then the output is "perished":
+      | cause |
+      | eye   |
+
   Scenario: The Exit Threshold lets the player leave
     When I run "resolve_contact" with:
       | material |

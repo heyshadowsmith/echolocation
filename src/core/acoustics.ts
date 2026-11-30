@@ -1,6 +1,6 @@
 import { answer, type DomainCore, type Material, type Verb } from './contract/domain.generated'
 
-const absorbedVerbs: ReadonlySet<Verb> = new Set(['footstep', 'landing', 'pebble'])
+const absorbedVerbs: ReadonlySet<Verb> = new Set(['footstep', 'landing', 'pebble', 'roll'])
 const strikingVerbs: ReadonlySet<Verb> = new Set(['clap', 'pebble'])
 
 const radiusOf = (verb: Verb, intensity: number): number => {
@@ -22,6 +22,9 @@ const radiusOf = (verb: Verb, intensity: number): number => {
     }
     case 'chime': {
       return 360
+    }
+    case 'roll': {
+      return 150
     }
   }
 }
@@ -54,8 +57,9 @@ export const acoustics = {
       : answer('no_resonance', { verb }),
 
   resolve_contact: ({ material }) => {
-    if (material === 'hazard' || material === 'hunter')
+    if (material === 'hazard' || material === 'hunter' || material === 'eye') {
       return answer('perished', { cause: material })
+    }
     if (material === 'exit') return answer('escaped', { material })
     return answer('footing', { material })
   },

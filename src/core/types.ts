@@ -1,6 +1,6 @@
 export type PlatformMaterial = 'stone' | 'moss' | 'hazard'
 export type InkMaterial = PlatformMaterial | 'chime' | 'exit'
-export type SoundVerb = 'footstep' | 'landing' | 'tap' | 'clap' | 'pebble' | 'chime'
+export type SoundVerb = 'footstep' | 'landing' | 'tap' | 'clap' | 'pebble' | 'chime' | 'roll'
 export type SoundSurface = 'stone' | 'moss' | 'air'
 
 export interface Point {
@@ -26,6 +26,11 @@ export interface HunterSpot extends Point {
   maxX: number
 }
 
+export interface EyeSpot extends Point {
+  minX: number
+  maxX: number
+}
+
 export interface Level {
   name: string
   hint: string
@@ -35,6 +40,7 @@ export interface Level {
   platforms: readonly Platform[]
   chimes: readonly ChimeSpot[]
   enemies: readonly HunterSpot[]
+  eyes: readonly EyeSpot[]
   exit: Box
 }
 
@@ -100,6 +106,14 @@ export interface Pebble extends Point {
   age: number
 }
 
+export interface Eye extends EyeSpot {
+  radius: number
+  dir: 1 | -1
+  spin: number
+  clatter: number
+  revealed: number
+}
+
 export interface Chime extends ChimeSpot {
   remaining: number
   pulseTimer: number
@@ -137,6 +151,7 @@ export interface Game {
   deaths: number
   player: Player
   hunters: readonly Hunter[]
+  eyes: readonly Eye[]
   pebbles: readonly Pebble[]
   chimes: readonly Chime[]
   waves: readonly Wave[]

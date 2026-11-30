@@ -30,6 +30,7 @@ const theHollow: Level = {
   ],
   chimes: [],
   enemies: [],
+  eyes: [],
   exit: { x: 1890, y: 315, w: 44, h: 85 },
 }
 
@@ -63,6 +64,7 @@ const velvetSilence: Level = {
     { x: 1440, y: 280, radius: 16 },
   ],
   enemies: [],
+  eyes: [],
   exit: { x: 2290, y: 255, w: 44, h: 85 },
 }
 
@@ -97,6 +99,7 @@ const theListener: Level = {
     { x: 1400, y: 560, minX: 1200, maxX: 1700 },
     { x: 2150, y: 520, minX: 2010, maxX: 2370 },
   ],
+  eyes: [],
   exit: { x: 2500, y: 295, w: 44, h: 85 },
 }
 

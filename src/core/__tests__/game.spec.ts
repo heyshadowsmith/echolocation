@@ -130,6 +130,14 @@ describe('stepGame', () => {
     expect([walked.status === 'dead', walked.hunters[0]?.mode]).toStrictEqual([false, 'patrol'])
   })
 
+  it('rolls its eyes, which clatter and kill on touch', () => {
+    const level = { ...quietRoom, eyes: [{ x: 200, y: 488, minX: 40, maxX: 420 }] }
+    const start = createGame(level, 0)
+    const kinds = collect(start, idle, 30)
+    const touched = run({ ...start, player: { ...start.player, x: 230, y: 470 } }, idle, 20)
+    expect([kinds.includes('sound'), touched.status]).toStrictEqual([true, 'dead'])
+  })
+
   it('lights the exit when a wave reaches it', () => {
     const game = { ...settled(quietRoom), player: { ...settled(quietRoom).player, x: 800 } }
     const lit = run(press(game, { ...idle, pulse: true }, 3), idle, 20)

@@ -25,6 +25,8 @@ export const tuning = {
   hunterChargeSpeed: 270,
   hunterSearchTime: 1.6,
   hunterRevealTime: 1.3,
+  eyeSpeed: 95,
+  eyeClatter: 0.42,
   exitLitTime: 2.5,
   restartDelay: 1.2,
   maxStrokes: 5000,

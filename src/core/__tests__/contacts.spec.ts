@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { contactOf, resolveContacts } from '../contacts'
+import { createEye } from '../eyes'
 import type { Game, SoundSurface } from '../types'
 import { eventKinds, room, settled } from './fixtures'
 
@@ -41,6 +42,11 @@ describe('contactOf', () => {
     const hunted = settled(room)
     const x = hunted.hunters[0]?.x ?? 0
     expect(contactOf({ ...hunted, player: { ...hunted.player, x, y: 465 } })).toBe('stone')
+  })
+
+  it('finds a rolling eye', () => {
+    const eyed = { ...game, eyes: [createEye({ x: 120, y: 488, minX: 40, maxX: 400 })] }
+    expect(contactOf({ ...eyed, player: { ...eyed.player, x: 110, y: 470 } })).toBe('eye')
   })
 
   it('finds the exit', () => {

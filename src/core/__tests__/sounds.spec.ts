@@ -50,6 +50,14 @@ describe('emitSound', () => {
     expect(eventKinds(emitSound(lost, sound({})))).toStrictEqual(['sound', 'violation'])
   })
 
+  it('lets hunters and chimes ignore the roll of an eye', () => {
+    const next = emitSound(
+      afterEvents(game),
+      sound({ x: 300, y: 300, verb: 'roll', surface: 'stone' }),
+    )
+    expect([next.waves.length, next.pending]).toStrictEqual([1, []])
+  })
+
   it('reaches a chime in range', () => {
     const next = emitSound(afterEvents(game), sound({ x: 300, y: 300, verb: 'clap', intensity: 0 }))
     expect(next.pending.map((item) => item.kind)).toStrictEqual(['strike'])

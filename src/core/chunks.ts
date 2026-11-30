@@ -1,6 +1,6 @@
 import { clamp } from './geometry'
 import { between, unit } from './random'
-import type { ChimeSpot, HunterSpot, Platform, PlatformMaterial } from './types'
+import type { ChimeSpot, EyeSpot, HunterSpot, Platform, PlatformMaterial } from './types'
 
 export interface Cursor {
   x: number
@@ -17,6 +17,7 @@ export interface Piece {
   platforms: readonly Platform[]
   chimes: readonly ChimeSpot[]
   enemies: readonly HunterSpot[]
+  eyes: readonly EyeSpot[]
   end: Cursor
 }
 
@@ -52,6 +53,7 @@ const piece = (platforms: readonly Platform[], end: Cursor): Piece => ({
   platforms,
   chimes: [],
   enemies: [],
+  eyes: [],
   end,
 })
 
@@ -169,6 +171,31 @@ export const hunterChunk = (cursor: Cursor, roll: Roll): Piece => {
     ],
     chimes: [],
     enemies: [hunter],
+    eyes: [],
     end: { x: corridor + w + 70, y },
+  }
+}
+
+export const eyeChunk = (cursor: Cursor, roll: Roll): Piece => {
+  const { y } = cursor
+  const w = Math.round(between(roll.seed, 1, 400, 540))
+  const stone = Math.round(w * 0.36)
+  const moss = Math.round(w * 0.28)
+  const eye: EyeSpot = {
+    x: cursor.x + Math.round(w / 2),
+    y: y - 12,
+    minX: cursor.x + 10,
+    maxX: cursor.x + w - 10,
+  }
+  return {
+    platforms: [
+      ground({ x: cursor.x, y, w: stone }, roll),
+      ground({ x: cursor.x + stone, y, w: moss }, roll, 'moss'),
+      ground({ x: cursor.x + stone + moss, y, w: w - stone - moss }, roll),
+    ],
+    chimes: [],
+    enemies: [],
+    eyes: [eye],
+    end: { x: cursor.x + w, y },
   }
 }

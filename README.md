@@ -35,6 +35,10 @@ An Acoustophobe charges the origin of a sound, not your position.
 A hunter on patrol does not notice you, thus you can walk silently through it.
 If a hunter that charges or searches touches you, you die.
 
+A rolling eye clatters as it rolls along its floor, and each clatter lights the cave around it.
+The eye does not see you or hear you, but if it touches you, you die.
+On Velvet Moss its clatter stops, thus it rolls in the dark.
+
 ## Stages
 
 1. **The Hollow**: taps and claps, jumps, arches that send echoes back, and crimson spike pits.
@@ -49,7 +53,9 @@ Deeper caverns are longer, with wider gaps, more chime gauntlets and more hunter
 The seed shows on the screen and in the address.
 To play a cavern again, or to give it to a friend, open the address with the same `?seed=`.
 
-The generator builds each cavern from chunks: runs, spike pits, stepping stones, moss bridges, chime gauntlets and hunter corridors with moss catwalks.
+The generator builds each cavern from chunks.
+The chunks are runs, spike pits, stepping stones, moss bridges and chime gauntlets.
+There are also floors with a rolling eye, and hunter corridors with moss catwalks.
 Each gap and step stays in the limits of a jump.
 A test runs a bot through 144 generated caverns, and the bot must finish each one.
 

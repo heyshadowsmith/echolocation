@@ -8,7 +8,7 @@ import { finishes, settle } from './bot'
 const seeds = Array.from({ length: 24 }, (_, index) => mix(2026, index))
 const depths = [1, 2, 3, 4, 6, 8]
 const levels = seeds.flatMap((seed) => depths.map((depth) => generateLevel(seed, depth)))
-const withoutHunters = (cavern: Level): Level => ({ ...cavern, enemies: [] })
+const withoutHunters = (cavern: Level): Level => ({ ...cavern, enemies: [], eyes: [] })
 
 describe('random', () => {
   it('gives the same number for the same seed and salt', () => {
@@ -43,15 +43,17 @@ describe('chunkKind', () => {
     )
 
   it('keeps hunters and chime gauntlets out of the first depth', () => {
-    expect(kinds(1)).toStrictEqual(new Set(['run', 'pit', 'stones', 'moss']))
+    expect(kinds(1)).toStrictEqual(new Set(['run', 'pit', 'stones', 'moss', 'eye']))
   })
 
   it('uses each kind of chunk deeper down', () => {
-    expect(kinds(6)).toStrictEqual(new Set(['run', 'pit', 'stones', 'moss', 'gauntlet', 'hunter']))
+    expect(kinds(6)).toStrictEqual(
+      new Set(['run', 'pit', 'stones', 'moss', 'gauntlet', 'hunter', 'eye']),
+    )
   })
 
-  it('never starts a cavern with a hunter', () => {
-    expect(seeds.some((seed) => chunkKind(seed, 8, 0) === 'hunter')).toBe(false)
+  it('never starts a cavern with a hunter or an eye', () => {
+    expect(seeds.some((seed) => ['hunter', 'eye'].includes(chunkKind(seed, 8, 0)))).toBe(false)
   })
 
   it('adds chunks with depth, up to a limit', () => {
@@ -79,6 +81,7 @@ describe('generateLevel', () => {
         'Listen, then leap.',
         'A chime hangs in the dark. Wake it.',
         'Something listens here. Keep to the moss.',
+        'Something rolls in the dark. Jump it.',
       ]),
     )
   })
@@ -91,6 +94,17 @@ describe('generateLevel', () => {
         cavern.exit.x + cavern.exit.w > cavern.width,
     )
     expect(outside).toStrictEqual([])
+  })
+
+  it('rolls each eye on the floor of its chunk', () => {
+    const floating = levels.flatMap((cavern) =>
+      cavern.eyes.filter((eye) =>
+        cavern.platforms.every(
+          (item) => !(item.y === eye.y + 12 && item.x <= eye.x && item.x + item.w >= eye.x),
+        ),
+      ),
+    )
+    expect(floating).toStrictEqual([])
   })
 
   it('puts each hunter on a stone floor that holds its patrol', () => {

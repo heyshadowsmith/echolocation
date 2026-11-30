@@ -1,4 +1,5 @@
 import { resolveContacts } from './contacts'
+import { createEye, stepEye } from './eyes'
 import { centerOf } from './geometry'
 import { alertHunter, createHunter, stepHunter, touchedByWave } from './hunters'
 import { stepPebble } from './pebbles'
@@ -19,6 +20,7 @@ export const createGame = (level: Level, deaths: number): Game =>
       deaths,
       player: createPlayer(level.spawn),
       hunters: level.enemies.map((spot) => createHunter(spot)),
+      eyes: level.eyes.map((spot) => createEye(spot)),
       pebbles: [],
       chimes: level.chimes.map((spot) => ({ ...spot, remaining: 0, pulseTimer: 0, revealed: 0 })),
       waves: [],
@@ -116,6 +118,14 @@ const actChimes = (game: Game, dt: number): Game => {
   return emitSounds({ ...game, chimes: ticked }, pulses)
 }
 
+const actEyes = (game: Game, dt: number): Game => {
+  const steps = game.eyes.map((eye) => stepEye(eye, game, dt))
+  return emitSounds(
+    { ...game, eyes: steps.map((step) => step.eye) },
+    steps.flatMap((step) => step.sounds),
+  )
+}
+
 const settle = (game: Game, item: Pending): Game => {
   if (item.kind === 'strike') return strikeChime(game, item.chime, item.verb)
   const heard = game.hunters[item.hunter]
@@ -156,6 +166,6 @@ const actWorld = (game: Game, dt: number): Game => ({
 export const stepGame = (game: Game, controls: Controls, dt: number): Game => {
   const fresh: Game = { ...game, time: game.time + dt, events: [] }
   if (game.status !== 'playing') return { ...fresh, statusTime: game.statusTime + dt }
-  const acted = actChimes(actPebbles(actPlayer(fresh, controls, dt), dt), dt)
+  const acted = actEyes(actChimes(actPebbles(actPlayer(fresh, controls, dt), dt), dt), dt)
   return resolveContacts(actWorld(actPending(acted), dt))
 }

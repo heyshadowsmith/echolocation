@@ -120,6 +120,7 @@ const strength: Readonly<Record<Wave['verb'], number>> = {
   clap: 1,
   pebble: 0.55,
   chime: 0.8,
+  roll: 0.4,
 }
 
 const band = (context: Context, wave: Wave, radius: number, alpha: number) => {

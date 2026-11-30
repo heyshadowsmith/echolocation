@@ -21,6 +21,7 @@ Feature: Emit a sound
       | pebble   | stone   | 0         | 90     |
       | pebble   | stone   | 1         | 330    |
       | chime    | air     | 0         | 360    |
+      | roll     | stone   | 0         | 150    |
 
   Scenario Outline: Velvet Moss absorbs a footstep, a landing and a pebble
     When I run "emit_sound" with:
@@ -35,6 +36,7 @@ Feature: Emit a sound
       | footstep |
       | landing  |
       | pebble   |
+      | roll     |
 
   Scenario Outline: A sound request that breaks a rule is rejected
     When I run "emit_sound" with:

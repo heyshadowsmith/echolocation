@@ -1,14 +1,14 @@
 manifest:
   namespace: echolocation
   domain: acoustics
-  version: 0.1.0
+  version: 0.2.0
 
 definitions:
   verb:
     description: An action that makes a sound
     type: string
     rules:
-      - enum: [footstep, landing, tap, clap, pebble, chime]
+      - enum: [footstep, landing, tap, clap, pebble, chime, roll]
 
   surface:
     description: The surface under the origin of a sound, or air
@@ -26,7 +26,7 @@ definitions:
     description: A thing that the player can touch
     type: string
     rules:
-      - enum: [stone, moss, hazard, hunter, exit]
+      - enum: [stone, moss, hazard, hunter, eye, exit]
 
   intensity:
     description: The force of a sound, from 0 for the softest to 1 for the loudest
@@ -205,14 +205,18 @@ rules:
     description: A pulse of a Resonance Chime has a sonar radius of 360 pixels
     rule: input.verb != 'chime' || output.radius == 360.0
     failure_message: A chime pulse must have a radius of 360 pixels
+  roll_is_a_rumble:
+    description: The clatter of a rolling eye has a sonar radius of 150 pixels
+    rule: input.verb != 'roll' || output.radius == 150.0
+    failure_message: A roll must have a radius of 150 pixels
   carries:
     description: Velvet Moss does not absorb the sound
-    rule: input.surface != 'moss' || !(input.verb in ['footstep', 'landing', 'pebble'])
+    rule: input.surface != 'moss' || !(input.verb in ['footstep', 'landing', 'pebble', 'roll'])
     failure_message: Velvet Moss absorbs this sound
   absorbed_by_moss:
-    description: Velvet Moss absorbs footsteps, landings and pebbles
-    rule: input.surface == 'moss' && input.verb in ['footstep', 'landing', 'pebble']
-    failure_message: Only Velvet Moss absorbs a footstep, a landing or a pebble
+    description: Velvet Moss absorbs footsteps, landings, pebbles and the roll of an eye
+    rule: input.surface == 'moss' && input.verb in ['footstep', 'landing', 'pebble', 'roll']
+    failure_message: Only Velvet Moss absorbs a footstep, a landing, a pebble or a roll
   names_the_surface:
     description: The silence names the surface that absorbs the sound
     rule: output.surface == input.surface
@@ -259,9 +263,9 @@ rules:
     failure_message: The answer names another verb
 
   is_lethal:
-    description: Crimson hazards and Acoustophobes kill on contact
-    rule: input.material in ['hazard', 'hunter']
-    failure_message: Only a hazard or a hunter kills
+    description: Crimson hazards, Acoustophobes and rolling eyes kill on contact
+    rule: input.material in ['hazard', 'hunter', 'eye']
+    failure_message: Only a hazard, a hunter or an eye kills
   names_the_cause:
     description: The death names what killed the player
     rule: output.cause == input.material
@@ -313,6 +317,7 @@ operations:
           - clap_scales_with_the_charge
           - pebble_scales_with_the_impact
           - chime_pulse_is_steady
+          - roll_is_a_rumble
       - silence: [absorbed_by_moss, names_the_surface]
 
   hear_ripple:

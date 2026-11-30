@@ -5,6 +5,7 @@ import type { Game, Hunter } from '@/core/types'
 import type { Camera } from './camera'
 import { drawInk, drawWaves } from './ink-layer'
 import { createPaper } from './paper'
+import { drawEye } from './sprites/eye'
 import { drawHunter } from './sprites/hunter'
 import { drawPlayer } from './sprites/player'
 
@@ -102,6 +103,7 @@ export const render = (context: Context, game: Game, camera: Camera, landedAt: n
   drawExit(context, game)
   drawChimes(context, game)
   for (const hunter of game.hunters) drawHunterOf(context, hunter, game.time)
+  for (const eye of game.eyes) drawEye(context, eye)
   drawPebbles(context, game)
   drawAim(context, game)
   drawPlayer(context, game, landedAt, inkOf('stone').color)

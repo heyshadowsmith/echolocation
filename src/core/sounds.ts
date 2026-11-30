@@ -54,7 +54,10 @@ const isEvent = (item: Pending | GameEvent): item is GameEvent => !('at' in item
 
 const ripple = (game: Game, sound: Sound, radius: number): Game => {
   const emission = { x: sound.x, y: sound.y, radius, time: game.time }
-  const reactions = [...hunterAlerts(game, sound, radius), ...chimeStrikes(game, sound, radius)]
+  const reactions =
+    sound.verb === 'roll'
+      ? []
+      : [...hunterAlerts(game, sound, radius), ...chimeStrikes(game, sound, radius)]
   const event: GameEvent = { kind: 'sound', verb: sound.verb, x: sound.x, y: sound.y, radius }
   return {
     ...game,
