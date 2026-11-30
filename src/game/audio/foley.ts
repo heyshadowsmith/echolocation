@@ -3,11 +3,9 @@ import { grid } from '@/core/music'
 import type { GameEvent, Point } from '@/core/types'
 import { placeAt, placementOf, type Mixer } from './mixer'
 import { beat, bowed, felt, glass, marimba, playNote } from './instruments'
-import { bell, burst, tone } from './voices'
+import { burst, tone } from './voices'
 
 type SoundEvent = Extract<GameEvent, { kind: 'sound' }>
-
-const chimeNote = 523.25
 
 const footstep = (mixer: Mixer, out: AudioNode, vary: number) => {
   burst(mixer, out, {
@@ -123,7 +121,6 @@ const playSound = (mixer: Mixer, event: SoundEvent, listener: Point) => {
       return
     }
     case 'chime': {
-      bell(mixer, out, chimeNote, 0.3)
       return
     }
     case 'roll': {
@@ -194,10 +191,6 @@ export const playEvent = (mixer: Mixer, event: GameEvent, listener: Point) => {
       calm(mixer, event, listener)
       return
     }
-    case 'resonance': {
-      bell(mixer, placeAt(mixer, placementOf(event, listener, 0.95)), chimeNote, 0.25)
-      return
-    }
     case 'jump': {
       burst(mixer, near(mixer, 0.1), {
         filter: 'bandpass',
@@ -224,6 +217,7 @@ export const playEvent = (mixer: Mixer, event: GameEvent, listener: Point) => {
       escape(mixer)
       return
     }
+    case 'resonance':
     case 'violation':
   }
 }

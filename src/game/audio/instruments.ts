@@ -16,7 +16,7 @@ interface Partial {
   attack?: number
 }
 
-const partial = (mixer: Mixer, target: AudioNode, spec: Partial): OscillatorNode => {
+export const partial = (mixer: Mixer, target: AudioNode, spec: Partial): OscillatorNode => {
   const { context } = mixer
   const oscillator = context.createOscillator()
   const gain = context.createGain()
@@ -37,6 +37,8 @@ const current = { key: defaultKey }
 export const useKey = (key: Key) => {
   current.key = key
 }
+
+export const currentKey = (): Key => current.key
 
 export const beat = (mixer: Mixer, delay = 0): number => onBeat(mixer.context.currentTime + delay)
 

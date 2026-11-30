@@ -106,6 +106,9 @@ Its rules apply: read `AGENTS.md` before you change code.
   When a hunter or an eye is near, a low heartbeat starts.
   When a hunter charges or searches, a marimba pulse and a shaker join.
   Each jump plays the next note of a short melody.
+- A struck chime plays a syncopated melody of bells while it rings.
+  Its notes start off the beat, and each note echoes three times, from left to right.
+  Each chime has its own melody, in the key of the stage.
 - The hunters are musical too.
   An alerted hunter screeches a tense chord of bowed strings.
   When the hunter stops its search, the chord resolves into a soft C minor chord.

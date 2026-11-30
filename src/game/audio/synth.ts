@@ -1,7 +1,8 @@
 import { centerOf } from '@/core/geometry'
 import { scaleOf } from '@/core/music'
-import type { Game } from '@/core/types'
+import type { Game, Point } from '@/core/types'
 import { createAmbience, type Ambience } from './ambience'
+import { createChimes, type Chimes } from './chimes'
 import { playEvent } from './foley'
 import { beat, marimba, useKey } from './instruments'
 import { createMixer, placeAt, type Mixer } from './mixer'
@@ -31,6 +32,7 @@ interface Engine {
   mixer: Mixer
   ambience: Ambience
   score: Score
+  chimes: Chimes
   jumps: number
 }
 
@@ -47,6 +49,13 @@ const jumpNote = (engine: Engine, game: Game) => {
   })
 }
 
+const ringChimes = (chimes: Chimes, game: Game, listener: Point) => {
+  for (const event of game.events) {
+    if (event.kind === 'resonance') chimes.strike(event, listener)
+    if (event.kind === 'sound' && event.verb === 'chime') chimes.pulse(event, listener)
+  }
+}
+
 export const createSynth = (): Synth => {
   let engine: Engine | undefined
   return {
@@ -57,7 +66,13 @@ export const createSynth = (): Synth => {
       playThroughSilentSwitch()
       if (engine === undefined) {
         const mixer = createMixer(Context)
-        engine = { mixer, ambience: createAmbience(mixer), score: createScore(mixer), jumps: 0 }
+        engine = {
+          mixer,
+          ambience: createAmbience(mixer),
+          score: createScore(mixer),
+          chimes: createChimes(mixer),
+          jumps: 0,
+        }
       }
       if (engine.mixer.context.state !== 'running') void engine.mixer.context.resume()
     },
@@ -70,6 +85,7 @@ export const createSynth = (): Synth => {
       useKey(game.level.key)
       for (const event of game.events) playEvent(engine.mixer, event, listener)
       if (game.events.some((event) => event.kind === 'jump')) jumpNote(engine, game)
+      ringChimes(engine.chimes, game, listener)
       engine.ambience.update(game.player, game.level.key)
       engine.score.update(game)
     },
