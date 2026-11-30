@@ -60,7 +60,7 @@ const bounceAxis = (
       ? { ...step.pebble, vx: -step.pebble.vx * tuning.pebbleRestitution }
       : { ...step.pebble, vy: -step.pebble.vy * tuning.pebbleRestitution, vx: step.pebble.vx * 0.8 }
   const counted = { ...bounced, bounces: bounced.bounces + 1 }
-  return { pebble: counted, sounds: [...step.sounds, impactSound(moved, hit, speed)] }
+  return { pebble: counted, sounds: [...step.sounds, impactSound(step.pebble, hit, speed)] }
 }
 
 const strikes = (pebble: Pebble, chimes: readonly Chime[]): readonly number[] =>

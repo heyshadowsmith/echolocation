@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { stepPebble, throwPebble } from '../pebbles'
 import { createPlayer } from '../player'
-import type { Chime, Pebble, Platform } from '../types'
+import { overlaps } from '../geometry'
+import { sonarStrokes } from '../sonar'
+import type { Chime, Pebble, Platform, Sound } from '../types'
 
 const player = createPlayer({ x: 100, y: 100 })
 const floor: Platform = { x: 0, y: 200, w: 1000, h: 50, mat: 'stone' }
@@ -76,5 +78,45 @@ describe('stepPebble', () => {
 
   it('stops when it is old', () => {
     expect(stepPebble(pebble({ age: 6 }), [], [], dt).pebble).toBeUndefined()
+  })
+})
+
+describe('bounce sounds', () => {
+  const room: readonly Platform[] = [
+    { x: 0, y: 500, w: 1000, h: 100, mat: 'stone' },
+    { x: 0, y: 0, w: 1000, h: 40, mat: 'stone' },
+    { x: 0, y: 0, w: 40, h: 600, mat: 'stone' },
+    { x: 960, y: 0, w: 40, h: 600, mat: 'stone' },
+  ]
+  const angles = Array.from({ length: 36 }, (_, index) => (index / 36) * Math.PI * 2)
+
+  const bounces = (angle: number) =>
+    Array.from({ length: 360 }).reduce<{ pebble: Pebble | undefined; sounds: readonly Sound[] }>(
+      (state) => {
+        const step = state.pebble && stepPebble(state.pebble, room, [], dt)
+        return { pebble: step?.pebble, sounds: [...state.sounds, ...(step?.sounds ?? [])] }
+      },
+      { pebble: throwPebble(player, { x: Math.cos(angle), y: Math.sin(angle) }), sounds: [] },
+    ).sounds
+
+  const sounds = angles.flatMap((angle) => bounces(angle))
+
+  it('starts each bounce sound outside the surface that it hits', () => {
+    const inside = sounds.filter((sound) =>
+      room.some((wall) => overlaps({ x: sound.x, y: sound.y, w: 0.01, h: 0.01 }, wall)),
+    )
+    expect([sounds.length > 36, inside]).toStrictEqual([true, []])
+  })
+
+  it('paints the surface that each bounce hits', () => {
+    const dark = sounds.filter((sound) => {
+      const radius = 90 + 240 * sound.intensity
+      return sonarStrokes(room, { ...sound, radius, time: 0 }).every(
+        (stroke) =>
+          Math.hypot((stroke.x1 + stroke.x2) / 2 - sound.x, (stroke.y1 + stroke.y2) / 2 - sound.y) >
+          40,
+      )
+    })
+    expect(dark).toStrictEqual([])
   })
 })
