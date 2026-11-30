@@ -14,6 +14,7 @@ export const createHunter = (spot: HunterSpot): Hunter => ({
   targetX: spot.x,
   timer: 0,
   revealed: 0,
+  echoed: false,
 })
 
 export const alertHunter = (hunter: Hunter, target: Point): Hunter => ({
@@ -83,5 +84,5 @@ export const stepHunter = (
   const moved = move(hunter, dt)
   const touched = touchedByWave(centerOf(moved), waves, time, dt)
   const revealed = touched ? tuning.hunterRevealTime : Math.max(0, moved.revealed - dt)
-  return { ...moved, revealed }
+  return { ...moved, revealed, echoed: touched }
 }

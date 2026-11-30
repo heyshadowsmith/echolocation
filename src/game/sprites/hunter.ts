@@ -89,7 +89,7 @@ const listening = (context: Context) => {
   }
 }
 
-export const drawHunter = (context: Context, hunter: Hunter, time: number) => {
+export const hunterPath = (hunter: Hunter, time: number): Path2D => {
   const alert = hunter.mode !== 'patrol'
   const look: Look = {
     alert,
@@ -102,12 +102,20 @@ export const drawHunter = (context: Context, hunter: Hunter, time: number) => {
   body(path, look)
   head(path, look)
   ears(path, hunter, look)
-  context.save()
+  return path
+}
+
+export const placeHunter = (context: Context, hunter: Hunter) => {
   context.translate(hunter.x + hunter.w / 2, hunter.y + hunter.h)
   context.scale(hunter.dir, 1)
+}
+
+export const drawHunter = (context: Context, hunter: Hunter, time: number) => {
+  context.save()
+  placeHunter(context, hunter)
   context.lineWidth = 1.7
   context.lineJoin = 'round'
-  context.stroke(path)
-  if (alert) listening(context)
+  context.stroke(hunterPath(hunter, time))
+  if (hunter.mode !== 'patrol') listening(context)
   context.restore()
 }

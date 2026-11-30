@@ -91,6 +91,12 @@ export interface Hunter extends Box {
   targetX: number
   timer: number
   revealed: number
+  echoed: boolean
+}
+
+export interface Imprint {
+  hunter: Hunter
+  born: number
 }
 
 export interface Pebble extends Point {
@@ -115,6 +121,7 @@ export type GameEvent =
   | { kind: 'silenced'; verb: SoundVerb; x: number; y: number }
   | { kind: 'alert'; x: number; y: number; hunter: Point }
   | { kind: 'resonance'; x: number; y: number }
+  | { kind: 'echo'; x: number; y: number }
   | { kind: 'jump' }
   | { kind: 'throw' }
   | { kind: 'death'; cause: string }
@@ -143,5 +150,6 @@ export interface Game {
   strokes: readonly Stroke[]
   pending: readonly Pending[]
   exitLit: number
+  imprints: readonly Imprint[]
   events: readonly GameEvent[]
 }

@@ -2,6 +2,7 @@ import { inkOf } from '@/core/ink'
 import { tuning } from '@/core/tuning'
 import type { Game, Hunter } from '@/core/types'
 import type { Camera } from './camera'
+import { drawImprints } from './imprints'
 import { drawInk, drawWaves } from './ink-layer'
 import { createPaper } from './paper'
 import { drawHunter } from './sprites/hunter'
@@ -48,11 +49,9 @@ const drawChimes = (context: Context, game: Game) => {
 }
 
 const drawHunterOf = (context: Context, hunter: Hunter, time: number) => {
-  const alert = hunter.mode !== 'patrol'
-  const seen = alert ? 1 : hunter.revealed / tuning.hunterRevealTime
-  if (seen <= 0) return
-  context.globalAlpha = seen
-  context.strokeStyle = inkOf(alert ? 'hazard' : 'stone').color
+  if (hunter.mode === 'patrol') return
+  context.globalAlpha = 1
+  context.strokeStyle = inkOf('hazard').color
   drawHunter(context, hunter, time)
 }
 
@@ -78,6 +77,7 @@ export const render = (context: Context, game: Game, camera: Camera, landedAt: n
   context.lineCap = 'round'
   drawWaves(context, game.waves, game.time)
   drawInk(context, game.strokes, game.time, camera)
+  drawImprints(context, game.imprints, game.time)
   drawExit(context, game)
   drawChimes(context, game)
   for (const hunter of game.hunters) drawHunterOf(context, hunter, game.time)

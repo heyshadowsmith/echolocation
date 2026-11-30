@@ -24,6 +24,7 @@ export const createGame = (level: Level, deaths: number): Game =>
       strokes: [],
       pending: [],
       exitLit: 0,
+      imprints: [],
       events: [],
     },
     { x: level.spawn.x + 9, y: level.spawn.y + 10, verb: 'tap', surface: 'air', intensity: 0 },
@@ -132,9 +133,26 @@ const actPending = (game: Game): Game => {
   return due.reduce<Game>((current, item) => settle(current, item), { ...game, pending: waiting })
 }
 
+const actHunters = (game: Game, dt: number): Game => {
+  const hunters = game.hunters.map((hunter) => stepHunter(hunter, game.waves, game.time, dt))
+  const echoed = hunters.filter((hunter) => hunter.echoed)
+  const echoes: readonly GameEvent[] = echoed.map((hunter) => ({
+    kind: 'echo',
+    ...centerOf(hunter),
+  }))
+  return {
+    ...game,
+    hunters,
+    imprints: [
+      ...game.imprints.filter((imprint) => game.time - imprint.born < tuning.inkLife),
+      ...echoed.map((hunter) => ({ hunter, born: game.time })),
+    ],
+    events: [...game.events, ...echoes],
+  }
+}
+
 const actWorld = (game: Game, dt: number): Game => ({
-  ...game,
-  hunters: game.hunters.map((hunter) => stepHunter(hunter, game.waves, game.time, dt)),
+  ...actHunters(game, dt),
   exitLit: touchedByWave(
     centerOf(game.level.exit),
     game.waves.filter((wave) => wave.verb !== 'chime'),

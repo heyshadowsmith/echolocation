@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dripsFrom, inkLook, waveRings } from '../ink-look'
+import { dripsFrom, imprintLook, inkLook, waveRings } from '../ink-look'
 import type { Stroke } from '../types'
 
 const stroke: Stroke = {
@@ -81,5 +81,13 @@ describe('waveRings', () => {
 
   it('shows nothing past the radius', () => {
     expect(waveRings(500, 400)).toStrictEqual([])
+  })
+})
+
+describe('imprintLook', () => {
+  it('flashes, then dries like ink without drips', () => {
+    expect([imprintLook(1, 1.05)?.flash, imprintLook(1, 3)?.drip, imprintLook(1, 6)]).toStrictEqual(
+      [expect.any(Number), 0, undefined],
+    )
   })
 })

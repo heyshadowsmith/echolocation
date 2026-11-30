@@ -77,6 +77,14 @@ describe('touchedByWave', () => {
   })
 })
 
+describe('echo', () => {
+  it('marks the hunter that a wave front touches in this step', () => {
+    const wave: Wave = { x: 117, y: 20, radius: 300, born: 0, verb: 'tap' }
+    const touched = stepHunter(createHunter(spot), [wave], 0.01, dt)
+    expect([touched.echoed, stepHunter(touched, [], 1, dt).echoed]).toStrictEqual([true, false])
+  })
+})
+
 describe('reveal', () => {
   it('shows a hunter that a wave touches, then hides it', () => {
     const wave: Wave = { x: 117, y: 20, radius: 300, born: 0, verb: 'tap' }
