@@ -256,6 +256,46 @@ definitions:
     rules:
       - required: [home]
 
+  depth:
+    description: The depth of a cavern
+    type: integer
+    rules:
+      - minimum: 1
+
+  follow_request:
+    description: The depth of this device, the depth that the partner went to, and if the partner ended a Random cavern
+    type: object
+    properties:
+      - ours: depth
+      - theirs: depth
+      - won: flag
+    rules:
+      - required: [ours, theirs, won]
+
+  go_deeper:
+    description: This device goes to the depth of the partner
+    type: object
+    properties:
+      - depth: depth
+    rules:
+      - required: [depth]
+
+  end_together:
+    description: This device ends the Random cavern too
+    type: object
+    properties:
+      - won: flag
+    rules:
+      - required: [won]
+
+  stay:
+    description: This device stays where it is
+    type: object
+    properties:
+      - depth: depth
+    rules:
+      - required: [depth]
+
 rules:
   makes_a_room:
     description: A room code has its number of characters, each from the alphabet of room codes
@@ -337,6 +377,19 @@ rules:
     rule: '!(input.home && (input.partner_home || !input.partner_present)) && output.home == input.home'
     failure_message: The level must go on until both wanderers are at the threshold
 
+  follows_deeper:
+    description: When the partner leaves the threshold for a deeper cavern, this device follows
+    rule: '!input.won && input.theirs > input.ours && output.depth == input.theirs'
+    failure_message: This device must follow the partner to a deeper cavern
+  ends_with_the_partner:
+    description: When the partner ends a Random cavern, this device ends it too
+    rule: input.won && output.won
+    failure_message: This device must end the Random cavern with the partner
+  stays_at_its_depth:
+    description: A message about a depth that this device has reached already changes nothing
+    rule: '!input.won && input.theirs <= input.ours && output.depth == input.ours'
+    failure_message: This device must not go back to a cavern that it left
+
 operations:
   check_room:
     description: Decide if a code is a room code
@@ -393,3 +446,11 @@ operations:
     output:
       - finished: [ends_together]
       - waiting: [waits_for_the_partner]
+
+  follow_level:
+    description: Decide what this device does when the partner leaves the threshold
+    input: follow_request
+    output:
+      - go_deeper: [follows_deeper]
+      - end_together: [ends_with_the_partner]
+      - stay: [stays_at_its_depth]

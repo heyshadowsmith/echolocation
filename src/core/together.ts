@@ -200,3 +200,19 @@ export const partnerBody = (game: Game): { body: Player; shown: number } | undef
     ? { body: bodyOfPose(partner.pose), shown: Math.min(1, partner.revealed / revealTime) }
     : undefined
 }
+
+export const followLevel = (
+  ours: number,
+  theirs: number,
+  won: boolean,
+): Judged<{ depth: number; won: boolean }> => {
+  const result = runOperation(party, 'follow_level', { ours, theirs, won })
+  if (!result.ok) {
+    return {
+      value: { depth: ours, won: false },
+      faults: [faultOf('follow_level', result.failures)],
+    }
+  }
+  if (result.output === 'end_together') return { value: { depth: ours, won: true }, faults: [] }
+  return { value: { depth: result.value.depth, won: false }, faults: [] }
+}

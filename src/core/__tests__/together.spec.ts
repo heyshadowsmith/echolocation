@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   catchPebble,
+  followLevel,
   checkRoom,
   greets,
   hearPartner,
@@ -273,5 +274,21 @@ describe('the partner in the cavern of the host', () => {
 
   it('meets no partner in a game for one player', () => {
     expect(meetPartner(base, pose).party).toBeUndefined()
+  })
+})
+
+describe('following the partner', () => {
+  it('follows to a deeper cavern, ends a Random cavern together, and never goes back', () => {
+    expect([
+      followLevel(2, 3, false).value,
+      followLevel(4, 4, true).value,
+      followLevel(3, 2, false).value,
+      followLevel(0, 1, false).faults.length,
+    ]).toStrictEqual([
+      { depth: 3, won: false },
+      { depth: 4, won: true },
+      { depth: 3, won: false },
+      1,
+    ])
   })
 })

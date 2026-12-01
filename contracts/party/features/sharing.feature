@@ -213,3 +213,62 @@ Feature: Share what happens, and end a level together
       | home |
       |      |
     Then the value is rejected by "required" of "waiting"
+
+  Scenario: This device follows the partner to a deeper cavern
+    When I run "follow_level" with:
+      | ours | theirs | won   |
+      | 2    | 3      | false |
+    Then the output is "go_deeper":
+      | depth |
+      | 3     |
+
+  Scenario: This device ends a Random cavern with the partner
+    When I run "follow_level" with:
+      | ours | theirs | won  |
+      | 4    | 4      | true |
+    Then the output is "end_together":
+      | won  |
+      | true |
+
+  Scenario Outline: A depth that this device reached already changes nothing
+    When I run "follow_level" with:
+      | ours | theirs   | won   |
+      | 3    | <theirs> | false |
+    Then the output is "stay":
+      | depth |
+      | 3     |
+
+    Examples:
+      | theirs |
+      | 3      |
+      | 2      |
+
+  Scenario: A depth is 1 or more
+    When I run "follow_level" with:
+      | ours | theirs | won   |
+      | 0    | 1      | false |
+    Then the input is rejected by "minimum" of "depth"
+
+  Scenario: A follow request needs each value
+    When I run "follow_level" with:
+      | ours |
+      | 1    |
+    Then the input is rejected by "required" of "follow_request"
+
+  Scenario: Going deeper needs the depth
+    When I check a "go_deeper" with:
+      | depth |
+      |       |
+    Then the value is rejected by "required" of "go_deeper"
+
+  Scenario: Ending together needs to say so
+    When I check an "end_together" with:
+      | won |
+      |     |
+    Then the value is rejected by "required" of "end_together"
+
+  Scenario: Staying needs the depth
+    When I check a "stay" with:
+      | depth |
+      |       |
+    Then the value is rejected by "required" of "stay"

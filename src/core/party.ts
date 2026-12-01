@@ -38,4 +38,9 @@ export const party = {
     home && (partner_home || !partner_present)
       ? answer('finished', { home })
       : answer('waiting', { home }),
+
+  follow_level: ({ ours, theirs, won }) => {
+    if (won) return answer('end_together', { won })
+    return theirs > ours ? answer('go_deeper', { depth: theirs }) : answer('stay', { depth: ours })
+  },
 } satisfies DomainCore

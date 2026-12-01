@@ -13,7 +13,7 @@ import { createEffects, stepEffects, type Effects } from './effects'
 import type { Controls } from '@/core/types'
 import { drawStage, listen, resting } from './stage'
 import type { Party } from './party'
-import { partnerBody } from '@/core/together'
+import { followLevel, partnerBody } from '@/core/together'
 
 const dt = 1 / 60
 const backdropSeed = 1
@@ -222,9 +222,11 @@ const partyControls = (
     launch(start, party)
   },
   follow: (depth, won) => {
-    if (won) state.won = true
-    if (!won && depth > state.depth) {
-      state.depth = depth
+    const next = followLevel(state.depth, depth, won)
+    for (const message of next.faults) fault(state)(message)
+    state.won = state.won || next.value.won
+    if (next.value.depth !== state.depth) {
+      state.depth = next.value.depth
       load(state, state.game.deaths)
     }
     arrived()
