@@ -111,7 +111,7 @@ const theListener: Level = {
 
 const theRollingDark: Level = {
   name: 'THE ROLLING DARK',
-  hint: 'Eyes roll blind and loud. Jump them, and watch the moss.',
+  hint: 'Eyes roll blind and loud. Spiders listen on the walls. Some ledges crumble.',
   width: 3000,
   height: 800,
   spawn: { x: 80, y: 570 },
@@ -129,10 +129,11 @@ const theRollingDark: Level = {
     { x: 1720, y: 450, w: 150, h: 18, mat: 'moss' },
     { x: 1920, y: 490, w: 120, h: 18, mat: 'moss' },
     { x: 2030, y: 770, w: 330, h: 30, mat: 'hazard' },
-    { x: 2100, y: 540, w: 80, h: 18, mat: 'stone' },
-    { x: 2240, y: 510, w: 80, h: 18, mat: 'stone' },
+    { x: 2100, y: 540, w: 80, h: 18, mat: 'stone', crumble: true },
+    { x: 2240, y: 510, w: 80, h: 18, mat: 'stone', crumble: true },
     { x: 2360, y: 560, w: 380, h: 240, mat: 'stone' },
-    { x: 2740, y: 470, w: 230, h: 330, mat: 'stone' },
+    { x: 2630, y: 230, w: 30, h: 260, mat: 'moss' },
+    { x: 2740, y: 290, w: 230, h: 510, mat: 'stone' },
   ],
   chimes: [],
   enemies: [],
@@ -143,9 +144,12 @@ const theRollingDark: Level = {
     { x: 1850, y: 588, minX: 1740, maxX: 1930 },
     { x: 2580, y: 548, minX: 2500, maxX: 2660 },
   ],
-  spiders: [],
+  spiders: [
+    { x: 2740, y: 420, side: -1, minY: 305, maxY: 545 },
+    { x: 2660, y: 300, side: 1, minY: 245, maxY: 400 },
+  ],
   key: { root: 0, mode: 'wholetone' },
-  exit: { x: 2880, y: 385, w: 44, h: 85 },
+  exit: { x: 2880, y: 205, w: 44, h: 85 },
 }
 
 export const stages: readonly Level[] = [theHollow, velvetSilence, theListener, theRollingDark]

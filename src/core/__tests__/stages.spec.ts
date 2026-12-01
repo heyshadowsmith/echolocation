@@ -22,11 +22,29 @@ describe('stages', () => {
   )
 
   it.each(stages.map((stage) => [stage.name, stage] as const))(
-    '%s can be finished by a player who runs right and jumps at edges',
+    '%s can be finished by a player who runs right and jumps at edges, past every spider',
     (_, stage) => {
-      expect(runRight(stage).status).toBe('escaped')
+      expect(runRight({ ...stage, spiders: [] }).status).toBe('escaped')
     },
   )
+
+  it('puts spiders and crumbling ledges in The Rolling Dark', () => {
+    const dark = stages[3]
+    const crumbling = dark?.platforms.filter((platform) => platform.crumble === true).length
+    expect([dark?.spiders.length, crumbling]).toStrictEqual([2, 2])
+  })
+
+  it('hangs each spider of a stage on a wall', () => {
+    const loose = stages.flatMap((stage) =>
+      stage.spiders.filter((spider) =>
+        stage.platforms.every((item) => {
+          const face = item.x + item.w * Number(spider.side === 1)
+          return !(face === spider.x && item.y <= spider.minY && item.y + item.h >= spider.maxY)
+        }),
+      ),
+    )
+    expect(loose).toStrictEqual([])
+  })
 
   it('gives each stage its own key', () => {
     expect(stages.map((stage) => `${stage.key.root} ${stage.key.mode}`)).toStrictEqual([

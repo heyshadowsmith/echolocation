@@ -92,7 +92,8 @@ To play without the browser bar, select **Play fullscreen**, or add the game to 
 1. **The Hollow**: taps and claps, jumps, arches that send echoes back, crimson spike pits, and a high ledge to flap to.
 2. **Velvet Silence**: moss bridges, pebbles, a gauntlet under Resonance Chimes, and a flap up to the exit.
 3. **The Listener**: patrols of Acoustophobes, moss catwalks above them, and pebble lures.
-4. **The Rolling Dark**: rolling eyes to jump, an eye that goes dark on moss, and two eyes under a moss catwalk.
+4. **The Rolling Dark**: rolling eyes to jump, eyes that go dark on moss, and crumbling ledges over spikes.
+   The last climb passes two spiders, and kicks off its moss pillar are silent.
 
 ## Endless descent
 
