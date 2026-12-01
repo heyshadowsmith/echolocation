@@ -2,6 +2,11 @@ import { describe, expect, it } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import { mountApp } from './mount-app'
 
+const openMenu = async (wrapper: Awaited<ReturnType<typeof mountApp>>) => {
+  await wrapper.get('[aria-label="Menu"]').trigger('click')
+  return wrapper.get('[role="dialog"]').text()
+}
+
 describe('title screen', () => {
   it('shows the name of the game', async () => {
     const wrapper = await mountApp()
@@ -42,10 +47,19 @@ describe('endless descent', () => {
   it('starts at depth 1 of the cavern of the seed in the address', async () => {
     const wrapper = await mountApp('/?seed=42')
     await wrapper.findAll('button')[0]?.trigger('click')
-    expect([
-      wrapper.text().includes('DEPTH 1 ·'),
-      wrapper.text().includes('Seed 42'),
-    ]).toStrictEqual([true, true])
+    const menu = await openMenu(wrapper)
+    expect([menu.includes('DEPTH 1 ·'), menu.includes('Seed 42')]).toStrictEqual([true, true])
+  })
+
+  it('shows the depth, the deaths and the seed only in the title card and the pause menu', async () => {
+    const wrapper = await mountApp('/?seed=42')
+    await wrapper.findAll('button')[0]?.trigger('click')
+    const card = wrapper.get('.card').text()
+    const playing = wrapper.text().replace(card, '')
+    expect([card, /DEPTH|Deaths|Seed/.test(playing)]).toStrictEqual([
+      expect.stringMatching(/^DEPTH 1 ·/),
+      false,
+    ])
   })
 
   it('starts at the depth in the address, and keeps the seed and the depth there', async () => {
@@ -77,7 +91,7 @@ describe('endless descent', () => {
   it('starts a new cavern without a seed in the address', async () => {
     const wrapper = await mountApp()
     await wrapper.findAll('button')[0]?.trigger('click')
-    expect(wrapper.text()).toMatch(/Seed \d+/)
+    expect(await openMenu(wrapper)).toMatch(/Seed \d+/)
   })
 })
 
@@ -85,11 +99,9 @@ describe('random cavern', () => {
   it('starts one generated cavern with a fresh seed, even with a seed in the address', async () => {
     const wrapper = await mountApp('/?seed=42')
     await wrapper.findAll('button')[1]?.trigger('click')
-    expect([/DEPTH [1-6] ·/.test(wrapper.text()), /Seed \d+/.test(wrapper.text())]).toStrictEqual([
-      true,
-      true,
-    ])
-    expect(wrapper.text()).not.toMatch(/Seed 42(?!\d)/)
+    const menu = await openMenu(wrapper)
+    expect([/DEPTH [1-6] ·/.test(menu), /Seed \d+/.test(menu)]).toStrictEqual([true, true])
+    expect(menu).not.toMatch(/Seed 42(?!\d)/)
   })
 })
 

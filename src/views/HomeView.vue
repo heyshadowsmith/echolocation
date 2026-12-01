@@ -135,8 +135,6 @@ onBeforeUnmount(() => {
         v-if="playing && view"
         class="pointer-events-none absolute top-0 left-0 flex flex-col gap-1 px-4 pt-[max(1rem,env(safe-area-inset-top))] text-xs tracking-widest uppercase"
       >
-        <span>{{ title }}</span>
-        <span class="text-white/50"> Deaths {{ view.deaths }} · Seed {{ view.seed }} </span>
         <span v-if="view.violations > 0" class="text-[#FF2A4B]">
           Contract violations {{ view.violations }}
         </span>
@@ -195,6 +193,8 @@ onBeforeUnmount(() => {
     <GameMenu
       v-if="paused"
       :title="title"
+      :deaths="view?.deaths ?? 0"
+      :seed="view?.seed ?? 0"
       :touch="device.touch"
       :fullscreen="device.touch && canFullscreen()"
       @resume="resume"

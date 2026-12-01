@@ -4,7 +4,13 @@ import { Button } from '@ui-sdk/vue/button'
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from '@ui-sdk/vue/collapsible'
 import ControlList from './ControlList.vue'
 
-const props = defineProps<{ title: string; touch: boolean; fullscreen: boolean }>()
+const props = defineProps<{
+  title: string
+  deaths: number
+  seed: number
+  touch: boolean
+  fullscreen: boolean
+}>()
 
 const emit = defineEmits<{ resume: []; restart: []; menu: []; fullscreen: [] }>()
 
@@ -28,8 +34,9 @@ const quiet = 'border-white/15 text-white/60'
     aria-labelledby="game-menu-title"
   >
     <h2 id="game-menu-title" class="text-2xl tracking-[0.3em] uppercase">Paused</h2>
-    <p class="mb-2 text-center text-xs tracking-widest text-white/50 uppercase">
-      {{ props.title }}
+    <p class="mb-2 flex flex-col gap-1 text-center text-xs tracking-widest text-white/50 uppercase">
+      <span>{{ props.title }}</span>
+      <span>Deaths {{ props.deaths }} · Seed {{ props.seed }}</span>
     </p>
     <Button :class="choice" @click="emit('resume')">Resume</Button>
     <Button :class="[choice, quiet]" @click="emit('restart')">Restart</Button>
