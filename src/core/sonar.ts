@@ -1,10 +1,13 @@
 import { castRay, distance, noise, reflect, type RayHit } from './geometry'
-import { runOperation } from './contract/echoes/echoes.generated'
+import { Arguments, runOperation } from './contract/echoes/echoes.generated'
 import { echoes } from './echoes'
 import { faultOf, type Judged } from './faults'
 import { inkOf } from './ink'
 import { tuning } from './tuning'
 import type { InkMaterial, Platform, Point, Stroke } from './types'
+
+const rays = Arguments.outputs.plan_ink.ink_plan.casts_rays_for_its_size
+export const waveSpeed = Arguments.outputs.fade_wave.spreading.still_spreads.speed
 
 interface SurfaceHit extends RayHit {
   platform: number
@@ -39,7 +42,10 @@ const planInk = (radius: number): Judged<InkPlan> => {
   const result = runOperation(echoes, 'plan_ink', { radius })
   return result.ok
     ? { value: result.value, faults: [] }
-    : { value: { rays: 48, lasts: tuning.inkLife }, faults: [faultOf('plan_ink', result.failures)] }
+    : {
+        value: { rays: rays.fewest, lasts: rays.lasts },
+        faults: [faultOf('plan_ink', result.failures)],
+      }
 }
 
 export const rayCount = (radius: number): number => planInk(radius).value.rays
@@ -69,7 +75,7 @@ const strokeFrom = (a: SurfaceHit, b: SurfaceHit, time: number, lasts: number): 
   x2: b.x,
   y2: b.y,
   mat: a.mat,
-  born: time + Math.min(a.travelled, b.travelled) / tuning.waveSpeed,
+  born: time + Math.min(a.travelled, b.travelled) / waveSpeed,
   lasts,
   seed: noise(a.x * 0.37 + a.y * 1.91),
   nx: a.nx,

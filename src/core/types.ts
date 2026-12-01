@@ -40,7 +40,7 @@ export interface SpiderSpot extends Point {
   maxY: number
 }
 
-export type ModeName = 'minor' | 'dorian' | 'phrygian' | 'lydian' | 'wholetone'
+type ModeName = 'minor' | 'dorian' | 'phrygian' | 'lydian' | 'wholetone'
 
 export interface Key {
   root: number

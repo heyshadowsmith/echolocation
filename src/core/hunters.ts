@@ -1,9 +1,10 @@
+import { waveSpeed } from './sonar'
 import { runOperation, type OperationResult } from './contract/creatures/creatures.generated'
 import { revealAfter, revealTime } from './acts'
 import { creatures } from './creatures'
 import { faultOf, type Judged } from './faults'
 import { centerOf, distance } from './geometry'
-import { hunterSize, tuning } from './tuning'
+import { hunterSize } from './tuning'
 import type { Hunter, HunterSpot, Point, Wave } from './types'
 
 export const createHunter = (spot: HunterSpot): Hunter => ({
@@ -84,13 +85,9 @@ export const touchedByWave = (
   dt: number,
 ): boolean =>
   waves.some((wave) => {
-    const front = (time - wave.born) * tuning.waveSpeed
+    const front = (time - wave.born) * waveSpeed
     const gap = distance(wave, point)
-    return (
-      front <= wave.radius + tuning.waveSpeed * dt &&
-      gap <= front &&
-      gap > front - tuning.waveSpeed * dt
-    )
+    return front <= wave.radius + waveSpeed * dt && gap <= front && gap > front - waveSpeed * dt
   })
 
 export const stepHunter = (

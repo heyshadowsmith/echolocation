@@ -1,6 +1,20 @@
-import { answer, type DomainCore } from './contract/echoes/echoes.generated'
-import { echoLimit, grid, modes, progressions } from './harmony'
-import { tuning } from './tuning'
+import { answer, Arguments, type DomainCore } from './contract/echoes/echoes.generated'
+
+const { outputs } = Arguments
+const modes = outputs.place_note.note.follows_the_scale.scales
+const progressions = outputs.chord_at.chord.follows_the_progression.progressions
+const beat = outputs.snap_to_beat.beat.waits_for_the_grid
+const grid = 60 / beat.tempo / beat.slices
+const echoLimit = outputs.order_echoes.echo_order.rings_in_order.limit
+const ridges = {
+  ...outputs.light_ridges.lit.lights_the_ridges,
+  ...outputs.glow_ridges.ridge_light.fades_slowly,
+}
+const framing = outputs.frame_threshold.view.pulls_back_over_the_cave
+const sweep = outputs.sweep_cave.sweep.sweeps_the_whole_cave
+const rays = outputs.plan_ink.ink_plan.casts_rays_for_its_size
+const threat = outputs.measure_danger.danger.rises_with_the_nearest_threat
+const wave = outputs.fade_wave.spreading.still_spreads
 
 const modulo = (value: number, base: number): number => ((value % base) + base) % base
 
@@ -8,16 +22,15 @@ const at = (list: readonly number[], index: number): number =>
   list.reduce((found, value, place) => (place === modulo(index, list.length) ? value : found), 0)
 
 const hunterThreat = (mode: string, distance: number): number => {
-  if (mode === 'charge') return 1
-  if (mode === 'search') return 0.7
-  return Math.max(0, 0.35 * (1 - distance / 320))
+  if (mode === 'charge') return threat.charge_threat
+  if (mode === 'search') return threat.search_threat
+  return Math.max(0, threat.patrol_threat * (1 - distance / threat.hunter_reach))
 }
 
 const spiderThreat = (mode: string, distance: number): number =>
-  mode === 'rush' ? 0.8 : Math.max(0, 0.5 * (1 - distance / 260))
-
-const ridges = { loud: 400, softest: 0.4, quietest: 210, span: 440, rise: 0.3, fade: 8 }
-const framing = { pull: 2, sparse: 1.5 }
+  mode === 'rush'
+    ? threat.rush_threat
+    : Math.max(0, threat.spider_threat * (1 - distance / threat.spider_reach))
 
 const ridgeLight = (age: number, strength: number): number => {
   if (age < 0 || age > ridges.rise + ridges.fade) return 0
@@ -53,7 +66,10 @@ export const echoes = {
       ? answer('lit', {
           strength: Math.max(
             current,
-            Math.min(1, ridges.softest + (0.6 * (radius - ridges.quietest)) / ridges.span),
+            Math.min(
+              1,
+              ridges.softest + ((1 - ridges.softest) * (radius - ridges.quietest)) / ridges.span,
+            ),
           ),
         })
       : answer('unlit', { strength: current }),
@@ -70,21 +86,21 @@ export const echoes = {
       scale: framed,
       x: from_x + (to_x - from_x) * amount,
       y: from_y + (to_y - from_y) * amount,
-      thickness: Math.max(1, wider * 0.8),
-      sparse: wider > framing.sparse,
+      thickness: Math.max(1, wider * framing.thicken),
+      sparse: wider > framing.sparse_at,
     })
   },
 
   sweep_cave: ({ farthest }) =>
     answer('sweep', {
-      speed: Math.max(tuning.waveSpeed, farthest / tuning.sweepTime),
-      lasts: tuning.sweepLasts,
+      speed: Math.max(sweep.speed, farthest / sweep.seconds),
+      lasts: sweep.lasts,
     }),
 
   plan_ink: ({ radius }) =>
     answer('ink_plan', {
-      rays: Math.round(Math.min(240, Math.max(48, radius * 0.4))),
-      lasts: tuning.inkLife,
+      rays: Math.round(Math.min(rays.most, Math.max(rays.fewest, radius * rays.density))),
+      lasts: rays.lasts,
     }),
 
   measure_danger: ({ hunters, eyes, spiders }) =>
@@ -92,16 +108,22 @@ export const echoes = {
       tension: Math.max(
         0,
         ...hunters.map((hunter) => hunterThreat(hunter.mode, hunter.distance)),
-        ...eyes.map((distance) => Math.max(0, 0.5 * (1 - distance / 260))),
+        ...eyes.map((distance) =>
+          Math.max(0, threat.eye_threat * (1 - distance / threat.eye_reach)),
+        ),
         ...spiders.map((spider) => spiderThreat(spider.mode, spider.distance)),
       ),
     }),
 
   light_exit: ({ touched, lit, dt }) =>
-    answer('glow', { lit: touched ? tuning.exitLitTime : Math.max(0, lit - dt) }),
+    answer('glow', {
+      lit: touched ? outputs.light_exit.glow.glows_after_a_wave.seconds : Math.max(0, lit - dt),
+    }),
 
   fade_wave: ({ age, radius }) => {
-    const front = age * tuning.waveSpeed
-    return front < radius + 60 ? answer('spreading', { front }) : answer('faded', { front })
+    const front = age * wave.speed
+    return front < radius + wave.margin
+      ? answer('spreading', { front })
+      : answer('faded', { front })
   },
 } satisfies DomainCore

@@ -1,9 +1,14 @@
-import { runOperation } from './contract/echoes/echoes.generated'
+import { Arguments, runOperation } from './contract/echoes/echoes.generated'
 import { echoes } from './echoes'
-import { grid, modes, progressions, tonic } from './harmony'
 import type { EchoNote, Key, Stroke } from './types'
 
-export { grid, tonic } from './harmony'
+const { outputs } = Arguments
+const beat = outputs.snap_to_beat.beat.waits_for_the_grid
+const modes = outputs.place_note.note.follows_the_scale.scales
+const progressions = outputs.chord_at.chord.follows_the_progression.progressions
+
+export const grid = 60 / beat.tempo / beat.slices
+export const tonic = 130.81
 
 export const defaultKey: Key = { root: 0, mode: 'minor' }
 

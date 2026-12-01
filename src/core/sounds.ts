@@ -3,7 +3,7 @@ import { runOperation } from './contract/acoustics.generated'
 import { centerOf, distance } from './geometry'
 import { echoNotes } from './music'
 import { violationsOf } from './faults'
-import { sonarStrokes } from './sonar'
+import { sonarStrokes, waveSpeed } from './sonar'
 import { spiderCenter } from './spiders'
 import { tuning } from './tuning'
 import type { Game, GameEvent, Pending, Point, Sound, SoundVerb } from './types'
@@ -17,7 +17,7 @@ const violation = (
 })
 
 const arrival = (game: Game, origin: Point, target: Point): number =>
-  game.time + distance(origin, target) / tuning.waveSpeed
+  game.time + distance(origin, target) / waveSpeed
 
 interface Ear {
   center: Point

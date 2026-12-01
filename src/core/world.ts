@@ -1,10 +1,12 @@
-import { runOperation } from './contract/echoes/echoes.generated'
+import { Arguments, runOperation } from './contract/echoes/echoes.generated'
 import { echoes } from './echoes'
 import { faultOf, violationsOf, type Judged } from './faults'
 import { centerOf } from './geometry'
 import { touchedByWave } from './hunters'
 import { inkLife } from './sonar'
 import type { Game, Wave } from './types'
+
+export const exitGlowTime = Arguments.outputs.light_exit.glow.glows_after_a_wave.seconds
 
 const glowOf = (game: Game, dt: number): Judged<number> => {
   const touched = touchedByWave(

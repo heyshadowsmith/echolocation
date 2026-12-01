@@ -1,9 +1,8 @@
 import { revealTime } from './acts'
-import { runOperation } from './contract/echoes/echoes.generated'
+import { Arguments, runOperation } from './contract/echoes/echoes.generated'
 import { echoes } from './echoes'
 import { faultOf, violationsOf } from './faults'
 import { distance, noise } from './geometry'
-import { tuning } from './tuning'
 import type { Game, Platform, Point, Stroke } from './types'
 
 const piece = 32
@@ -74,7 +73,7 @@ const sweepOf = (farthest: number) => {
   return result.ok
     ? { value: result.value, faults: [] }
     : {
-        value: { speed: tuning.waveSpeed, lasts: tuning.sweepLasts },
+        value: Arguments.outputs.sweep_cave.sweep.sweeps_the_whole_cave,
         faults: [faultOf('sweep_cave', result.failures)],
       }
 }
