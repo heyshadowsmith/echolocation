@@ -70,6 +70,8 @@ const publish = (state: State, report: Report) => {
 
 const load = (state: State, deaths: number) => {
   state.game = createGame(generateLevel(state.seed, state.depth), deaths)
+  state.anim = createAnim()
+  state.fx = createEffects()
 }
 
 const nextLevel = (state: State) => {
@@ -197,6 +199,7 @@ export const createSession = (canvas: HTMLCanvasElement, report: Report): Sessio
   })
 
   const tick = (now: number) => {
+    clock.frame = requestAnimationFrame(tick)
     const elapsed = clock.last === 0 ? 0 : (now - clock.last) / 1000
     clock.carry = Math.min(maxFrame, clock.carry + elapsed * pace(state.game))
     clock.last = now
@@ -206,7 +209,6 @@ export const createSession = (canvas: HTMLCanvasElement, report: Report): Sessio
     if (!state.running) idleBackdrop(state)
     state.camera = cameraFor(state.game, canvas, state.camera, elapsed)
     if (context !== null) render(context, state.game, { ...state, camera: viewOf(state) })
-    clock.frame = requestAnimationFrame(tick)
   }
 
   clock.frame = requestAnimationFrame(tick)

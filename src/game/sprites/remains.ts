@@ -6,6 +6,7 @@ const droplets = 14
 
 const splash = (context: CanvasRenderingContext2D, item: Remains, time: number) => {
   const age = (time - item.at) / remainsLife
+  if (age < 0 || age > 1) return
   const reach = (item.creature === 'hunter' ? 46 : 30) * (1 - (1 - age) ** 3)
   context.globalAlpha = (1 - age) ** 1.5
   context.strokeStyle = '#FF2A4B'
@@ -36,6 +37,7 @@ export const drawRemains = (
 
 const fall = (context: CanvasRenderingContext2D, item: Rubble, time: number) => {
   const age = (time - item.at) / rubbleLife
+  if (age < 0 || age > 1) return
   const drop = age * age * 260
   context.globalAlpha = (1 - age) * 0.9
   context.beginPath()
