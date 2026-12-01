@@ -34,5 +34,11 @@ export default defineConfig({
       core: 'src/core/cavern.ts',
       features: 'contract/cavern/features',
     },
+    {
+      manifest: 'contract/echoes/domain.manifest.yaml',
+      out: 'src/core/contract/echoes',
+      core: 'src/core/echoes.ts',
+      features: 'contract/echoes/features',
+    },
   ],
 })

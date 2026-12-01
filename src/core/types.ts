@@ -109,6 +109,7 @@ export interface Stroke {
   y2: number
   mat: InkMaterial
   born: number
+  lasts: number
   seed: number
   nx: number
   ny: number

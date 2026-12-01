@@ -8,11 +8,10 @@ import { createPlayer, stepPlayer } from './player'
 import { strikeCreatures } from './slaying'
 import { revealAfter, ringChime, voiceOf } from './acts'
 import { violationsOf } from './faults'
-import { inkLife } from './sonar'
 import { alertSpider, createSpider, spiderCenter, stepSpider } from './spiders'
 import { emitSound, emitSounds, strikeChime } from './sounds'
 import { cooledDown, steeringOf, stepAim } from './throwing'
-import { tuning } from './tuning'
+import { fadeWorld } from './world'
 import type { Controls, Game, GameEvent, Level, Pending, Player, Sound } from './types'
 
 export const createGame = (level: Level, deaths: number): Game =>
@@ -225,21 +224,8 @@ const actSpiders = (game: Game, dt: number): Game => {
   }
 }
 
-const actWorld = (game: Game, dt: number): Game => ({
-  ...actSpiders(actHunters(game, dt), dt),
-  exitLit: touchedByWave(
-    centerOf(game.level.exit),
-    game.waves.filter((wave) => wave.verb !== 'chime'),
-    game.time,
-    dt,
-  )
-    ? tuning.exitLitTime
-    : Math.max(0, game.exitLit - dt),
-  waves: game.waves.filter((wave) => (game.time - wave.born) * tuning.waveSpeed < wave.radius + 60),
-  strokes: game.strokes.filter(
-    (stroke) => game.time < stroke.born || inkLife(stroke, game.time) > 0,
-  ),
-})
+const actWorld = (game: Game, dt: number): Game =>
+  fadeWorld(actSpiders(actHunters(game, dt), dt), dt)
 
 export const stepGame = (game: Game, controls: Controls, dt: number): Game => {
   const fresh: Game = { ...game, time: game.time + dt, events: [] }

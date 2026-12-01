@@ -1,0 +1,390 @@
+manifest:
+  namespace: echolocation
+  domain: echoes
+  version: 0.1.0
+
+definitions:
+  degree:
+    description: A step of the scale of a key, from the root, which can be negative
+    type: integer
+
+  semitones:
+    description: A number of semitones above C
+    type: integer
+
+  root:
+    description: The root of a key as semitones above C
+    type: integer
+    rules:
+      - minimum: 0
+      - maximum: 11
+
+  mode_name:
+    description: The mode of a key
+    type: string
+    rules:
+      - enum: [minor, dorian, phrygian, lydian, wholetone]
+
+  bar:
+    description: A bar of the music
+    type: integer
+
+  degrees:
+    description: Steps of a scale
+    type: array
+    items: degree
+
+  slot:
+    description: A step of the beat grid
+    type: integer
+
+  slots:
+    description: Steps of the beat grid
+    type: array
+    items: slot
+
+  seconds:
+    description: A time in seconds
+    type: number
+    rules:
+      - minimum: 0
+
+  age:
+    description: A time since an event in seconds, which is negative before it
+    type: number
+
+  step:
+    description: The length of one step of the game in seconds
+    type: number
+    rules:
+      - exclusiveMinimum: 0
+      - maximum: 0.25
+
+  radius:
+    description: A sonar radius in pixels
+    type: number
+    rules:
+      - exclusiveMinimum: 0
+
+  distance:
+    description: A distance in pixels
+    type: number
+    rules:
+      - minimum: 0
+
+  level:
+    description: A level from 0 to 1
+    type: number
+    rules:
+      - minimum: 0
+      - maximum: 1
+
+  count:
+    description: A count of things
+    type: integer
+    rules:
+      - minimum: 0
+
+  flag:
+    description: A yes or no
+    type: boolean
+
+  threat_mode:
+    description: What a hunter or a spider does
+    type: string
+    rules:
+      - enum: [patrol, charge, search, crawl, rush, wait]
+
+  threat:
+    description: A hunter or a spider, and its distance from the player
+    type: object
+    properties:
+      - mode: threat_mode
+      - distance: distance
+    rules:
+      - required: [mode, distance]
+
+  threats:
+    description: Hunters or spiders
+    type: array
+    items: threat
+
+  distances:
+    description: Distances in pixels
+    type: array
+    items: distance
+
+  note_request:
+    description: A step of a scale in a key
+    type: object
+    properties: [degree, root, mode_name]
+    rules:
+      - required: [degree, root, mode_name]
+
+  note:
+    description: The pitch of the note
+    type: object
+    properties: [semitones]
+    rules:
+      - required: [semitones]
+
+  beat_request:
+    description: A time
+    type: object
+    properties:
+      - time: seconds
+    rules:
+      - required: [time]
+
+  beat:
+    description: The next step of the beat grid
+    type: object
+    properties:
+      - at: seconds
+    rules:
+      - required: [at]
+
+  chord_request:
+    description: A bar and the mode of the key
+    type: object
+    properties: [bar, mode_name]
+    rules:
+      - required: [bar, mode_name]
+
+  chord:
+    description: The steps of the chord of the bar
+    type: object
+    properties: [degrees]
+    rules:
+      - required: [degrees]
+
+  echo_request:
+    description: The beat steps at which each stroke of a wave is painted
+    type: object
+    properties: [slots]
+    rules:
+      - required: [slots]
+
+  echo_order:
+    description: The beat steps that ring as notes
+    type: object
+    properties: [slots]
+    rules:
+      - required: [slots]
+
+  ink_request:
+    description: A sound that paints ink
+    type: object
+    properties:
+      - radius: radius
+    rules:
+      - required: [radius]
+
+  ink_plan:
+    description: How many rays a sound casts, and how long its ink lasts
+    type: object
+    properties:
+      - rays: count
+      - lasts: seconds
+    rules:
+      - required: [rays, lasts]
+
+  danger_request:
+    description: The hunters, eyes and spiders around the player
+    type: object
+    properties:
+      - hunters: threats
+      - eyes: distances
+      - spiders: threats
+    rules:
+      - required: [hunters, eyes, spiders]
+
+  danger:
+    description: How tense the music is
+    type: object
+    properties:
+      - tension: level
+    rules:
+      - required: [tension]
+
+  glow_request:
+    description: The exit, and if a wave touches it in this step
+    type: object
+    properties:
+      - touched: flag
+      - lit: seconds
+      - dt: step
+    rules:
+      - required: [touched, lit, dt]
+
+  glow:
+    description: How long the exit stays lit
+    type: object
+    properties:
+      - lit: seconds
+    rules:
+      - required: [lit]
+
+  wave_request:
+    description: A wave and its age
+    type: object
+    properties:
+      - age: age
+      - radius: radius
+    rules:
+      - required: [age, radius]
+
+  spreading:
+    description: The wave still spreads
+    type: object
+    properties:
+      - front: age
+    rules:
+      - required: [front]
+
+  faded:
+    description: The wave is gone
+    type: object
+    properties:
+      - front: age
+    rules:
+      - required: [front]
+
+rules:
+  follows_the_scale:
+    description: >-
+      A degree climbs the scale of the mode from the root, and each full scale adds an octave of 12 semitones.
+      Minor is the pentatonic 0 3 5 7 10, Dorian 0 2 3 5 7 9 10, Phrygian 0 1 3 5 7 8 10,
+      Lydian 0 2 4 6 7 9 11, and whole tone 0 2 4 6 8 10
+    rule: >-
+      cel.bind(scale,
+      input.mode_name == 'minor' ? [0, 3, 5, 7, 10]
+      : (input.mode_name == 'dorian' ? [0, 2, 3, 5, 7, 9, 10]
+      : (input.mode_name == 'phrygian' ? [0, 1, 3, 5, 7, 8, 10]
+      : (input.mode_name == 'lydian' ? [0, 2, 4, 6, 7, 9, 11] : [0, 2, 4, 6, 8, 10]))),
+      cel.bind(size, size(scale),
+      cel.bind(octave, input.degree >= 0 ? input.degree / size : -((size - 1 - input.degree) / size),
+      output.semitones == input.root + 12 * octave + scale[input.degree - octave * size])))
+    failure_message: The note must follow the scale of the mode from the root
+
+  waits_for_the_grid:
+    description: A note waits for the next step of a grid of 8 steps to the beat at 72 beats a minute
+    rule: >-
+      cel.bind(grid, 60.0 / 72.0 / 8.0,
+      output.at >= input.time - 0.000001 && output.at - input.time < grid
+      && math.abs(output.at / grid - math.floor(output.at / grid + 0.5)) < 0.000001)
+    failure_message: A note must wait for the next step of the grid
+
+  follows_the_progression:
+    description: >-
+      Each bar plays a triad on the next root of the progression of the mode, which repeats every 4 bars.
+      Minor goes 0 3 1 4, Dorian 0 6 3 4, Phrygian 0 1 6 5, Lydian 0 1 5 1, and whole tone 0 1 2 1
+    rule: >-
+      cel.bind(progression,
+      input.mode_name == 'minor' ? [0, 3, 1, 4]
+      : (input.mode_name == 'dorian' ? [0, 6, 3, 4]
+      : (input.mode_name == 'phrygian' ? [0, 1, 6, 5]
+      : (input.mode_name == 'lydian' ? [0, 1, 5, 1] : [0, 1, 2, 1]))),
+      cel.bind(root, progression[((input.bar % 4) + 4) % 4],
+      output.degrees == [root, root + 2, root + 4]))
+    failure_message: The chord must follow the progression of the mode
+
+  rings_in_order:
+    description: The echo rings at most 8 notes, one for each step of the grid that a stroke falls on, in time order
+    rule: >-
+      size(output.slots) == math.least(8, input.slots.transformList(i, slot,
+      input.slots.exists(j, other, j < i && other == slot) ? 0 : 1).sum())
+      && output.slots.all(i, slot, input.slots.exists(other, other == slot)
+      && (i == 0 || slot > output.slots[i - 1])
+      && input.slots.filter(other, other < slot).all(other, output.slots.exists(kept, kept == other)))
+    failure_message: The echo must ring the first 8 steps of the grid, in order
+
+  casts_rays_for_its_size:
+    description: A sound casts 0.4 rays for each pixel of its radius, from 48 to 240, and its ink lasts 4 seconds
+    rule: >-
+      double(output.rays) == math.floor(math.least(240.0, math.greatest(48.0, input.radius * 0.4)) + 0.5)
+      && output.lasts == 4.0
+    failure_message: A sound must cast 48 to 240 rays, and its ink must last 4 seconds
+
+  rises_with_the_nearest_threat:
+    description: >-
+      The music is as tense as the nearest threat. A charging hunter is 1, a rushing spider 0.8 and a searching hunter 0.7.
+      A hunter on patrol adds up to 0.35 within 320 pixels, and an eye or another spider up to 0.5 within 260
+    rule: >-
+      output.tension >= 0.0
+      && input.hunters.all(h, output.tension >= (h.mode == 'charge' ? 1.0 : (h.mode == 'search' ? 0.7
+      : math.greatest(0.0, 0.35 * (1.0 - h.distance / 320.0)))) - 0.000001)
+      && input.spiders.all(s, output.tension >= (s.mode == 'rush' ? 0.8
+      : math.greatest(0.0, 0.5 * (1.0 - s.distance / 260.0))) - 0.000001)
+      && input.eyes.all(d, output.tension >= math.greatest(0.0, 0.5 * (1.0 - d / 260.0)) - 0.000001)
+      && (output.tension == 0.0
+      || input.hunters.exists(h, math.abs(output.tension - (h.mode == 'charge' ? 1.0 : (h.mode == 'search' ? 0.7
+      : math.greatest(0.0, 0.35 * (1.0 - h.distance / 320.0))))) <= 0.000001)
+      || input.spiders.exists(s, math.abs(output.tension - (s.mode == 'rush' ? 0.8
+      : math.greatest(0.0, 0.5 * (1.0 - s.distance / 260.0)))) <= 0.000001)
+      || input.eyes.exists(d, math.abs(output.tension - math.greatest(0.0, 0.5 * (1.0 - d / 260.0))) <= 0.000001))
+    failure_message: The tension must be the tension of the nearest threat
+
+  glows_after_a_wave:
+    description: A wave lights the exit for 2.5 seconds, and the light counts down to 0
+    rule: 'output.lit == (input.touched ? 2.5 : math.greatest(0.0, input.lit - input.dt))'
+    failure_message: A wave must light the exit for 2.5 seconds
+
+  still_spreads:
+    description: A wave spreads at 720 pixels per second until its front is 60 past its radius
+    rule: output.front == input.age * 720.0 && output.front < input.radius + 60.0
+    failure_message: A wave must spread at 720 pixels per second until it passes its radius
+  has_faded:
+    description: A wave is gone when its front is 60 past its radius
+    rule: output.front == input.age * 720.0 && output.front >= input.radius + 60.0
+    failure_message: A wave must be gone when its front passes its radius
+
+operations:
+  place_note:
+    description: Give the pitch of a step of a scale in a key
+    input: note_request
+    output:
+      - note: [follows_the_scale]
+
+  snap_to_beat:
+    description: Give the next step of the beat grid
+    input: beat_request
+    output:
+      - beat: [waits_for_the_grid]
+
+  chord_at:
+    description: Give the chord of a bar
+    input: chord_request
+    output:
+      - chord: [follows_the_progression]
+
+  order_echoes:
+    description: Choose the steps of the grid on which the echo of a wave rings
+    input: echo_request
+    output:
+      - echo_order: [rings_in_order]
+
+  plan_ink:
+    description: Give how many rays a sound casts, and how long its ink lasts
+    input: ink_request
+    output:
+      - ink_plan: [casts_rays_for_its_size]
+
+  measure_danger:
+    description: Give how tense the music is from the threats around the player
+    input: danger_request
+    output:
+      - danger: [rises_with_the_nearest_threat]
+
+  light_exit:
+    description: Give how long the exit stays lit after one step
+    input: glow_request
+    output:
+      - glow: [glows_after_a_wave]
+
+  fade_wave:
+    description: Decide if a wave still spreads
+    input: wave_request
+    output:
+      - spreading: [still_spreads]
+      - faded: [has_faded]

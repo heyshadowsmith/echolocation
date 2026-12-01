@@ -1,4 +1,7 @@
 import { castRay, distance, noise, reflect, type RayHit } from './geometry'
+import { runOperation } from './contract/echoes/domain.generated'
+import { echoes } from './echoes'
+import { faultOf, type Judged } from './faults'
 import { inkOf } from './ink'
 import { tuning } from './tuning'
 import type { InkMaterial, Platform, Point, Stroke } from './types'
@@ -27,8 +30,19 @@ const nearestHit = (
       : { ...hit, platform: index, mat: platform.mat, travelled: hit.distance }
   }, undefined)
 
-export const rayCount = (radius: number): number =>
-  Math.round(Math.min(240, Math.max(48, radius * 0.4)))
+interface InkPlan {
+  rays: number
+  lasts: number
+}
+
+const planInk = (radius: number): Judged<InkPlan> => {
+  const result = runOperation(echoes, 'plan_ink', { radius })
+  return result.ok
+    ? { value: result.value, faults: [] }
+    : { value: { rays: 48, lasts: tuning.inkLife }, faults: [faultOf('plan_ink', result.failures)] }
+}
+
+export const rayCount = (radius: number): number => planInk(radius).value.rays
 
 export const traceRay = (
   platforms: readonly Platform[],
@@ -49,23 +63,25 @@ export const traceRay = (
 
 const edgeKey = (hit: SurfaceHit): string => `${hit.platform}:${hit.nx}:${hit.ny}`
 
-const strokeFrom = (a: SurfaceHit, b: SurfaceHit, time: number): Stroke => ({
+const strokeFrom = (a: SurfaceHit, b: SurfaceHit, time: number, lasts: number): Stroke => ({
   x1: a.x,
   y1: a.y,
   x2: b.x,
   y2: b.y,
   mat: a.mat,
   born: time + Math.min(a.travelled, b.travelled) / tuning.waveSpeed,
+  lasts,
   seed: noise(a.x * 0.37 + a.y * 1.91),
   nx: a.nx,
   ny: a.ny,
 })
 
-const dotStroke = (hit: SurfaceHit, time: number): Stroke =>
+const dotStroke = (hit: SurfaceHit, time: number, lasts: number): Stroke =>
   strokeFrom(
     { ...hit, x: hit.x - hit.ny * 4, y: hit.y - hit.nx * 4 },
     { ...hit, x: hit.x + hit.ny * 4, y: hit.y + hit.nx * 4 },
     time,
+    lasts,
   )
 
 const joins = (a: SurfaceHit | undefined, b: SurfaceHit | undefined): b is SurfaceHit =>
@@ -77,19 +93,23 @@ const joins = (a: SurfaceHit | undefined, b: SurfaceHit | undefined): b is Surfa
 const strokesOfLayer = (
   hits: readonly (SurfaceHit | undefined)[],
   time: number,
+  lasts: number,
 ): readonly Stroke[] =>
   hits.flatMap((hit, index) => {
     if (hit === undefined) return []
     const next = hits[(index + 1) % hits.length]
-    if (joins(hit, next)) return [strokeFrom(hit, next, time)]
-    return joins(hits[(index + hits.length - 1) % hits.length], hit) ? [] : [dotStroke(hit, time)]
+    if (joins(hit, next)) return [strokeFrom(hit, next, time, lasts)]
+    return joins(hits[(index + hits.length - 1) % hits.length], hit)
+      ? []
+      : [dotStroke(hit, time, lasts)]
   })
 
 export const sonarStrokes = (
   platforms: readonly Platform[],
   emission: Emission,
-): readonly Stroke[] => {
-  const count = rayCount(emission.radius)
+): Judged<readonly Stroke[]> => {
+  const plan = planInk(emission.radius)
+  const count = plan.value.rays
   const traces = Array.from({ length: count }, (_, index) => {
     const angle = (index / count) * Math.PI * 2
     return traceRay(
@@ -99,16 +119,18 @@ export const sonarStrokes = (
       emission.radius,
     )
   })
-  return [0, 1].flatMap((layer) =>
+  const strokes = [0, 1].flatMap((layer) =>
     strokesOfLayer(
       traces.map((trace) => trace[layer]),
       emission.time,
+      plan.value.lasts,
     ),
   )
+  return { value: strokes, faults: plan.faults }
 }
 
-export const inkLife = (stroke: Pick<Stroke, 'born'>, time: number): number =>
-  time < stroke.born ? 0 : Math.max(0, 1 - (time - stroke.born) / tuning.inkLife)
+export const inkLife = (stroke: Pick<Stroke, 'born' | 'lasts'>, time: number): number =>
+  time < stroke.born ? 0 : Math.max(0, 1 - (time - stroke.born) / stroke.lasts)
 
 export const inkAlpha = (life: number): number => life ** 1.6
 

@@ -1,31 +1,19 @@
-import type { EchoNote, Key, ModeName, Stroke } from './types'
+import { runOperation } from './contract/echoes/domain.generated'
+import { echoes } from './echoes'
+import { grid, modes, progressions, tonic } from './harmony'
+import type { EchoNote, Key, Stroke } from './types'
 
-const tempo = 72
-export const grid = 60 / tempo / 8
-export const tonic = 130.81
-
-const modes: Readonly<Record<ModeName, readonly number[]>> = {
-  minor: [0, 3, 5, 7, 10],
-  dorian: [0, 2, 3, 5, 7, 9, 10],
-  phrygian: [0, 1, 3, 5, 7, 8, 10],
-  lydian: [0, 2, 4, 6, 7, 9, 11],
-  wholetone: [0, 2, 4, 6, 8, 10],
-}
+export { grid, tonic } from './harmony'
 
 export const defaultKey: Key = { root: 0, mode: 'minor' }
-const noteLimit = 8
-
-const modulo = (value: number, base: number): number => ((value % base) + base) % base
 
 export const scaleOf = (key: Key): readonly number[] => modes[key.mode]
 
 const baseOf = (key: Key): number => tonic * 2 ** (key.root / 12)
 
 export const pitchOf = (degree: number, key: Key = defaultKey): number => {
-  const scale = scaleOf(key)
-  const octave = Math.floor(degree / scale.length)
-  const step = scale[modulo(degree, scale.length)] as number
-  return baseOf(key) * 2 ** (octave + step / 12)
+  const result = runOperation(echoes, 'place_note', { degree, root: key.root, mode_name: key.mode })
+  return tonic * 2 ** ((result.ok ? result.value.semitones : key.root) / 12)
 }
 
 export const nearestDegree = (frequency: number, key: Key = defaultKey): number => {
@@ -44,45 +32,37 @@ export const nearestDegree = (frequency: number, key: Key = defaultKey): number 
 
 export const topDegree = (key: Key): number => scaleOf(key).length * 2 + 2
 
-export const onBeat = (time: number): number => Math.max(0, Math.ceil(time / grid - 1e-9)) * grid
+export const onBeat = (time: number): number => {
+  const result = runOperation(echoes, 'snap_to_beat', { time })
+  return result.ok ? result.value.at : time
+}
 
 export const echoNotes = (
   strokes: readonly Stroke[],
   time: number,
   key: Key = defaultKey,
 ): readonly EchoNote[] => {
-  const slots = strokes.reduce<ReadonlyMap<number, Stroke>>((found, stroke) => {
-    const slot = Math.floor((stroke.born - time) / grid)
-    const held = found.get(slot)
-    return held === undefined || stroke.born < held.born
-      ? new Map([...found, [slot, stroke]])
-      : found
-  }, new Map())
-  return [...slots]
-    .sort(([a], [b]) => a - b)
-    .slice(0, noteLimit)
-    .map(([slot, stroke], index) => ({
-      delay: slot * grid,
-      degree: topDegree(key) - index,
-      mat: stroke.mat,
-    }))
+  const slotOf = (stroke: Stroke): number => Math.floor((stroke.born - time) / grid)
+  const result = runOperation(echoes, 'order_echoes', {
+    slots: strokes.map((stroke) => slotOf(stroke)),
+  })
+  const slots = result.ok ? result.value.slots : []
+  const earliest = [...strokes].sort((a, b) => a.born - b.born)
+  return slots.flatMap((slot, index) =>
+    earliest
+      .filter((stroke) => slotOf(stroke) === slot)
+      .slice(0, 1)
+      .map((stroke) => ({ delay: slot * grid, degree: topDegree(key) - index, mat: stroke.mat })),
+  )
 }
 
 export const chordBeats = 8
-
-const progressions: Readonly<Record<ModeName, readonly number[]>> = {
-  minor: [0, 3, 1, 4],
-  dorian: [0, 6, 3, 4],
-  phrygian: [0, 1, 6, 5],
-  lydian: [0, 1, 5, 1],
-  wholetone: [0, 1, 2, 1],
-}
 
 export const progressionOf = (key: Key): readonly number[] => progressions[key.mode]
 
 export const chordOf = (degree: number): readonly number[] => [degree, degree + 2, degree + 4]
 
 export const chordAt = (bar: number, key: Key): readonly number[] => {
-  const progression = progressionOf(key)
-  return chordOf(progression[modulo(bar, progression.length)] as number)
+  const result = runOperation(echoes, 'chord_at', { bar, mode_name: key.mode })
+  return result.ok ? result.value.degrees : chordOf(0)
 }

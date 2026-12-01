@@ -23,6 +23,7 @@ const stroke = (born: number, mat: Stroke['mat'] = 'stone'): Stroke => ({
   y2: 0,
   mat,
   born,
+  lasts: 4,
   seed: 0.5,
   nx: 0,
   ny: -1,

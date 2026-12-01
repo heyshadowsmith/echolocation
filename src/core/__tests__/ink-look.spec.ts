@@ -9,6 +9,7 @@ const stroke: Stroke = {
   y2: 0,
   mat: 'stone',
   born: 1,
+  lasts: 4,
   seed: 0.2,
   nx: 0,
   ny: 1,
