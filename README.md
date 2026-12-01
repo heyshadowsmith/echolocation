@@ -90,8 +90,6 @@ To play a cavern again, or to give it to a friend, open the address with the sam
 
 Select **Random cavern** to play one cavern from a new seed, at a random depth from 1 to 6.
 When you reach its exit, the game goes back to the menu.
-The address then holds its seed and depth, for example `?seed=42&depth=3`.
-Open that address and select **Shared cavern** to play the same cavern.
 
 The generator builds each cavern from chunks.
 The chunks are runs, spike pits, stepping stones, moss bridges and chime gauntlets.

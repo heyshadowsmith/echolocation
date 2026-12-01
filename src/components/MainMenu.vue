@@ -6,7 +6,6 @@ import ControlList from './ControlList.vue'
 
 const props = defineProps<{
   escaped: boolean
-  shared: { seed: number; depth: number } | undefined
   touch: boolean
   fullscreen: boolean
 }>()
@@ -15,7 +14,6 @@ const emit = defineEmits<{
   start: [index: number]
   descend: []
   explore: []
-  replay: []
   fullscreen: []
 }>()
 
@@ -68,15 +66,7 @@ const item =
             </li>
             <li>
               <Button :class="item" @click="emit('explore')">Random cavern</Button>
-              <p class="pt-1 pb-2 text-xs text-white/40">
-                A new cave each time. Copy the address to share it.
-              </p>
-            </li>
-            <li v-if="props.shared">
-              <Button :class="[item, 'text-[#00F0FF]']" @click="emit('replay')">
-                Shared cavern · depth {{ props.shared.depth }}
-              </Button>
-              <p class="pt-1 pb-2 text-xs text-white/40">The cave from the link you opened.</p>
+              <p class="pt-1 pb-2 text-xs text-white/40">A new cave each time.</p>
             </li>
           </ul>
         </nav>

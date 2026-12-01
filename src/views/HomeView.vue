@@ -7,7 +7,7 @@ import TouchDeck from '@/components/TouchDeck.vue'
 import { useRoute, useRouter } from 'vue-router'
 import { canFullscreen, goFullscreen, watchDevice, type Device } from '@/game/device'
 import type { TouchAction } from '@/game/input'
-import { freshSeed, parseDepth, parseSeed } from '@/game/seed'
+import { freshSeed, parseSeed } from '@/game/seed'
 import { createSession, type Session, type SessionView } from '@/game/session'
 
 const canvas = ref<HTMLCanvasElement | null>(null)
@@ -37,25 +37,10 @@ const start = (index: number) => {
   session.value?.start(index)
 }
 
-const shared = computed(() => {
-  const seed = parseSeed(route.query['seed'])
-  const depth = parseDepth(route.query['depth'])
-  return seed === undefined || depth === undefined ? undefined : { seed, depth }
-})
-
-const playCavern = (seed: number, depth: number) => {
-  playing.value = true
-  session.value?.explore(seed, depth)
-  void router.replace({ query: { seed: String(seed), depth: String(depth) } })
-}
-
 const explore = () => {
   const seed = freshSeed()
-  playCavern(seed, 1 + (seed % 6))
-}
-
-const playShared = () => {
-  if (shared.value) playCavern(shared.value.seed, shared.value.depth)
+  playing.value = true
+  session.value?.explore(seed, 1 + (seed % 6))
 }
 
 const descend = () => {
@@ -186,13 +171,11 @@ onBeforeUnmount(() => {
     <MainMenu
       v-if="!playing || escaped"
       :escaped="escaped"
-      :shared="shared"
       :touch="device.touch"
       :fullscreen="device.touch && canFullscreen()"
       @start="start"
       @descend="descend"
       @explore="explore"
-      @replay="playShared"
       @fullscreen="goFullscreen"
     />
 

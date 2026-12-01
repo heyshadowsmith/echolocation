@@ -7,9 +7,3 @@ export const parseSeed = (value: unknown): number | undefined => {
 }
 
 export const freshSeed = (): number => crypto.getRandomValues(new Uint32Array(1))[0] ?? 1
-
-export const parseDepth = (value: unknown): number | undefined => {
-  if (typeof value !== 'string' || !/^\d{1,2}$/.test(value)) return undefined
-  const depth = Number(value)
-  return depth >= 1 ? depth : undefined
-}
