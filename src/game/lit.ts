@@ -1,11 +1,11 @@
-import { tuning } from '@/core/tuning'
+import { waveFront } from '@/core/display'
 import type { Point, Wave } from '@/core/types'
 
 const band = 24
 
 export const litBy = (point: Point, waves: readonly Wave[], time: number): number =>
   waves.reduce((brightest, wave) => {
-    const front = (time - wave.born) * tuning.waveSpeed
+    const front = waveFront(time - wave.born)
     if (front <= 0 || front > wave.radius + band) return brightest
     const gap = Math.abs(Math.hypot(point.x - wave.x, point.y - wave.y) - front)
     if (gap > band) return brightest

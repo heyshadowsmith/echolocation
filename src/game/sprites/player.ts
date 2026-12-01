@@ -1,4 +1,4 @@
-import { tuning } from '@/core/tuning'
+import { chargeShare } from '@/core/display'
 import type { Game, Player } from '@/core/types'
 import type { Anim } from '../animator'
 import { arms, jointsOf, legs } from './player-limbs'
@@ -22,7 +22,7 @@ const figure = (pose: Pose, player: Player): Path2D => {
 }
 
 const voice = (context: Context, player: Player) => {
-  const charge = Math.min(1, player.charge / (tuning.tapTime + tuning.fullCharge))
+  const charge = chargeShare(player.charge)
   for (const ring of [1, 2, 3]) {
     const path = new Path2D()
     path.arc(5, -25, 2 + ring * (2 + charge * 4), -0.7, 0.7)

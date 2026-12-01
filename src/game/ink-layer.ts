@@ -1,6 +1,6 @@
 import { inkOf } from '@/core/ink'
 import { inkLook, waveRings, type InkLook } from '@/core/ink-look'
-import { tuning } from '@/core/tuning'
+import { waveFront } from '@/core/display'
 import type { Platform, Point, SoundVerb, Stroke, Wave } from '@/core/types'
 import type { Camera } from './camera'
 import { wavePath } from './wave-shape'
@@ -213,7 +213,7 @@ export const drawWaves = (
   for (const wave of waves) {
     const age = time - wave.born
     const power = strength[wave.verb]
-    for (const ring of waveRings(age * tuning.waveSpeed, wave.radius)) {
+    for (const ring of waveRings(waveFront(age), wave.radius)) {
       band(context, wave, { radius: ring.radius, alpha: ring.alpha * 0.32 * power }, frame)
     }
     if (age < 0.12) {

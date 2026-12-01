@@ -5,6 +5,10 @@ const pullReach = 70
 const aimReach = 0.2
 const moveReach = 0.35
 const lingerTime = 2.5
+const dragReach = 0.3
+const slowDeath = 0.4
+const slowPace = 0.3
+const restartDelay = 1.2
 
 const readTouch = (gesture: 'pending' | 'pulse' | 'aim', dx: number, dy: number) => {
   if (gesture !== 'pending' || Math.hypot(dx, dy) < moveThreshold) return gesture
@@ -45,4 +49,18 @@ export const controls = {
       ? answer('leave', { released: true })
       : answer('stay', { released: released || (settled && !pressed) })
   },
+
+  steer_pad: ({ left_key, right_key, drag }) =>
+    answer('steering', {
+      left: left_key || drag < -dragReach,
+      right: right_key || drag > dragReach,
+    }),
+
+  pace_time: ({ status, status_time }) =>
+    answer('pace', { pace: status === 'dead' && status_time < slowDeath ? slowPace : 1 }),
+
+  return_from_death: ({ status, status_time }) =>
+    status === 'dead' && status_time > restartDelay
+      ? answer('respawn', { waited: status_time })
+      : answer('wait', { waited: status_time }),
 } satisfies DomainCore

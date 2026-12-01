@@ -1,5 +1,5 @@
 import { overlaps } from '@/core/geometry'
-import { tuning } from '@/core/tuning'
+import { runShare } from '@/core/display'
 import type { Game, Player } from '@/core/types'
 import type { Anim, Moment } from '../animator'
 
@@ -107,7 +107,7 @@ const crouchOf = (game: Game, anim: Anim, player: Player): number => {
 
 export const poseOf = (game: Game, anim: Anim): Pose => {
   const { player } = game
-  const speed = Math.min(1, Math.abs(player.vx) / tuning.runSpeed)
+  const speed = runShare(player.vx)
   const sneak = player.grounded && player.ground === 'moss'
   const pace = sneak ? { wave: 6, size: 0.6 } : { wave: 9, size: 1 }
   const stride = player.grounded ? Math.sin(player.x / pace.wave) * speed * pace.size : 0

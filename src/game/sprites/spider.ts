@@ -1,6 +1,6 @@
 import { inkOf } from '@/core/ink'
 import { spiderCenter } from '@/core/spiders'
-import { tuning } from '@/core/tuning'
+import { shownShare } from '@/core/display'
 import type { Spider } from '@/core/types'
 
 type Context = CanvasRenderingContext2D
@@ -36,7 +36,7 @@ const body = (spider: Spider): Path2D => {
 
 export const drawSpider = (context: Context, spider: Spider) => {
   const alert = spider.mode !== 'crawl'
-  const seen = spider.mode === 'rush' ? 1 : spider.revealed / tuning.hunterRevealTime
+  const seen = spider.mode === 'rush' ? 1 : shownShare(spider.revealed)
   if (seen <= 0) return
   const center = spiderCenter(spider)
   context.save()

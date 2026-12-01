@@ -139,7 +139,88 @@ definitions:
     rules:
       - required: [released]
 
+  status:
+    description: If the wanderer plays, has died, or has reached the threshold
+    type: string
+    rules:
+      - enum: [playing, dead, escaped]
+
+  steer_request:
+    description: The left and right keys that are down, and the drag on the move pad as a part of its reach
+    type: object
+    properties:
+      - left_key: flag
+      - right_key: flag
+      - drag: offset
+    rules:
+      - required: [left_key, right_key, drag]
+
+  steering:
+    description: If the wanderer runs left or right
+    type: object
+    properties:
+      - left: flag
+      - right: flag
+    rules:
+      - required: [left, right]
+
+  moment_request:
+    description: If the wanderer plays, has died, or has reached the threshold, and for how long
+    type: object
+    properties:
+      - status: status
+      - status_time: seconds
+    rules:
+      - required: [status, status_time]
+
+  pace:
+    description: How fast the game runs, as a part of the normal speed
+    type: object
+    properties:
+      - pace: offset
+    rules:
+      - required: [pace]
+
+  respawn:
+    description: The wanderer comes back to the start of the cave
+    type: object
+    properties:
+      - waited: seconds
+    rules:
+      - required: [waited]
+
+  wait:
+    description: The wanderer does not come back yet
+    type: object
+    properties:
+      - waited: seconds
+    rules:
+      - required: [waited]
+
 rules:
+  steers_with_keys_or_the_pad:
+    description: A key, or a drag on the move pad of more than 0.3 to one side, runs that way
+    rule: >-
+      output.left == (input.left_key || input.drag < -0.3)
+      && output.right == (input.right_key || input.drag > 0.3)
+    failure_message: The wanderer must run the way of the key or the drag
+
+  slows_the_moment_of_death:
+    description: For 0.4 seconds after a death the game runs at 0.3 of its speed, and else at full speed
+    rule: >-
+      output.pace == (input.status == 'dead' && input.status_time < 0.4 ? 0.3 : 1.0)
+    failure_message: Only the first 0.4 seconds of a death are slow
+
+  comes_back_after_a_death:
+    description: The wanderer comes back 1.2 seconds after a death
+    rule: input.status == 'dead' && input.status_time > 1.2 && output.waited == input.status_time
+    failure_message: The wanderer must come back only after 1.2 seconds of death
+  waits_to_come_back:
+    description: Alive, at the threshold, or dead for 1.2 seconds or less, the wanderer does not come back
+    rule: >-
+      !(input.status == 'dead' && input.status_time > 1.2) && output.waited == input.status_time
+    failure_message: The wanderer must not come back before 1.2 seconds of death
+
   leaves_on_a_new_press:
     description: >-
       After 2.5 seconds at the threshold, a new press of a key or a button leaves it.
@@ -255,3 +336,22 @@ operations:
     output:
       - leave: [leaves_on_a_new_press]
       - stay: [waits_at_the_threshold]
+
+  steer_pad:
+    description: Decide if the wanderer runs left or right from the keys and the move pad
+    input: steer_request
+    output:
+      - steering: [steers_with_keys_or_the_pad]
+
+  pace_time:
+    description: Give how fast the game runs
+    input: moment_request
+    output:
+      - pace: [slows_the_moment_of_death]
+
+  return_from_death:
+    description: Decide if a dead wanderer comes back to the start of the cave
+    input: moment_request
+    output:
+      - respawn: [comes_back_after_a_death]
+      - wait: [waits_to_come_back]

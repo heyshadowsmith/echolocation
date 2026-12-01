@@ -1,5 +1,5 @@
 import { inkOf } from '@/core/ink'
-import { tuning } from '@/core/tuning'
+import { shownShare } from '@/core/display'
 import type { Eye } from '@/core/types'
 
 type Context = CanvasRenderingContext2D
@@ -59,7 +59,7 @@ const brood = (eye: Eye): Path2D => {
 }
 
 export const drawEye = (context: Context, eye: Eye) => {
-  const seen = eye.revealed / tuning.hunterRevealTime
+  const seen = shownShare(eye.revealed)
   if (seen <= 0) return
   const [ring, pupil] = iris(eye)
   context.save()

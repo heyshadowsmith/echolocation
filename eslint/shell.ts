@@ -1,0 +1,44 @@
+import type { Linter } from 'eslint'
+import { clientImport, validationImport } from './third-parties.ts'
+
+const reachable = [
+  'types',
+  'display',
+  'geometry',
+  'ink',
+  'ink-look',
+  'game',
+  'generator',
+  'music',
+  'tension',
+  'throwing',
+  'spiders',
+  'pebbles',
+  'acoustics',
+  'movement',
+  'creatures',
+  'actions',
+  'cavern',
+  'echoes',
+  'controls',
+]
+
+const ruleImport = {
+  regex: String.raw`^@/core/(?!(${reachable.join('|')})$|contract/)|(^|/)\.\./core/`,
+  message:
+    'The shell reaches game rules only through a contract. Put the rule in a manifest under contract/, ' +
+    'its code in the core of that domain, and call it with runOperation.',
+}
+
+export const shellConfigs: Linter.Config[] = [
+  {
+    name: 'app/shell-contract',
+    files: ['src/game/**/*.{ts,mts,tsx}', 'src/components/**/*.vue', 'src/views/**/*.vue'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        { patterns: [validationImport, clientImport, ruleImport] },
+      ],
+    },
+  },
+]

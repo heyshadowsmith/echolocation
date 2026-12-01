@@ -1,6 +1,6 @@
 import { inkOf } from '@/core/ink'
 import { pebblePath } from '@/core/throwing'
-import { tuning } from '@/core/tuning'
+import { exitShare, shownShare } from '@/core/display'
 import type { Game, Hunter } from '@/core/types'
 import type { Anim } from './animator'
 import type { Camera } from './camera'
@@ -33,7 +33,7 @@ const drawExit = (context: Context, game: Game) => {
   context.lineWidth = 1.5
   context.globalAlpha = 0.35 * (1 - phase)
   context.stroke(circle(exit.x + exit.w / 2, exit.y + exit.h / 2, 20 + phase * 140))
-  context.globalAlpha = 0.15 + 0.85 * (game.exitLit / tuning.exitLitTime)
+  context.globalAlpha = 0.15 + 0.85 * exitShare(game.exitLit)
   context.lineWidth = 3
   context.strokeRect(exit.x, exit.y, exit.w, exit.h)
 }
@@ -41,7 +41,7 @@ const drawExit = (context: Context, game: Game) => {
 const drawChimes = (context: Context, game: Game) => {
   for (const chime of game.chimes) {
     const ringing = chime.remaining > 0
-    const seen = Math.max(chime.revealed / tuning.hunterRevealTime, ringing ? 1 : 0)
+    const seen = Math.max(shownShare(chime.revealed), ringing ? 1 : 0)
     if (seen <= 0) continue
     const shake = ringing ? Math.sin(game.time * 20) * 2 : 0
     const path = circle(chime.x, chime.y, chime.radius + shake)
@@ -56,7 +56,7 @@ const drawChimes = (context: Context, game: Game) => {
 
 const drawHunterOf = (context: Context, hunter: Hunter, time: number) => {
   const alert = hunter.mode !== 'patrol'
-  const seen = alert ? 1 : hunter.revealed / tuning.hunterRevealTime
+  const seen = alert ? 1 : shownShare(hunter.revealed)
   if (seen <= 0) return
   context.globalAlpha = seen
   context.strokeStyle = inkOf(alert ? 'hazard' : 'stone').color

@@ -63,3 +63,19 @@ describe('leave_threshold', () => {
     ])
   })
 })
+
+describe('the moments of a life', () => {
+  it('steers with the pad, slows a death, and brings the wanderer back after 1.2 seconds', () => {
+    expect([
+      runOperation(controls, 'steer_pad', { left_key: false, right_key: false, drag: -0.5 }),
+      runOperation(controls, 'pace_time', { status: 'dead', status_time: 0.1 }),
+      runOperation(controls, 'return_from_death', { status: 'dead', status_time: 1.3 }),
+      runOperation(controls, 'return_from_death', { status: 'dead', status_time: 1 }),
+    ]).toMatchObject([
+      { value: { left: true, right: false } },
+      { value: { pace: 0.3 } },
+      { output: 'respawn' },
+      { output: 'wait' },
+    ])
+  })
+})

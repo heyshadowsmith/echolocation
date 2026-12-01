@@ -1,5 +1,4 @@
 import { createGame, stepGame } from '@/core/game'
-import { tuning } from '@/core/tuning'
 import { generateLevel } from '@/core/generator'
 import { handOf } from '@/core/pebbles'
 import type { Game } from '@/core/types'
@@ -81,6 +80,21 @@ const load = (state: State, deaths: number) => {
   state.tapped = false
 }
 
+const momentOf = (game: Game) => ({
+  status: game.status,
+  status_time: game.statusTime,
+})
+
+const pace = (game: Game): number => {
+  const result = runOperation(rules, 'pace_time', momentOf(game))
+  return result.ok ? result.value.pace : 1
+}
+
+const comesBack = (game: Game): boolean => {
+  const result = runOperation(rules, 'return_from_death', momentOf(game))
+  return result.ok && result.output === 'respawn'
+}
+
 const leaves = (state: State, controls: Controls): boolean => {
   const pressed =
     state.tapped ||
@@ -129,8 +143,8 @@ const advance = (state: State, input: InputSource, synth: Synth): boolean => {
   const faults = state.game.events.filter((event) => event.kind === 'violation')
   for (const fault of faults) console.error(fault.message)
   state.violations += faults.length
-  const { status, statusTime, deaths } = state.game
-  if (status === 'dead' && statusTime > tuning.restartDelay) load(state, deaths + 1)
+  const { status, deaths } = state.game
+  if (comesBack(state.game)) load(state, deaths + 1)
   if (status === 'escaped' && leaves(state, controls)) {
     nextLevel(state)
     if (!state.won) synth.arrive()
@@ -166,11 +180,6 @@ const listen = (canvas: HTMLCanvasElement, unlock: () => void): (() => void) => 
     removeEventListener('keydown', unlock)
   }
 }
-
-const slowDeath = 0.4
-
-const pace = (game: Game): number =>
-  game.status === 'dead' && game.statusTime < slowDeath ? 0.3 : 1
 
 const resting: Controls = {
   left: false,

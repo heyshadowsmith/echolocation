@@ -1,7 +1,7 @@
 import { noise } from '@/core/geometry'
 import type { Key, Player } from '@/core/types'
 import { nearestDegree, pitchOf } from '@/core/music'
-import { tuning } from '@/core/tuning'
+import { chargeShare } from '@/core/display'
 import { placeAt, type Mixer } from './mixer'
 import { beat, glass } from './instruments'
 import { createPad } from './pad'
@@ -31,9 +31,7 @@ export const createAmbience = (mixer: Mixer): Ambience => {
     update: (player, key) => {
       const now = mixer.context.currentTime
       pad.update(key)
-      const charge = player.charging
-        ? Math.min(1, player.charge / (tuning.tapTime + tuning.fullCharge))
-        : 0
+      const charge = player.charging ? chargeShare(player.charge) : 0
       hum.level.gain.setTargetAtTime(charge * 0.16, now, 0.05)
       hum.voice.frequency.setTargetAtTime(
         pitchOf(nearestDegree(180 + charge * 260, key), key),

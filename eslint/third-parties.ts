@@ -3,12 +3,12 @@ import type { Linter } from 'eslint'
 const adapterMessage = 'Call third-party APIs only from an adapter in src/adapters/.'
 const networkGlobals = ['fetch', 'XMLHttpRequest', 'WebSocket', 'EventSource']
 
-const validationImport = {
+export const validationImport = {
   group: ['valibot', 'valibot/*'],
   message: 'Check third-party data only in an adapter in src/adapters/.',
 }
 
-const clientImport = {
+export const clientImport = {
   regex: '(^|/)adapters/[^/]+/client$',
   message: 'Import an adapter client only in src/main.ts. Elsewhere, inject its port.',
 }

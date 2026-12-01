@@ -261,44 +261,74 @@ Also, its idea of "unfixable" is different, and it ignored a vulnerability with 
 ## The game
 
 The design of the game is in `docs/game-design-document.pdf`.
-`README.md` tells how the core, the shell and the contract work together.
+`README.md` tells how the core, the shell and the contracts work together.
 
 The core moves the game forward with `stepGame` from `src/core/game.ts`.
 It gives the next state and the events of that step.
 The shell plays sounds and draws frames from the state and the events.
-Keep all game rules in `src/core/`.
 
-The stages are data in `src/core/stages.ts`.
-A test runs a bot through each stage.
-If you change a stage, make sure that the bot can finish it.
-
-`src/core/generator.ts` makes the caverns of the endless descent from a seed and a depth.
-The chunks are in `src/core/chunks.ts`, and `src/core/random.ts` gives the random numbers.
+`src/core/generator.ts` makes each cavern from a seed and a depth.
+The chunks are in `src/core/chunks.ts` and `src/core/wall-chunks.ts`, and `src/core/random.ts` gives the random numbers.
 The random numbers come from a hash of the seed, thus the same seed always gives the same cavern.
 Floor heights snap to a grid of 30 pixels, because the player cannot walk up a small step.
-A test runs the bot through many generated caverns.
+A test runs a bot through many generated caverns.
 If you change a chunk, make sure that the bot can still finish each one.
 
-## The acoustic contract
+## The contracts
 
-urn-forge checks the acoustic rules of the design.
-Before you change the contract, follow the `urn-forge` skill in `.claude/skills/urn-forge/`.
+Each rule of the game is in a contract.
+A rule is anything that decides what happens, when, how much or how long.
+This includes a rule that only changes how the game looks, for example how long a glow stays.
+
+Put the rule in the contract first, then write the code.
+Do not keep a rule only in the core or in the shell.
+Do not put a number that decides play in the shell.
+
+urn-forge checks the contracts.
+Before you change a contract, follow the `urn-forge` skill in `.claude/skills/urn-forge/`.
 For each fact of urn-forge, read `node_modules/urn-forge/AGENTS.md`.
 
-These are the files of the contract:
+`urn-forge.config.ts` lists the domains.
+Each domain has a manifest, scenarios, a core and a generated harness:
 
-- `contract/domain.manifest.yaml` holds the definitions, the rules and the operations.
-- `contract/features/` holds the scenarios.
-- `src/core/acoustics.ts` is the core of the contract.
-- `src/core/contract/domain.generated.ts` is the generated harness.
+| Domain    | Manifest                        | Core                    | What it decides                                                                                |
+| --------- | ------------------------------- | ----------------------- | ---------------------------------------------------------------------------------------------- |
+| acoustics | `contract/domain.manifest.yaml` | `src/core/acoustics.ts` | Sounds, how far they carry, deaths, the exit and footing                                       |
+| movement  | `contract/movement/`            | `src/core/movement.ts`  | Runs, jumps, flaps, wall kicks, clinging, falls, landings and collisions                       |
+| creatures | `contract/creatures/`           | `src/core/creatures.ts` | Hunters, eyes, nests and spiders, and what a touch or a pebble does to them                    |
+| actions   | `contract/actions/`             | `src/core/actions.ts`   | The voice, pebbles, the rest of the arm, chimes and how long things show                       |
+| cavern    | `contract/cavern/`              | `src/core/cavern.ts`    | Chunks, the key of each depth, the checks of each piece and crumbling ledges                   |
+| echoes    | `contract/echoes/`              | `src/core/echoes.ts`    | Music, ink, danger, the exit glow, waves, the glow of the ridges and the view at the threshold |
+| controls  | `contract/controls/`            | `src/core/controls.ts`  | Touches, aims, keys, steering, the pace of a death, respawns and leaving the threshold         |
 
-Do not edit the generated file.
+Put a new rule in the domain that it is about.
+Make a new domain only if no domain fits.
+
+These parts stay outside the contracts, because they decide nothing in play:
+
+- How a sprite, the ink or the fog is drawn.
+- How a sound is made from its notes.
+- The camera that follows the wanderer.
+- Device events, haptics and the canvas size.
+
+When you finish a change, tell which contract has each new rule.
+If a rule stays outside a contract, tell why.
+
+### Use a contract
+
+Do not edit a generated file.
 Change the manifest, then run `pnpm contract:compile`.
-The linters, Knip, archlint and the coverage do not examine the generated file.
+The linters, Knip, archlint and the coverage do not examine the generated files.
 
-Use the contract only through `runOperation`.
-Do not use a function of `acoustics` directly.
-Give a failed result to the shell as a `violation` event.
+Use a contract only through `runOperation`.
+Do not use a function of a domain core directly.
+In the core, give a failed result as a `violation` event.
+In the shell, log a failed result as an error, and count it as a violation.
+
+ESLint stops an import in the shell of a module of `src/core/` that holds rules.
+`eslint/shell.ts` lists the modules that the shell can import.
+If ESLint stops an import, put the rule in a contract.
+Do not add a module to the list to get past the error.
 
 Run `pnpm check:contract` and `pnpm test:contract` before you commit.
 CI runs both.

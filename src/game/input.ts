@@ -65,6 +65,15 @@ const stickAim = (touch: TouchState): Point | null =>
     }),
   )
 
+const steerOf = (held: Held, touch: TouchState): { left: boolean; right: boolean } => {
+  const result = runOperation(rules, 'steer_pad', {
+    left_key: held('left'),
+    right_key: held('right'),
+    drag: touch.x,
+  })
+  return result.ok ? result.value : { left: false, right: false }
+}
+
 const keysOf = (
   held: Held,
   pressed: (code: string) => boolean,
@@ -160,8 +169,7 @@ export const createInput = (canvas: HTMLCanvasElement): InputSource => {
     controls: (toWorld, hand) => {
       const mapped = keysOf(held, pressed)
       return {
-        left: held('left') || touch.x < -0.3,
-        right: held('right') || touch.x > 0.3,
+        ...steerOf(held, touch),
         jump: mapped.jump || touch.jump,
         pulse: mapped.pulse || mouse.left || touch.pulse,
         pebble: held('pebble') || mouse.right || touch.pebble,
