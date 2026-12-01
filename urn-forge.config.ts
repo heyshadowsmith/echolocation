@@ -14,7 +14,7 @@ export default defineConfig({
       manifest: 'contract/movement/movement.manifest.yaml',
       out: 'src/core/contract/movement',
       core: 'src/core/movement.ts',
-      shell: ['src/core/player.ts', 'src/core/walls.ts'],
+      shell: ['src/core/display.ts', 'src/core/player.ts', 'src/core/walls.ts'],
       features: 'contract/movement/features',
     },
     {

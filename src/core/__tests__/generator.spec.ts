@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { chasmChunk, climbChunk, descendChunk, ledgeChunk, level } from '../chunks'
 import { shaftChunk, towerChunk, wellChunk } from '../wall-chunks'
-import { tuning } from '../tuning'
+import { Arguments } from '../contract/movement/movement.generated'
+
+const moves = {
+  jumpSpeed: Arguments.outputs.take_off.jump.jump_is_full.rise,
+  flapSpeed: Arguments.outputs.take_off.flap.flap_is_a_small_hop.rise,
+  runSpeed: Arguments.outputs.steer.run.accelerates_toward_the_target.speed,
+  gravity: Arguments.outputs.fall.falling.falls_with_gravity.accel,
+}
 import { checkPiece, chunkCount, chunkKind, generateLevel, keyFor } from '../generator'
 import { between, mix, unit } from '../random'
 import type { Level } from '../types'
@@ -220,7 +227,7 @@ describe('stairs', () => {
 
 describe('flap chunks', () => {
   const roll = { seed: 5, hard: 0, height: 1300 }
-  const reach = tuning.jumpSpeed ** 2 / (2 * tuning.gravity)
+  const reach = moves.jumpSpeed ** 2 / (2 * moves.gravity)
 
   it('raise a ledge higher than one jump can reach', () => {
     const [low, high] = ledgeChunk({ x: 0, y: 900 }, roll).platforms
@@ -228,7 +235,7 @@ describe('flap chunks', () => {
   })
 
   it('raise a shaft higher than a jump and a flap can reach', () => {
-    const flap = tuning.flapSpeed ** 2 / (2 * tuning.gravity)
+    const flap = moves.flapSpeed ** 2 / (2 * moves.gravity)
     const { end } = shaftChunk({ x: 0, y: 900 }, roll)
     expect([900 - end.y, reach + flap < 270]).toStrictEqual([270, true])
   })
@@ -257,7 +264,7 @@ describe('flap chunks', () => {
 
   it('open a chasm wider than one jump can cross', () => {
     const [pit] = chasmChunk({ x: 0, y: 900 }, roll).platforms
-    const across = ((2 * tuning.jumpSpeed) / tuning.gravity) * tuning.runSpeed
+    const across = ((2 * moves.jumpSpeed) / moves.gravity) * moves.runSpeed
     expect([(pit?.w ?? 0) > across, pit?.mat]).toStrictEqual([true, 'hazard'])
   })
 })

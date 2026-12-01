@@ -1,6 +1,10 @@
 import { playerSize, tuning } from './tuning'
 import type { Controls, Platform, Player, Point, Sound } from './types'
-import { runOperation, type OperationResult } from './contract/movement/movement.generated'
+import {
+  Arguments,
+  runOperation,
+  type OperationResult,
+} from './contract/movement/movement.generated'
 import { faultOf, type Judged } from './faults'
 import { movement } from './movement'
 import { kickSound, moveBody, wallBeside, type Wall } from './walls'
@@ -207,7 +211,10 @@ export const stepPlayer = (
       ...(flapped ? flapOf(jumped.value) : []),
       ...(kicked ? [kickSound(player, wall)] : []),
     ],
-    jumped: jumped.value.vy < 0 && player.vy >= 0 && jumped.value.vy === -tuning.jumpSpeed,
+    jumped:
+      jumped.value.vy < 0 &&
+      player.vy >= 0 &&
+      jumped.value.vy === -Arguments.outputs.take_off.jump.jump_is_full.rise,
     flapped,
     kicked,
     faults: [
