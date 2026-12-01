@@ -34,6 +34,16 @@ watch(
   },
 )
 
+const moments = {
+  dead: { text: 'The dark takes you', color: 'text-[#FF2A4B]' },
+  escaped: { text: 'Threshold reached', color: 'text-[#FFD166]' },
+} as const
+
+const moment = computed(() => {
+  const status = view.value?.status
+  return status === 'dead' || status === 'escaped' ? moments[status] : undefined
+})
+
 const explore = () => {
   const seed = freshSeed()
   playing.value = true
@@ -138,8 +148,6 @@ onBeforeUnmount(() => {
         <span v-if="view.violations > 0" class="text-[#FF2A4B]">
           Contract violations {{ view.violations }}
         </span>
-        <span v-if="view.status === 'dead'" class="mt-3 text-[#FF2A4B]">The dark takes you</span>
-        <span v-if="view.status === 'escaped'" class="mt-3 text-[#FFD166]">Threshold reached</span>
       </div>
 
       <div
@@ -148,7 +156,17 @@ onBeforeUnmount(() => {
         class="card pointer-events-none absolute inset-0 flex items-center justify-center px-6 text-center text-2xl tracking-[0.3em] text-[#F5F5F5] uppercase sm:text-4xl"
         aria-hidden="true"
       >
-        {{ card.name }}
+        <span>{{ card.name }}</span>
+      </div>
+
+      <div
+        v-if="playing && moment"
+        :key="moment.text"
+        class="card moment pointer-events-none absolute inset-0 flex items-center justify-center px-6 text-center text-2xl tracking-[0.3em] uppercase sm:text-4xl"
+        :class="moment.color"
+        role="status"
+      >
+        <span>{{ moment.text }}</span>
       </div>
 
       <button
@@ -211,16 +229,19 @@ onBeforeUnmount(() => {
   background: rgb(5 5 5 / 0.9);
 }
 
-@keyframes card {
-  0% {
-    opacity: 1;
-    color: rgb(245 245 245 / 0);
-  }
+.card > span {
+  animation: card-text 2.6s ease-in-out forwards;
+}
 
-  25%,
+.moment,
+.moment > span {
+  animation-duration: 1.2s;
+}
+
+@keyframes card {
+  0%,
   55% {
     opacity: 1;
-    color: rgb(245 245 245 / 1);
   }
 
   100% {
@@ -228,8 +249,20 @@ onBeforeUnmount(() => {
   }
 }
 
+@keyframes card-text {
+  0% {
+    opacity: 0;
+  }
+
+  25%,
+  100% {
+    opacity: 1;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .card {
+  .card,
+  .card > span {
     animation-duration: 0.01s;
   }
 }
