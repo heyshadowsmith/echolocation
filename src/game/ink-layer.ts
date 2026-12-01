@@ -116,14 +116,14 @@ interface InkView {
   camera: Camera
   lite: boolean
   focus: Point
-  weight: number
+  thickness: number
 }
 
 const drawStroke = (context: Context, stroke: Stroke, time: number, view: InkView) => {
   const plain = inkLook(stroke, time)
   if (plain === undefined) return
-  const near = view.weight > 1 ? 1 : nearness(stroke, view.focus)
-  const thick = Math.max(1, view.weight * 0.8)
+  const near = view.thickness > 1 ? 1 : nearness(stroke, view.focus)
+  const thick = view.thickness
   const look = {
     ...plain,
     alpha: plain.alpha * near,

@@ -1,3 +1,5 @@
+import { runOperation } from '@/core/contract/echoes/domain.generated'
+import { echoes } from '@/core/echoes'
 import type { Game, Point } from '@/core/types'
 
 export interface Camera {
@@ -60,34 +62,41 @@ export const screenToWorld = (camera: Camera, screen: Point): Point => ({
   y: screen.y / camera.scale + camera.y,
 })
 
-const zoomTime = 2
+export interface Framed {
+  camera: Camera
+  thickness: number
+  sparse: boolean
+}
+
 const frameMargin = 0.92
 
-const ease = (value: number): number => value * value * (3 - 2 * value)
-
-export const zoomOf = (game: Game): number =>
-  game.status === 'escaped' ? ease(Math.min(1, game.statusTime / zoomTime)) : 0
-
-export const zoomOut = (
+export const frameThreshold = (
   camera: Camera,
-  size: { width: number; height: number },
-  amount: number,
-): Camera => {
-  if (amount <= 0) return camera
-  const whole = Math.min(camera.width / size.width, camera.height / size.height) * frameMargin
-  const scale = camera.scale ** (1 - amount) * whole ** amount
-  const from = {
-    x: camera.x + camera.width / camera.scale / 2,
-    y: camera.y + camera.height / camera.scale / 2,
+  game: Game,
+  report: (message: string) => void,
+): Framed => {
+  const plain = { camera, thickness: 1, sparse: false }
+  if (game.status !== 'escaped') return plain
+  const { width, height } = game.level
+  const result = runOperation(echoes, 'frame_threshold', {
+    lingered: game.statusTime,
+    scale: camera.scale,
+    whole: Math.min(camera.width / width, camera.height / height) * frameMargin,
+    from_x: camera.x + camera.width / camera.scale / 2,
+    from_y: camera.y + camera.height / camera.scale / 2,
+    to_x: width / 2,
+    to_y: height / 2,
+  })
+  if (!result.ok) {
+    report(
+      `frame_threshold: ${result.failures.map((failure) => failure.failure_message).join(', ')}`,
+    )
+    return plain
   }
-  const center = {
-    x: from.x + (size.width / 2 - from.x) * amount,
-    y: from.y + (size.height / 2 - from.y) * amount,
-  }
+  const { scale, x, y, thickness, sparse } = result.value
   return {
-    ...camera,
-    scale,
-    x: center.x - camera.width / scale / 2,
-    y: center.y - camera.height / scale / 2,
+    camera: { ...camera, scale, x: x - camera.width / scale / 2, y: y - camera.height / scale / 2 },
+    thickness,
+    sparse,
   }
 }

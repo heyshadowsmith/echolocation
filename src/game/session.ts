@@ -4,7 +4,7 @@ import { generateLevel } from '@/core/generator'
 import { handOf } from '@/core/pebbles'
 import type { Game } from '@/core/types'
 import { createSynth, type Synth } from './audio/synth'
-import { cameraFor, screenToWorld, zoomOf, zoomOut, type Camera } from './camera'
+import { cameraFor, frameThreshold, screenToWorld, type Camera } from './camera'
 import { controls as rules } from '@/core/controls'
 import { runOperation } from '@/core/contract/controls/domain.generated'
 import { createInput, type InputSource, type TouchState } from './input'
@@ -203,9 +203,11 @@ const viewOf = (state: State): Camera => {
 }
 
 const draw = (context: CanvasRenderingContext2D, state: State) => {
-  const view = viewOf(state)
-  const camera = zoomOut(view, state.game.level, zoomOf(state.game))
-  render(context, state.game, { ...state, camera, weight: view.scale / camera.scale })
+  const framed = frameThreshold(viewOf(state), state.game, (message) => {
+    console.error(message)
+    state.violations += 1
+  })
+  render(context, state.game, { ...state, ...framed })
 }
 
 const initialState = (canvas: HTMLCanvasElement): State => {

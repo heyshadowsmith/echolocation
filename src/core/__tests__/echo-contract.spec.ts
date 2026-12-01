@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import { runOperation } from '../contract/echoes/domain.generated'
+import { echoes } from '../echoes'
 import { chordAt, echoNotes, onBeat, pitchOf, tonic } from '../music'
 import { rayCount } from '../sonar'
 import { tensionOf } from '../tension'
@@ -53,5 +55,38 @@ describe('the echoes contract', () => {
     const wave = { x: 0, y: 0, radius: 0, born: 0, verb: 'tap' as const }
     const after = fadeWorld({ ...game, waves: [wave] }, 1 / 60)
     expect([eventKinds(after), after.waves]).toStrictEqual([['violation'], []])
+  })
+})
+
+describe('the ridges and the threshold view', () => {
+  it('lights the ridges for a clap or a loud sound, and leaves them for a quiet one', () => {
+    expect([
+      runOperation(echoes, 'light_ridges', { verb: 'clap', radius: 650, current: 0 }),
+      runOperation(echoes, 'light_ridges', { verb: 'tap', radius: 210, current: 0.5 }),
+    ]).toMatchObject([
+      { output: 'lit', value: { strength: 1 } },
+      { output: 'unlit', value: { strength: 0.5 } },
+    ])
+  })
+
+  it('rises over 0.3 seconds and fades over 8', () => {
+    const glow = (age: number) => runOperation(echoes, 'glow_ridges', { age, strength: 1 })
+    expect([glow(-1), glow(0.15), glow(4.3), glow(9)]).toMatchObject([
+      { value: { light: 0 } },
+      { value: { light: 0.5 } },
+      { value: { light: 0.25 } },
+      { value: { light: 0 } },
+    ])
+  })
+
+  it('pulls the camera back to the whole cave over 2 seconds', () => {
+    const view = { scale: 1, whole: 0.25, from_x: 100, from_y: 200, to_x: 2100, to_y: 600 }
+    expect([
+      runOperation(echoes, 'frame_threshold', { ...view, lingered: 0 }),
+      runOperation(echoes, 'frame_threshold', { ...view, lingered: 1 }),
+    ]).toMatchObject([
+      { value: { amount: 0, scale: 1, thickness: 1, sparse: false } },
+      { value: { amount: 0.5, scale: 0.4, x: 1100, y: 400, thickness: 2, sparse: true } },
+    ])
   })
 })

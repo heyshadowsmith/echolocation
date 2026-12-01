@@ -1,3 +1,5 @@
+import { runOperation } from '@/core/contract/echoes/domain.generated'
+import { echoes } from '@/core/echoes'
 import { noise } from '@/core/geometry'
 import type { Game, GameEvent, Platform, Stroke } from '@/core/types'
 
@@ -109,17 +111,31 @@ const loud = (event: GameEvent): number => {
   return 0
 }
 
-const glowRise = 0.3
-const glowFade = 8
+const reported = (operation: string, failures: readonly { failure_message: string }[]) => {
+  console.error(`${operation}: ${failures.map((failure) => failure.failure_message).join(', ')}`)
+}
 
 export const caveLight = (fx: Effects, time: number): number => {
-  const age = time - fx.glow.born
-  if (age < 0 || age > glowRise + glowFade) return 0
-  const shape =
-    age < glowRise
-      ? Math.sin(((age / glowRise) * Math.PI) / 2)
-      : (1 - (age - glowRise) / glowFade) ** 2
-  return fx.glow.strength * shape
+  const result = runOperation(echoes, 'glow_ridges', {
+    age: time - fx.glow.born,
+    strength: fx.glow.strength,
+  })
+  if (result.ok) return result.value.light
+  reported('glow_ridges', result.failures)
+  return 0
+}
+
+const lightRidges = (fx: Effects, game: Game, event: Extract<GameEvent, { kind: 'sound' }>) => {
+  const result = runOperation(echoes, 'light_ridges', {
+    verb: event.verb,
+    radius: event.radius,
+    current: caveLight(fx, game.time),
+  })
+  if (!result.ok) {
+    reported('light_ridges', result.failures)
+    return
+  }
+  if (result.output === 'lit') fx.glow = { born: game.time, strength: result.value.strength }
 }
 
 const remember = (fx: Effects, game: Game, event: GameEvent) => {
@@ -131,10 +147,7 @@ const remember = (fx: Effects, game: Game, event: GameEvent) => {
     fx.arcs.push({ x, y: player.y + player.h / 2, side, born: game.time })
   }
   if (event.kind === 'escape') fx.reveal = game.time
-  if (event.kind === 'sound' && (event.verb === 'clap' || event.radius >= 400)) {
-    const strength = Math.min(1, 0.4 + (0.6 * (event.radius - 210)) / 440)
-    fx.glow = { born: game.time, strength: Math.max(strength, caveLight(fx, game.time)) }
-  }
+  if (event.kind === 'sound') lightRidges(fx, game, event)
   fx.shake = Math.max(fx.shake, loud(event))
 }
 

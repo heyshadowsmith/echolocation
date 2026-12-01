@@ -16,6 +16,16 @@ const hunterThreat = (mode: string, distance: number): number => {
 const spiderThreat = (mode: string, distance: number): number =>
   mode === 'rush' ? 0.8 : Math.max(0, 0.5 * (1 - distance / 260))
 
+const ridges = { loud: 400, softest: 0.4, quietest: 210, span: 440, rise: 0.3, fade: 8 }
+const framing = { pull: 2, sparse: 1.5 }
+
+const ridgeLight = (age: number, strength: number): number => {
+  if (age < 0 || age > ridges.rise + ridges.fade) return 0
+  const rise = age / ridges.rise
+  const fade = 1 - (age - ridges.rise) / ridges.fade
+  return age < ridges.rise ? strength * rise * rise * (3 - 2 * rise) : strength * fade * fade
+}
+
 export const echoes = {
   place_note: ({ degree, root, mode_name }) => {
     const scale = modes[mode_name]
@@ -37,6 +47,33 @@ export const echoes = {
     answer('echo_order', {
       slots: [...new Set(slots)].sort((a, b) => a - b).slice(0, echoLimit),
     }),
+
+  light_ridges: ({ verb, radius, current }) =>
+    verb === 'clap' || radius >= ridges.loud
+      ? answer('lit', {
+          strength: Math.max(
+            current,
+            Math.min(1, ridges.softest + (0.6 * (radius - ridges.quietest)) / ridges.span),
+          ),
+        })
+      : answer('unlit', { strength: current }),
+
+  glow_ridges: ({ age, strength }) => answer('ridge_light', { light: ridgeLight(age, strength) }),
+
+  frame_threshold: ({ lingered, scale, whole, from_x, from_y, to_x, to_y }) => {
+    const t = Math.min(1, lingered / framing.pull)
+    const amount = t * t * (3 - 2 * t)
+    const framed = 1 / ((1 - amount) / scale + amount / whole)
+    const wider = scale / framed
+    return answer('view', {
+      amount,
+      scale: framed,
+      x: from_x + (to_x - from_x) * amount,
+      y: from_y + (to_y - from_y) * amount,
+      thickness: Math.max(1, wider * 0.8),
+      sparse: wider > framing.sparse,
+    })
+  },
 
   sweep_cave: ({ farthest }) =>
     answer('sweep', {

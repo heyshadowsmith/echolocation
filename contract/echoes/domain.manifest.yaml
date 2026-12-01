@@ -95,6 +95,96 @@ definitions:
     description: A yes or no
     type: boolean
 
+  verb:
+    description: What made a sound
+    type: string
+    rules:
+      - enum: [footstep, landing, tap, clap, pebble, chime, roll, flap, cry, crack]
+
+  scale:
+    description: How many screen pixels show one pixel of the cave
+    type: number
+    rules:
+      - exclusiveMinimum: 0
+
+  place:
+    description: A place along one axis of the cave, in pixels
+    type: number
+
+  cave_sound:
+    description: A sound, and how bright the background ridges glow when it rings out
+    type: object
+    properties:
+      - verb: verb
+      - radius: radius
+      - current: level
+    rules:
+      - required: [verb, radius, current]
+
+  lit:
+    description: The ridges glow again from this strength
+    type: object
+    properties:
+      - strength: level
+    rules:
+      - required: [strength]
+
+  unlit:
+    description: The sound is too quiet to light the ridges
+    type: object
+    properties:
+      - strength: level
+    rules:
+      - required: [strength]
+
+  ridge_request:
+    description: The time since the ridges were lit, and the strength they were lit with
+    type: object
+    properties:
+      - age: age
+      - strength: level
+    rules:
+      - required: [age, strength]
+
+  ridge_light:
+    description: How bright the ridges glow now
+    type: object
+    properties:
+      - light: level
+    rules:
+      - required: [light]
+
+  view_request:
+    description: >-
+      The time at the threshold, the scale of the view on the wanderer and of the view on the whole cave,
+      and the centers of both views
+    type: object
+    properties:
+      - lingered: seconds
+      - scale: scale
+      - whole: scale
+      - from_x: place
+      - from_y: place
+      - to_x: place
+      - to_y: place
+    rules:
+      - required: [lingered, scale, whole, from_x, from_y, to_x, to_y]
+
+  view:
+    description: >-
+      How far the camera has pulled back, its scale and center,
+      how thick the ink is drawn, and if the view is too wide for the dust and the glow of the ink
+    type: object
+    properties:
+      - amount: level
+      - scale: scale
+      - x: place
+      - y: place
+      - thickness: scale
+      - sparse: flag
+    rules:
+      - required: [amount, scale, x, y, thickness, sparse]
+
   threat_mode:
     description: What a hunter or a spider does
     type: string
@@ -322,6 +412,46 @@ rules:
       && input.slots.filter(other, other < slot).all(other, output.slots.exists(kept, kept == other)))
     failure_message: The echo must ring the first 8 steps of the grid, in order
 
+  lights_the_ridges:
+    description: >-
+      A clap, or a sound of 400 pixels or more, lights the ridges from 0.4 for the softest clap
+      to 1 for a sound of 650 pixels, and never dims a brighter glow
+    rule: >-
+      (input.verb == 'clap' || input.radius >= 400.0)
+      && output.strength == math.greatest(input.current, math.least(1.0, 0.4 + 0.6 * (input.radius - 210.0) / 440.0))
+    failure_message: A clap or a loud sound must light the ridges by its size
+  leaves_the_ridges_dark:
+    description: A quieter sound leaves the glow as it is
+    rule: input.verb != 'clap' && input.radius < 400.0 && output.strength == input.current
+    failure_message: Only a quiet sound that is not a clap leaves the ridges as they are
+
+  fades_slowly:
+    description: >-
+      The glow rises smoothly over 0.3 seconds, then fades to black over 8 seconds
+    rule: >-
+      cel.bind(rise, input.age / 0.3, cel.bind(fade, 1.0 - (input.age - 0.3) / 8.0,
+      math.abs(output.light - (input.age < 0.0 || input.age > 8.3 ? 0.0
+      : (input.age < 0.3 ? input.strength * rise * rise * (3.0 - 2.0 * rise)
+      : input.strength * fade * fade))) <= 0.000000001))
+    failure_message: The ridges must rise in 0.3 seconds and fade over 8 seconds
+
+  pulls_back_over_the_cave:
+    description: >-
+      At the threshold the camera pulls back smoothly over 2 seconds,
+      widening its view and moving its center evenly from the wanderer to the whole cave.
+      The ink grows thicker as the view widens, and a view more than 1.5 times wider drops the dust and the glow of the ink
+    rule: >-
+      cel.bind(t, math.least(1.0, input.lingered / 2.0),
+      cel.bind(amount, t * t * (3.0 - 2.0 * t),
+      cel.bind(scale, 1.0 / ((1.0 - amount) / input.scale + amount / input.whole),
+      math.abs(output.amount - amount) <= 0.000000001
+      && math.abs(output.scale - scale) <= 0.000000001 * input.scale
+      && math.abs(output.x - (input.from_x + (input.to_x - input.from_x) * amount)) <= 0.000001
+      && math.abs(output.y - (input.from_y + (input.to_y - input.from_y) * amount)) <= 0.000001
+      && math.abs(output.thickness - math.greatest(1.0, input.scale / scale * 0.8)) <= 0.000001
+      && output.sparse == (input.scale / scale > 1.5))))
+    failure_message: The camera must pull back over 2 seconds to the whole cave
+
   sweeps_the_whole_cave:
     description: >-
       At the threshold, ink spreads from the exit to the farthest surface in 2 seconds,
@@ -393,6 +523,25 @@ operations:
     input: echo_request
     output:
       - echo_order: [rings_in_order]
+
+  light_ridges:
+    description: Decide if a sound lights the ridges in the background, and how bright
+    input: cave_sound
+    output:
+      - lit: [lights_the_ridges]
+      - unlit: [leaves_the_ridges_dark]
+
+  glow_ridges:
+    description: Give how bright the ridges in the background glow now
+    input: ridge_request
+    output:
+      - ridge_light: [fades_slowly]
+
+  frame_threshold:
+    description: Give the view of the camera while the wanderer stands at the threshold
+    input: view_request
+    output:
+      - view: [pulls_back_over_the_cave]
 
   sweep_cave:
     description: Plan the ink that draws the whole cave when the wanderer reaches the threshold
