@@ -64,7 +64,7 @@ describe('stepAim', () => {
   })
 
   it('does nothing without the button', () => {
-    expect(stepAim(player, idle)).toStrictEqual({ player, thrown: undefined })
+    expect(stepAim(player, idle)).toStrictEqual({ player, thrown: undefined, faults: [] })
   })
 })
 

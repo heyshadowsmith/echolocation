@@ -1,4 +1,5 @@
 import { runOperation, type OperationResult } from './contract/creatures/domain.generated'
+import { revealAfter } from './acts'
 import { creatures } from './creatures'
 import { faultOf, type Judged } from './faults'
 import { centerOf, distance } from './geometry'
@@ -100,6 +101,9 @@ export const stepHunter = (
 ): Judged<Hunter> => {
   const moved = move(hunter, dt)
   const touched = touchedByWave(centerOf(moved.value), waves, time, dt)
-  const revealed = touched ? tuning.hunterRevealTime : Math.max(0, moved.value.revealed - dt)
-  return { value: { ...moved.value, revealed }, faults: moved.faults }
+  const shown = revealAfter(touched, moved.value.revealed, dt)
+  return {
+    value: { ...moved.value, revealed: shown.value },
+    faults: [...moved.faults, ...shown.faults],
+  }
 }

@@ -1,0 +1,364 @@
+manifest:
+  namespace: echolocation
+  domain: actions
+  version: 0.1.0
+
+definitions:
+  seconds:
+    description: A time in seconds
+    type: number
+    rules:
+      - minimum: 0
+
+  step:
+    description: The length of one step of the game in seconds
+    type: number
+    rules:
+      - exclusiveMinimum: 0
+      - maximum: 0.25
+
+  velocity:
+    description: A speed in pixels per second, which is negative upward or to the left
+    type: number
+
+  amount:
+    description: A number from 0 to 1
+    type: number
+    rules:
+      - minimum: 0
+      - maximum: 1
+
+  count:
+    description: A count of times
+    type: integer
+    rules:
+      - minimum: 0
+
+  flag:
+    description: A yes or no
+    type: boolean
+
+  axis:
+    description: The axis of a bounce
+    type: string
+    rules:
+      - enum: [x, y]
+
+  facing:
+    description: The way the wanderer faces, -1 for the left or 1 for the right
+    type: integer
+    rules:
+      - minimum: -1
+      - maximum: 1
+      - turned
+
+  voice_request:
+    description: The pulse key and the charge of the voice
+    type: object
+    properties:
+      - pulsing: flag
+      - charging: flag
+      - charge: seconds
+      - dt: step
+    rules:
+      - required: [pulsing, charging, charge, dt]
+
+  charging_voice:
+    description: The voice charges while the key is held
+    type: object
+    properties:
+      - charge: seconds
+    rules:
+      - required: [charge]
+
+  quiet:
+    description: No key, no charge, no sound
+    type: object
+    properties:
+      - charge: seconds
+    rules:
+      - required: [charge]
+
+  tap:
+    description: A short press makes a tap pulse
+    type: object
+    properties:
+      - charge: seconds
+    rules:
+      - required: [charge]
+
+  clap:
+    description: A long press makes a charged clap
+    type: object
+    properties:
+      - intensity: amount
+    rules:
+      - required: [intensity]
+
+  throw_request:
+    description: The direction of a throw
+    type: object
+    properties:
+      - aim_x: velocity
+      - aim_y: velocity
+    rules:
+      - required: [aim_x, aim_y]
+
+  thrown:
+    description: The speed of a thrown pebble
+    type: object
+    properties:
+      - vx: velocity
+      - vy: velocity
+    rules:
+      - required: [vx, vy]
+
+  face_request:
+    description: The aim of a throw and the way the wanderer faces
+    type: object
+    properties:
+      - aim_x: velocity
+      - facing: facing
+    rules:
+      - required: [aim_x, facing]
+
+  faced:
+    description: The way the wanderer faces while it aims
+    type: object
+    properties:
+      - facing: facing
+    rules:
+      - required: [facing]
+
+  bounce_request:
+    description: A pebble that hits a wall or a floor
+    type: object
+    properties:
+      - axis: axis
+      - speed: velocity
+      - across: velocity
+    rules:
+      - required: [axis, speed, across]
+
+  bounced:
+    description: The pebble after the bounce, and the force of the impact
+    type: object
+    properties:
+      - speed: velocity
+      - across: velocity
+      - intensity: amount
+    rules:
+      - required: [speed, across, intensity]
+
+  flight_request:
+    description: A pebble in flight
+    type: object
+    properties:
+      - bounces: count
+      - age: seconds
+      - struck: flag
+    rules:
+      - required: [bounces, age, struck]
+
+  spent:
+    description: The pebble stops
+    type: object
+    properties:
+      - bounces: count
+    rules:
+      - required: [bounces]
+
+  flying:
+    description: The pebble flies on
+    type: object
+    properties:
+      - bounces: count
+    rules:
+      - required: [bounces]
+
+  arm_request:
+    description: The rest of the arm after a throw
+    type: object
+    properties:
+      - thrown: flag
+      - cooldown: seconds
+      - dt: step
+    rules:
+      - required: [thrown, cooldown, dt]
+
+  arm:
+    description: The rest that is left
+    type: object
+    properties:
+      - cooldown: seconds
+    rules:
+      - required: [cooldown]
+
+  chime_request:
+    description: A Resonance Chime and one step of time
+    type: object
+    properties:
+      - remaining: seconds
+      - pulse_timer: velocity
+      - dt: step
+    rules:
+      - required: [remaining, pulse_timer, dt]
+
+  chime:
+    description: The chime after one step, and if it pulses
+    type: object
+    properties:
+      - remaining: seconds
+      - pulse_timer: velocity
+      - pulses: flag
+    rules:
+      - required: [remaining, pulse_timer, pulses]
+
+  reveal_request:
+    description: A thing that a wave may touch in one step
+    type: object
+    properties:
+      - touched: flag
+      - revealed: seconds
+      - dt: step
+    rules:
+      - required: [touched, revealed, dt]
+
+  shown:
+    description: How long the thing stays shown
+    type: object
+    properties:
+      - revealed: seconds
+    rules:
+      - required: [revealed]
+
+rules:
+  turned:
+    description: The wanderer always faces one way or the other
+    rule: self != 0
+    failure_message: The wanderer must face left or right
+
+  holds_the_key:
+    description: While the key is held, the charge grows by each step, from 0 at the first step
+    rule: 'input.pulsing && output.charge == (input.charging ? input.charge + input.dt : 0.0)'
+    failure_message: A held key must grow the charge
+  stays_quiet:
+    description: With no key and no charge, nothing sounds
+    rule: '!input.pulsing && !input.charging && output.charge == 0.0'
+    failure_message: Only no key and no charge are quiet
+  taps_on_a_short_press:
+    description: A release before 0.2 seconds of charge makes a tap
+    rule: '!input.pulsing && input.charging && input.charge < 0.2 && output.charge == input.charge'
+    failure_message: Only a press shorter than 0.2 seconds taps
+  claps_on_a_long_press:
+    description: A release after 0.2 seconds makes a clap, which reaches its full force after one more second
+    rule: >-
+      !input.pulsing && input.charging && input.charge >= 0.2
+      && output.intensity == math.least(1.0, (input.charge - 0.2) / 1.0)
+    failure_message: A press of 0.2 seconds or longer must clap, with a force that grows for one second
+
+  flies_at_throwing_speed:
+    description: A pebble leaves the hand at 620 pixels per second along the aim, or stays still with no aim
+    rule: >-
+      (input.aim_x == 0.0 && input.aim_y == 0.0)
+      ? (output.vx == 0.0 && output.vy == 0.0)
+      : (math.abs(output.vx * output.vx + output.vy * output.vy - 384400.0) <= 0.01
+      && math.abs(output.vx * input.aim_y - output.vy * input.aim_x) <= 0.001 * (math.abs(input.aim_x) + math.abs(input.aim_y))
+      && output.vx * input.aim_x + output.vy * input.aim_y > 0.0)
+    failure_message: A throw must fly at 620 pixels per second along the aim
+
+  faces_the_aim:
+    description: The wanderer turns to an aim more than 0.1 to one side, and else keeps its facing
+    rule: >-
+      output.facing == (input.aim_x > 0.1 ? 1 : (input.aim_x < -0.1 ? -1 : input.facing))
+    failure_message: The wanderer must face the side of the aim
+
+  bounces_back:
+    description: A bounce turns the speed back at 55 percent, slows a sideways speed to 80 percent on a floor, and gives a force that grows to 1 at 700
+    rule: >-
+      output.speed == -input.speed * 0.55
+      && output.across == (input.axis == 'y' ? input.across * 0.8 : input.across)
+      && output.intensity == math.least(1.0, math.abs(input.speed) / 700.0)
+    failure_message: A bounce must turn back at 55 percent with a force that grows to 700
+
+  stops:
+    description: A pebble stops when it strikes a chime, after 3 bounces, or after 6 seconds
+    rule: (input.struck || input.bounces >= 3 || input.age >= 6.0) && output.bounces == input.bounces
+    failure_message: Only a pebble that struck a chime, bounced 3 times or flew 6 seconds stops
+  flies_on:
+    description: A pebble flies on while none of the ends comes
+    rule: '!(input.struck || input.bounces >= 3 || input.age >= 6.0) && output.bounces == input.bounces'
+    failure_message: A pebble must stop when it strikes a chime, bounces 3 times or flies 6 seconds
+
+  rests_after_a_throw:
+    description: After a throw, the arm rests 0.45 seconds, and the rest counts down to 0
+    rule: 'output.cooldown == (input.thrown ? 0.45 : math.greatest(0.0, input.cooldown - input.dt))'
+    failure_message: The arm must rest 0.45 seconds after a throw
+
+  rings_and_pulses:
+    description: A ringing chime counts down, and sends a pulse each 0.9 seconds while it rings
+    rule: >-
+      cel.bind(remaining, math.greatest(0.0, input.remaining - input.dt),
+      cel.bind(timer, input.remaining > 0.0 ? input.pulse_timer - input.dt : 0.0,
+      output.remaining == remaining
+      && output.pulses == (remaining > 0.0 && input.pulse_timer <= input.dt)
+      && output.pulse_timer == (timer <= 0.0 && remaining > 0.0 ? 0.9 : timer)))
+    failure_message: A chime must count down and pulse each 0.9 seconds while it rings
+
+  shows_after_a_wave:
+    description: A wave shows a thing for 1.3 seconds, and the time counts down to 0
+    rule: 'output.revealed == (input.touched ? 1.3 : math.greatest(0.0, input.revealed - input.dt))'
+    failure_message: A wave must show a thing for 1.3 seconds
+
+operations:
+  voice:
+    description: Decide if the pulse key charges the voice, taps, claps or does nothing
+    input: voice_request
+    output:
+      - charging_voice: [holds_the_key]
+      - quiet: [stays_quiet]
+      - tap: [taps_on_a_short_press]
+      - clap: [claps_on_a_long_press]
+
+  throw_pebble:
+    description: Give the speed of a pebble that the wanderer throws
+    input: throw_request
+    output:
+      - thrown: [flies_at_throwing_speed]
+
+  face_aim:
+    description: Decide which way the wanderer faces while it aims
+    input: face_request
+    output:
+      - faced: [faces_the_aim]
+
+  bounce_pebble:
+    description: Bounce a pebble off a wall or a floor
+    input: bounce_request
+    output:
+      - bounced: [bounces_back]
+
+  retire_pebble:
+    description: Decide if a pebble stops
+    input: flight_request
+    output:
+      - spent: [stops]
+      - flying: [flies_on]
+
+  cool_arm:
+    description: Give the rest of the arm after one step
+    input: arm_request
+    output:
+      - arm: [rests_after_a_throw]
+
+  ring_chime:
+    description: Count down a ringing chime, and decide if it pulses
+    input: chime_request
+    output:
+      - chime: [rings_and_pulses]
+
+  reveal:
+    description: Decide how long a thing stays shown after a wave
+    input: reveal_request
+    output:
+      - shown: [shows_after_a_wave]

@@ -1,10 +1,12 @@
+import { coolArm, faceAim } from './acts'
+import type { Judged } from './faults'
 import { stepPebble, throwPebble } from './pebbles'
-import { tuning } from './tuning'
 import type { Chime, Controls, Pebble, Platform, Player, Point } from './types'
 
 export interface AimStep {
   player: Player
   thrown: Pebble | undefined
+  faults: readonly string[]
 }
 
 const previewFrames = 75
@@ -15,28 +17,22 @@ export const defaultAim = (player: Player): Point => ({ x: player.facing, y: -0.
 export const steeringOf = (player: Player, controls: Controls): Controls =>
   player.aiming ? { ...controls, left: false, right: false } : controls
 
-const facingFor = (player: Player, aim: Point): 1 | -1 => {
-  if (aim.x > 0.1) return 1
-  return aim.x < -0.1 ? -1 : player.facing
-}
-
 const hold = (player: Player, controls: Controls): AimStep => {
-  if (player.aiming) {
-    const aim = controls.aim ?? player.aim
-    return { player: { ...player, aim, facing: facingFor(player, aim) }, thrown: undefined }
-  }
-  if (player.cooldown > 0) return { player, thrown: undefined }
-  const aim = controls.aim ?? defaultAim(player)
+  if (!player.aiming && player.cooldown > 0) return { player, thrown: undefined, faults: [] }
+  const aim = controls.aim ?? (player.aiming ? player.aim : defaultAim(player))
+  const facing = faceAim(aim, player.facing)
   return {
-    player: { ...player, aiming: true, aim, facing: facingFor(player, aim) },
+    player: { ...player, aiming: true, aim, facing: facing.value },
     thrown: undefined,
+    faults: facing.faults,
   }
 }
 
 export const stepAim = (player: Player, controls: Controls): AimStep => {
   if (controls.pebble) return hold(player, controls)
-  if (!player.aiming) return { player, thrown: undefined }
-  return { player: { ...player, aiming: false }, thrown: throwPebble(player, player.aim) }
+  if (!player.aiming) return { player, thrown: undefined, faults: [] }
+  const thrown = throwPebble(player, player.aim)
+  return { player: { ...player, aiming: false }, thrown: thrown.value, faults: thrown.faults }
 }
 
 interface Flight {
@@ -61,8 +57,8 @@ export const pebblePath = (
         points: sampled ? [...flight.points, { x: next.x, y: next.y }] : flight.points,
       }
     },
-    { pebble: throwPebble(player, player.aim), points: [] },
+    { pebble: throwPebble(player, player.aim).value, points: [] },
   ).points
 
-export const cooledDown = (player: Player, thrown: boolean, dt: number): number =>
-  thrown ? tuning.pebbleCooldown : Math.max(0, player.cooldown - dt)
+export const cooledDown = (player: Player, thrown: boolean, dt: number): Judged<number> =>
+  coolArm(thrown, player.cooldown, dt)

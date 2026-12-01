@@ -24,17 +24,17 @@ const pebble = (values: Partial<Pebble>): Pebble => ({
 
 describe('throwPebble', () => {
   it('throws along the aim at full speed, from the hand', () => {
-    const thrown = throwPebble(player, { x: 3, y: -4 })
+    const thrown = throwPebble(player, { x: 3, y: -4 }).value
     expect([thrown.x, thrown.y, thrown.vx, thrown.vy]).toStrictEqual([109, 108, 372, -496])
   })
 
   it('throws straight up', () => {
-    const thrown = throwPebble(player, { x: 0, y: -1 })
+    const thrown = throwPebble(player, { x: 0, y: -1 }).value
     expect([thrown.vx, thrown.vy]).toStrictEqual([0, -620])
   })
 
   it('does not fail for an aim with no direction', () => {
-    const thrown = throwPebble(player, { x: 0, y: 0 })
+    const thrown = throwPebble(player, { x: 0, y: 0 }).value
     expect([thrown.vx, thrown.vy]).toStrictEqual([0, 0])
   })
 })
@@ -96,7 +96,7 @@ describe('bounce sounds', () => {
         const step = state.pebble && stepPebble(state.pebble, room, [], dt)
         return { pebble: step?.pebble, sounds: [...state.sounds, ...(step?.sounds ?? [])] }
       },
-      { pebble: throwPebble(player, { x: Math.cos(angle), y: Math.sin(angle) }), sounds: [] },
+      { pebble: throwPebble(player, { x: Math.cos(angle), y: Math.sin(angle) }).value, sounds: [] },
     ).sounds
 
   const sounds = angles.flatMap((angle) => bounces(angle))

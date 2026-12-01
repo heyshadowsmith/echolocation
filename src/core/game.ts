@@ -6,6 +6,7 @@ import { createLedges, stepLedges } from './ledges'
 import { stepPebble } from './pebbles'
 import { createPlayer, stepPlayer } from './player'
 import { strikeCreatures } from './slaying'
+import { revealAfter, ringChime, voiceOf } from './acts'
 import { violationsOf } from './faults'
 import { inkLife } from './sonar'
 import { alertSpider, createSpider, spiderCenter, stepSpider } from './spiders'
@@ -38,26 +39,45 @@ export const createGame = (level: Level, deaths: number): Game =>
     { x: level.spawn.x + 9, y: level.spawn.y + 10, verb: 'tap', surface: 'air', intensity: 0 },
   )
 
-const voiceOf = (player: Player): Sound => ({
+const soundOf = (player: Player): Sound => ({
   ...centerOf(player),
   verb: 'tap',
   surface: 'air',
   intensity: 0,
 })
 
-const pulse = (
-  player: Player,
-  controls: Controls,
-  dt: number,
-): readonly [Player, readonly Sound[]] => {
-  if (controls.pulse) {
-    return [{ ...player, charging: true, charge: player.charging ? player.charge + dt : 0 }, []]
-  }
-  if (!player.charging) return [player, []]
+interface Voiced {
+  player: Player
+  sounds: readonly Sound[]
+  faults: readonly string[]
+}
+
+const pulse = (player: Player, controls: Controls, dt: number): Voiced => {
+  const voice = voiceOf(
+    { pulsing: controls.pulse, charging: player.charging, charge: player.charge },
+    dt,
+  )
+  const { faults } = voice
   const released = { ...player, charging: false, charge: 0 }
-  if (player.charge < tuning.tapTime) return [released, [voiceOf(player)]]
-  const intensity = Math.min(1, (player.charge - tuning.tapTime) / tuning.fullCharge)
-  return [released, [{ ...voiceOf(player), verb: 'clap', intensity }]]
+  switch (voice.value.kind) {
+    case 'charge': {
+      return {
+        player: { ...player, charging: true, charge: voice.value.charge },
+        sounds: [],
+        faults,
+      }
+    }
+    case 'quiet': {
+      return { player, sounds: [], faults }
+    }
+    case 'tap': {
+      return { player: released, sounds: [soundOf(player)], faults }
+    }
+    case 'clap': {
+      const clap: Sound = { ...soundOf(player), verb: 'clap', intensity: voice.value.intensity }
+      return { player: released, sounds: [clap], faults }
+    }
+  }
 }
 
 const actPlayer = (game: Game, controls: Controls, dt: number): Game => {
@@ -68,23 +88,25 @@ const actPlayer = (game: Game, controls: Controls, dt: number): Game => {
     game.level.platforms,
     dt,
   )
-  const [player, voice] = pulse(step.player, controls, dt)
+  const voiced = pulse(step.player, controls, dt)
+  const { player } = voiced
   const { thrown } = aimed
   const throwing = thrown !== undefined
+  const rest = cooledDown(player, throwing, dt)
   const events: readonly GameEvent[] = [
     ...(step.jumped ? [{ kind: 'jump' } as const] : []),
     ...(step.flapped ? [{ kind: 'flap' } as const] : []),
     ...(step.kicked ? [{ kind: 'kick' } as const] : []),
-    ...violationsOf(step.faults),
+    ...violationsOf([...aimed.faults, ...step.faults, ...voiced.faults, ...rest.faults]),
     ...(throwing ? [{ kind: 'throw' } as const] : []),
   ]
   const moved = {
     ...game,
-    player: { ...player, cooldown: cooledDown(player, throwing, dt) },
+    player: { ...player, cooldown: rest.value },
     pebbles: thrown === undefined ? game.pebbles : [...game.pebbles, thrown],
     events: [...game.events, ...events],
   }
-  return emitSounds(moved, [...step.sounds, ...voice])
+  return emitSounds(moved, [...step.sounds, ...voiced.sounds])
 }
 
 const actPebbles = (game: Game, dt: number): Game => {
@@ -94,6 +116,7 @@ const actPebbles = (game: Game, dt: number): Game => {
   const moved = {
     ...game,
     pebbles: steps.flatMap((step) => (step.pebble === undefined ? [] : [step.pebble])),
+    events: [...game.events, ...violationsOf(steps.flatMap((step) => step.faults))],
   }
   const struck = steps.flatMap((step) => step.struck)
   const slain = strikeCreatures(moved)
@@ -102,27 +125,32 @@ const actPebbles = (game: Game, dt: number): Game => {
 }
 
 const actChimes = (game: Game, dt: number): Game => {
-  const ticked = game.chimes.map((chime) => {
-    const remaining = Math.max(0, chime.remaining - dt)
-    const pulseTimer = chime.remaining > 0 ? chime.pulseTimer - dt : 0
-    const revealed = touchedByWave(chime, game.waves, game.time, dt)
-      ? tuning.hunterRevealTime
-      : Math.max(0, chime.revealed - dt)
+  const steps = game.chimes.map((chime) => {
+    const ringing = ringChime(chime.remaining, chime.pulseTimer, dt)
+    const touched = touchedByWave(chime, game.waves, game.time, dt)
+    const shown = revealAfter(touched, chime.revealed, dt)
     return {
-      ...chime,
-      remaining,
-      revealed,
-      pulseTimer: pulseTimer <= 0 && remaining > 0 ? tuning.chimePulseInterval : pulseTimer,
+      chime: {
+        ...chime,
+        remaining: ringing.value.remaining,
+        pulseTimer: ringing.value.pulse_timer,
+        revealed: shown.value,
+      },
+      pulses: ringing.value.pulses,
+      faults: [...ringing.faults, ...shown.faults],
     }
   })
-  const pulses: readonly Sound[] = game.chimes.flatMap((chime, index) => {
-    const after = ticked[index]
-    const fired = after !== undefined && after.remaining > 0 && chime.pulseTimer <= dt
-    return fired
-      ? [{ x: chime.x, y: chime.y, verb: 'chime', surface: 'air', intensity: 0 } as const]
-      : []
-  })
-  return emitSounds({ ...game, chimes: ticked }, pulses)
+  const pulses: readonly Sound[] = steps.flatMap((step) =>
+    step.pulses
+      ? [{ x: step.chime.x, y: step.chime.y, verb: 'chime', surface: 'air', intensity: 0 } as const]
+      : [],
+  )
+  const ticked = {
+    ...game,
+    chimes: steps.map((step) => step.chime),
+    events: [...game.events, ...violationsOf(steps.flatMap((step) => step.faults))],
+  }
+  return emitSounds(ticked, pulses)
 }
 
 const actEyes = (game: Game, dt: number): Game => {

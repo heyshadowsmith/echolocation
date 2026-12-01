@@ -1,4 +1,5 @@
 import { runOperation } from './contract/creatures/domain.generated'
+import { revealAfter } from './acts'
 import { creatures } from './creatures'
 import { faultOf } from './faults'
 import { touchedByWave } from './hunters'
@@ -66,9 +67,9 @@ export const stepEye = (eye: Eye, game: Game, dt: number): EyeStep => {
     spin: eye.spin + (x - eye.x) / eye.radius,
   }
   const touched = touchedByWave(rolled, game.waves, game.time, dt)
-  const revealed = touched ? tuning.hunterRevealTime : Math.max(0, rolled.revealed - dt)
-  const moved = { ...rolled, revealed, clatter }
-  return { eye: moved, sounds: clatters ? [clatterOf(moved, game)] : [], faults: [] }
+  const shown = revealAfter(touched, rolled.revealed, dt)
+  const moved = { ...rolled, revealed: shown.value, clatter }
+  return { eye: moved, sounds: clatters ? [clatterOf(moved, game)] : [], faults: shown.faults }
 }
 
 export const eyeBox = (eye: Eye): Box => ({

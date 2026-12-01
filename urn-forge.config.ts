@@ -22,5 +22,11 @@ export default defineConfig({
       core: 'src/core/creatures.ts',
       features: 'contract/creatures/features',
     },
+    {
+      manifest: 'contract/actions/domain.manifest.yaml',
+      out: 'src/core/contract/actions',
+      core: 'src/core/actions.ts',
+      features: 'contract/actions/features',
+    },
   ],
 })

@@ -21,7 +21,7 @@ describe('the creatures contract', () => {
     const moved = stepHunter(hunter, [], 0, 0)
     expect([operation(alerted.faults), operation(moved.faults), moved.value.x]).toStrictEqual([
       ['alert_hunter'],
-      ['move_hunter'],
+      ['move_hunter', 'reveal'],
       100,
     ])
   })
@@ -31,7 +31,7 @@ describe('the creatures contract', () => {
     const moved = stepSpider(spider, [], 0, 0)
     expect([operation(alerted.faults), operation(moved.faults), moved.value.y]).toStrictEqual([
       ['alert_spider'],
-      ['move_spider'],
+      ['move_spider', 'reveal'],
       300,
     ])
   })
