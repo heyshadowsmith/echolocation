@@ -1,5 +1,5 @@
 import { runOperation, type OperationResult } from './contract/creatures/creatures.generated'
-import { revealAfter } from './acts'
+import { revealAfter, revealTime } from './acts'
 import { creatures } from './creatures'
 import { faultOf, type Judged } from './faults'
 import { centerOf, distance } from './geometry'
@@ -34,7 +34,7 @@ export const alertHunter = (hunter: Hunter, target: Point): Judged<Hunter> => {
       ...hunter,
       mode: 'charge',
       targetX: result.value.target_x,
-      revealed: tuning.hunterRevealTime,
+      revealed: revealTime,
     },
     faults: [],
   }

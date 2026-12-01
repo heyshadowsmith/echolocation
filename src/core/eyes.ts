@@ -1,9 +1,8 @@
 import { Arguments, runOperation } from './contract/creatures/creatures.generated'
-import { revealAfter } from './acts'
+import { revealAfter, revealTime } from './acts'
 import { creatures } from './creatures'
 import { faultOf } from './faults'
 import { touchedByWave } from './hunters'
-import { tuning } from './tuning'
 import type { Box, Eye, EyeSpot, Game, Platform, Sound, SoundSurface } from './types'
 
 const sizes = Arguments.definitions.eye_roll.sized_by_kind
@@ -91,5 +90,5 @@ export const hatch = (nest: Eye): readonly Eye[] =>
     dir,
     spin: nest.spin,
     clatter: dir === 1 ? roll.clatters_steadily.seconds / 2 : 0,
-    revealed: tuning.hunterRevealTime,
+    revealed: revealTime,
   }))

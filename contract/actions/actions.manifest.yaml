@@ -2,7 +2,7 @@ manifest:
   namespace: echolocation
   domain: actions
   description: How the wanderer taps, claps and throws pebbles, how a pebble bounces, and how long things show
-  version: 0.1.0
+  version: 0.1.1
 
 definitions:
   seconds:
@@ -34,6 +34,34 @@ definitions:
     type: integer
     rules:
       - minimum: 0
+
+  full:
+    description: The time in seconds after a tap that a clap takes to reach its full force
+    type: number
+
+  pace:
+    description: A speed in pixels per second
+    type: number
+
+  dead_zone:
+    description: The part of an aim to one side that does not turn the wanderer
+    type: number
+
+  share:
+    description: The part of a speed that a bounce keeps
+    type: number
+
+  skid:
+    description: The part of a sideways speed that a bounce on a floor keeps
+    type: number
+
+  impact:
+    description: The speed in pixels per second of a bounce with its full force
+    type: number
+
+  bounces:
+    description: The number of bounces that ends the flight of a pebble
+    type: integer
 
   flag:
     description: A yes or no
@@ -248,68 +276,78 @@ rules:
     rule: '!input.pulsing && !input.charging && output.charge == 0.0'
     failure_message: Only no key and no charge are quiet
   taps_on_a_short_press:
-    description: A release before 0.2 seconds of charge makes a tap
-    rule: '!input.pulsing && input.charging && input.charge < 0.2 && output.charge == input.charge'
-    failure_message: Only a press shorter than 0.2 seconds taps
+    description: A release before the time of a tap makes a tap
+    parameters: [seconds]
+    rule: '!input.pulsing && input.charging && input.charge < seconds && output.charge == input.charge'
+    failure_message: Only a press shorter than {seconds} seconds taps
   claps_on_a_long_press:
-    description: A release after 0.2 seconds makes a clap, which reaches its full force after one more second
+    description: A release after the time of a tap makes a clap, which reaches its full force after a while
+    parameters: [seconds, full]
     rule: >-
-      !input.pulsing && input.charging && input.charge >= 0.2
-      && output.intensity == math.least(1.0, (input.charge - 0.2) / 1.0)
-    failure_message: A press of 0.2 seconds or longer must clap, with a force that grows for one second
+      !input.pulsing && input.charging && input.charge >= seconds
+      && output.intensity == math.least(full, (input.charge - seconds) / full)
+    failure_message: A press of {seconds} seconds or longer must clap, with a force that grows for {full} seconds
 
   flies_at_throwing_speed:
-    description: A pebble leaves the hand at 620 pixels per second along the aim, or stays still with no aim
+    description: A pebble leaves the hand at its pace along the aim, or stays still with no aim
+    parameters: [pace]
     rule: >-
       (input.aim_x == 0.0 && input.aim_y == 0.0)
       ? (output.vx == 0.0 && output.vy == 0.0)
-      : (math.abs(output.vx * output.vx + output.vy * output.vy - 384400.0) <= 0.01
+      : (math.abs(output.vx * output.vx + output.vy * output.vy - pace * pace) <= 0.01
       && math.abs(output.vx * input.aim_y - output.vy * input.aim_x) <= 0.001 * (math.abs(input.aim_x) + math.abs(input.aim_y))
       && output.vx * input.aim_x + output.vy * input.aim_y > 0.0)
-    failure_message: A throw must fly at 620 pixels per second along the aim
+    failure_message: A throw must fly at {pace} pixels per second along the aim
 
   faces_the_aim:
-    description: The wanderer turns to an aim more than 0.1 to one side, and else keeps its facing
+    description: The wanderer turns to an aim to one side more than its dead zone, and else keeps its facing
+    parameters: [dead_zone]
     rule: >-
-      output.facing == (input.aim_x > 0.1 ? 1 : (input.aim_x < -0.1 ? -1 : input.facing))
+      output.facing == (input.aim_x > dead_zone ? 1 : (input.aim_x < -dead_zone ? -1 : input.facing))
     failure_message: The wanderer must face the side of the aim
 
   bounces_back:
-    description: A bounce turns the speed back at 55 percent, slows a sideways speed to 80 percent on a floor, and gives a force that grows to 1 at 700
+    description: A bounce turns the speed back at its share, slows a sideways speed on a floor, and gives a force that grows to 1 at the impact speed
+    parameters: [share, skid, impact]
     rule: >-
-      output.speed == -input.speed * 0.55
-      && output.across == (input.axis == 'y' ? input.across * 0.8 : input.across)
-      && output.intensity == math.least(1.0, math.abs(input.speed) / 700.0)
-    failure_message: A bounce must turn back at 55 percent with a force that grows to 700
+      output.speed == -input.speed * share
+      && output.across == (input.axis == 'y' ? input.across * skid : input.across)
+      && output.intensity == math.least(1.0, math.abs(input.speed) / impact)
+    failure_message: A bounce must turn back at {share} of the speed with a force that grows to {impact}
 
   stops:
-    description: A pebble stops when it strikes a chime, after 3 bounces, or after 6 seconds
-    rule: (input.struck || input.bounces >= 3 || input.age >= 6.0) && output.bounces == input.bounces
-    failure_message: Only a pebble that struck a chime, bounced 3 times or flew 6 seconds stops
+    description: A pebble stops when it strikes a chime, after its bounces, or after its time
+    parameters: [bounces, seconds]
+    rule: (input.struck || input.bounces >= bounces || input.age >= seconds) && output.bounces == input.bounces
+    failure_message: Only a pebble that struck a chime, bounced {bounces} times or flew {seconds} seconds stops
   flies_on:
     description: A pebble flies on while none of the ends comes
-    rule: '!(input.struck || input.bounces >= 3 || input.age >= 6.0) && output.bounces == input.bounces'
-    failure_message: A pebble must stop when it strikes a chime, bounces 3 times or flies 6 seconds
+    parameters: [bounces, seconds]
+    rule: '!(input.struck || input.bounces >= bounces || input.age >= seconds) && output.bounces == input.bounces'
+    failure_message: A pebble must stop when it strikes a chime, bounces {bounces} times or flies {seconds} seconds
 
   rests_after_a_throw:
-    description: After a throw, the arm rests 0.45 seconds, and the rest counts down to 0
-    rule: 'output.cooldown == (input.thrown ? 0.45 : math.greatest(0.0, input.cooldown - input.dt))'
-    failure_message: The arm must rest 0.45 seconds after a throw
+    description: After a throw, the arm rests for a while, and the rest counts down to 0
+    parameters: [seconds]
+    rule: 'output.cooldown == (input.thrown ? seconds : math.greatest(0.0, input.cooldown - input.dt))'
+    failure_message: The arm must rest {seconds} seconds after a throw
 
   rings_and_pulses:
-    description: A ringing chime counts down, and sends a pulse each 0.9 seconds while it rings
+    description: A ringing chime counts down, and sends a pulse at a steady time while it rings
+    parameters: [seconds]
     rule: >-
       cel.bind(remaining, math.greatest(0.0, input.remaining - input.dt),
       cel.bind(timer, input.remaining > 0.0 ? input.pulse_timer - input.dt : 0.0,
       output.remaining == remaining
       && output.pulses == (remaining > 0.0 && input.pulse_timer <= input.dt)
-      && output.pulse_timer == (timer <= 0.0 && remaining > 0.0 ? 0.9 : timer)))
-    failure_message: A chime must count down and pulse each 0.9 seconds while it rings
+      && output.pulse_timer == (timer <= 0.0 && remaining > 0.0 ? seconds : timer)))
+    failure_message: A chime must count down and pulse each {seconds} seconds while it rings
 
   shows_after_a_wave:
-    description: A wave shows a thing for 1.3 seconds, and the time counts down to 0
-    rule: 'output.revealed == (input.touched ? 1.3 : math.greatest(0.0, input.revealed - input.dt))'
-    failure_message: A wave must show a thing for 1.3 seconds
+    description: A wave shows a thing for a while, and the time counts down to 0
+    parameters: [seconds]
+    rule: 'output.revealed == (input.touched ? seconds : math.greatest(0.0, input.revealed - input.dt))'
+    failure_message: A wave must show a thing for {seconds} seconds
 
 operations:
   voice:
@@ -318,48 +356,48 @@ operations:
     output:
       - charging_voice: [holds_the_key]
       - quiet: [stays_quiet]
-      - tap: [taps_on_a_short_press]
-      - clap: [claps_on_a_long_press]
+      - tap: [taps_on_a_short_press: 0.2]
+      - clap: [claps_on_a_long_press: { seconds: 0.2, full: 1 }]
 
   throw_pebble:
     description: Give the speed of a pebble that the wanderer throws
     input: throw_request
     output:
-      - thrown: [flies_at_throwing_speed]
+      - thrown: [flies_at_throwing_speed: 620]
 
   face_aim:
     description: Decide which way the wanderer faces while it aims
     input: face_request
     output:
-      - faced: [faces_the_aim]
+      - faced: [faces_the_aim: 0.1]
 
   bounce_pebble:
     description: Bounce a pebble off a wall or a floor
     input: bounce_request
     output:
-      - bounced: [bounces_back]
+      - bounced: [bounces_back: { share: 0.55, skid: 0.8, impact: 700 }]
 
   retire_pebble:
     description: Decide if a pebble stops
     input: flight_request
     output:
-      - spent: [stops]
-      - flying: [flies_on]
+      - spent: [stops: { bounces: 3, seconds: 6 }]
+      - flying: [flies_on: { bounces: 3, seconds: 6 }]
 
   cool_arm:
     description: Give the rest of the arm after one step
     input: arm_request
     output:
-      - arm: [rests_after_a_throw]
+      - arm: [rests_after_a_throw: 0.45]
 
   ring_chime:
     description: Count down a ringing chime, and decide if it pulses
     input: chime_request
     output:
-      - chime: [rings_and_pulses]
+      - chime: [rings_and_pulses: 0.9]
 
   reveal:
     description: Decide how long a thing stays shown after a wave
     input: reveal_request
     output:
-      - shown: [shows_after_a_wave]
+      - shown: [shows_after_a_wave: 1.3]

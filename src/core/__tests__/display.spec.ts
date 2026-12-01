@@ -1,3 +1,4 @@
+import { revealTime } from '../acts'
 import { describe, expect, it } from 'vitest'
 import { chargeShare, exitShare, runShare, shownShare, waveFront } from '../display'
 import { Arguments } from '../contract/movement/movement.generated'
@@ -13,7 +14,7 @@ import { tuning } from '../tuning'
 describe('display shares', () => {
   it('turns times and speeds into parts of their full value', () => {
     expect([
-      shownShare(tuning.hunterRevealTime),
+      shownShare(revealTime),
       chargeShare(99),
       exitShare(0),
       runShare(-moves.runSpeed),

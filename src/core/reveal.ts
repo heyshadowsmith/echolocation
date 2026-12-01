@@ -1,3 +1,4 @@
+import { revealTime } from './acts'
 import { runOperation } from './contract/echoes/echoes.generated'
 import { echoes } from './echoes'
 import { faultOf, violationsOf } from './faults'
@@ -97,7 +98,7 @@ export const revealCave = (game: Game): Game => {
     nx: surface.nx,
     ny: surface.ny,
   }))
-  const shown = { revealed: tuning.hunterRevealTime }
+  const shown = { revealed: revealTime }
   return {
     ...game,
     strokes: [...game.strokes, ...strokes],

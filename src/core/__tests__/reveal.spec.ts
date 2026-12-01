@@ -1,3 +1,4 @@
+import { revealTime } from '../acts'
 import { describe, expect, it } from 'vitest'
 import { revealCave } from '../reveal'
 import { tuning } from '../tuning'
@@ -35,7 +36,7 @@ describe('revealCave', () => {
       ...revealed.spiders,
       ...revealed.chimes,
     ].map((thing) => thing.revealed)
-    expect(new Set(seen)).toStrictEqual(new Set([tuning.hunterRevealTime]))
+    expect(new Set(seen)).toStrictEqual(new Set([revealTime]))
   })
 
   it('reports a cave it cannot measure, and still draws it', () => {

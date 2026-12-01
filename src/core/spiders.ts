@@ -1,9 +1,8 @@
 import { runOperation, type OperationResult } from './contract/creatures/creatures.generated'
-import { revealAfter } from './acts'
+import { revealAfter, revealTime } from './acts'
 import { creatures } from './creatures'
 import { faultOf, type Judged } from './faults'
 import { touchedByWave } from './hunters'
-import { tuning } from './tuning'
 import type { Box, Point, Spider, SpiderSpot, Wave } from './types'
 
 const size = 9
@@ -40,7 +39,7 @@ export const alertSpider = (spider: Spider, target: Point): Judged<Spider> => {
       ...spider,
       mode: 'rush',
       targetY: result.value.target_y,
-      revealed: tuning.hunterRevealTime,
+      revealed: revealTime,
     },
     faults: [],
   }

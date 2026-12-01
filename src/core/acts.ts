@@ -1,7 +1,12 @@
 import { actions } from './actions'
-import { runOperation } from './contract/actions/actions.generated'
+import { Arguments, runOperation } from './contract/actions/actions.generated'
 import { faultOf, type Judged } from './faults'
 import type { Point } from './types'
+
+export const revealTime = Arguments.outputs.reveal.shown.shows_after_a_wave.seconds
+
+const clap = Arguments.outputs.voice.clap.claps_on_a_long_press
+export const fullVoice = clap.seconds + clap.full
 
 const kept = <T>(value: T): Judged<T> => ({ value, faults: [] })
 
