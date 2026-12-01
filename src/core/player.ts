@@ -1,12 +1,14 @@
 import { clamp, overlaps } from './geometry'
 import { playerSize, tuning } from './tuning'
 import type { Controls, Platform, Player, Point, Sound, SoundSurface } from './types'
+import { canKick, kickOff, kickSound, slideDown, wallBeside, type Wall } from './walls'
 
 export interface PlayerStep {
   player: Player
   sounds: readonly Sound[]
   jumped: boolean
   flapped: boolean
+  kicked: boolean
 }
 
 export const createPlayer = (spawn: Point): Player => ({
@@ -25,6 +27,7 @@ export const createPlayer = (spawn: Point): Player => ({
   charging: false,
   jumpHeld: false,
   flapped: false,
+  lock: 0,
   aiming: false,
   aim: { x: 1, y: -0.75 },
   cooldown: 0,
@@ -79,7 +82,7 @@ const moveY = (player: Player, solids: readonly Platform[], dt: number): Player 
     { ...player, y: player.y + player.vy * dt, grounded: false, ground: 'air' },
   )
 
-const jumpFrom = (player: Player, controls: Controls, dt: number): Player => {
+const jumpFrom = (player: Player, controls: Controls, dt: number, wall: Wall): Player => {
   const pressed = controls.jump && !player.jumpHeld
   const buffer = pressed ? tuning.jumpBuffer : Math.max(0, player.buffer - dt)
   const coyote = player.grounded ? tuning.coyoteTime : Math.max(0, player.coyote - dt)
@@ -89,6 +92,7 @@ const jumpFrom = (player: Player, controls: Controls, dt: number): Player => {
   if (buffer > 0 && coyote > 0) {
     return { ...base, vy: -tuning.jumpSpeed, buffer: 0, coyote: 0, grounded: false }
   }
+  if (pressed && canKick(player, wall)) return kickOff(base, wall)
   return pressed && !flapped && !player.grounded
     ? { ...base, vy: -tuning.flapSpeed, buffer: 0, flapped: true }
     : base
@@ -127,15 +131,29 @@ export const stepPlayer = (
   dt: number,
 ): PlayerStep => {
   const solids = solidsOf(platforms)
-  const vx = runVelocity(player, controls, dt)
-  const jumped = jumpFrom({ ...player, vx, facing: facingOf(player, vx) }, controls, dt)
-  const falling = { ...jumped, vy: Math.min(tuning.maxFall, jumped.vy + tuning.gravity * dt) }
+  const wall = wallBeside(player, solids)
+  const vx = player.lock > 0 ? player.vx : runVelocity(player, controls, dt)
+  const steered = {
+    ...player,
+    vx,
+    facing: facingOf(player, vx),
+    lock: Math.max(0, player.lock - dt),
+  }
+  const jumped = jumpFrom(steered, controls, dt, wall)
+  const kicked = jumped.lock > steered.lock
+  const gravity = { ...jumped, vy: Math.min(tuning.maxFall, jumped.vy + tuning.gravity * dt) }
+  const falling = kicked ? gravity : slideDown(gravity, controls, wall)
   const moved = moveY(moveX(falling, solids, dt), solids, dt)
   const flapped = jumped.flapped && !player.flapped
   return {
     player: moved,
-    sounds: [...landing(falling, moved), ...(flapped ? flapOf(jumped) : [])],
+    sounds: [
+      ...landing(falling, moved),
+      ...(flapped ? flapOf(jumped) : []),
+      ...(kicked ? [kickSound(player, wall)] : []),
+    ],
     jumped: jumped.vy < 0 && player.vy >= 0 && jumped.vy === -tuning.jumpSpeed,
     flapped,
+    kicked,
   }
 }

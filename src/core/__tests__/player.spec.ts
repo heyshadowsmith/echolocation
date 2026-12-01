@@ -154,6 +154,44 @@ describe('stepPlayer', () => {
     expect([landed.flapped, run.steps.some((step) => step.flapped)]).toStrictEqual([false, true])
   })
 
+  it('slides slowly down a wall that it pushes into', () => {
+    const air = { ...createPlayer({ x: 282, y: 300 }), vy: 600 }
+    const run = play(air, [floor, wall], repeat(right, 5))
+    expect(run.player.vy).toBe(200)
+  })
+
+  it('kicks up and away from a wall while it falls, with a tap on the wall', () => {
+    const air = { ...createPlayer({ x: 282, y: 300 }), vy: 300, flapped: true }
+    const step = stepPlayer(air, { ...right, jump: true }, [floor, wall], 1 / 60)
+    expect([
+      step.kicked,
+      step.player.vx,
+      step.player.vy,
+      step.player.flapped,
+      step.sounds.map((sound) => [sound.verb, sound.surface]),
+    ]).toStrictEqual([true, -270, -620 + 35, false, [['landing', 'stone']]])
+  })
+
+  it('flaps instead of kicking while it still rises beside a wall', () => {
+    const air = { ...createPlayer({ x: 282, y: 300 }), vy: -100 }
+    const step = stepPlayer(air, { ...right, jump: true }, [floor, wall], 1 / 60)
+    expect([step.kicked, step.flapped]).toStrictEqual([false, true])
+  })
+
+  it('kicks off a wall on its left too, and holds its course for a moment', () => {
+    const air = { ...createPlayer({ x: 81, y: 300 }), vy: 300 }
+    const kicked = stepPlayer(air, { ...left, jump: true }, [floor, leftWall], 1 / 60).player
+    const run = play(kicked, [floor, leftWall], repeat(left, 6))
+    expect([kicked.vx, run.player.vx]).toStrictEqual([270, 270])
+  })
+
+  it('kicks off moss without a sound', () => {
+    const mossWall: Platform = { ...wall, mat: 'moss' }
+    const air = { ...createPlayer({ x: 282, y: 300 }), vy: 300 }
+    const step = stepPlayer(air, { ...right, jump: true }, [floor, mossWall], 1 / 60)
+    expect(step.sounds.map((sound) => sound.surface)).toStrictEqual(['moss'])
+  })
+
   it('walks without a sound on stone', () => {
     expect(sounds(play(standing(), [floor], repeat(right, 120)))).toStrictEqual([])
   })

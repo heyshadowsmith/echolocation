@@ -51,6 +51,7 @@ const remember = (anim: Anim, event: GameEvent, game: Game) => {
   if (event.kind === 'jump' && Math.abs(game.player.vx) > 150) anim.flip = { at, value: 1 }
   if (event.kind === 'throw') anim.throw = { at, value: 1 }
   if (event.kind === 'flap') anim.flap = { at, value: 1 }
+  if (event.kind === 'kick') anim.flip = { at, value: 1 }
   if (event.kind === 'slain') {
     anim.remains = [...anim.remains, { x: event.x, y: event.y, creature: event.creature, at }]
   }
@@ -58,7 +59,9 @@ const remember = (anim: Anim, event: GameEvent, game: Game) => {
     anim.flinch = { at, value: Math.sign(event.hunter.x - game.player.x) || 1 }
   }
   if (event.kind !== 'sound') return
-  if (event.verb === 'landing') anim.landed = { at, value: event.radius / 330 }
+  if (event.verb === 'landing' && game.player.grounded) {
+    anim.landed = { at, value: event.radius / 330 }
+  }
   if (event.verb === 'clap') anim.clap = { at, value: 1 }
   if (event.verb === 'tap') anim.tap = { at, value: 1 }
 }

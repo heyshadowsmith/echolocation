@@ -69,6 +69,7 @@ const actPlayer = (game: Game, controls: Controls, dt: number): Game => {
   const events: readonly GameEvent[] = [
     ...(step.jumped ? [{ kind: 'jump' } as const] : []),
     ...(step.flapped ? [{ kind: 'flap' } as const] : []),
+    ...(step.kicked ? [{ kind: 'kick' } as const] : []),
     ...(throwing ? [{ kind: 'throw' } as const] : []),
   ]
   const moved = {

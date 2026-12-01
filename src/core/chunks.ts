@@ -241,3 +241,27 @@ export const ledgeChunk = (cursor: Cursor, roll: Roll): Piece => {
     y,
   })
 }
+
+export const shaftChunk = (cursor: Cursor, roll: Roll): Piece => {
+  const { y } = cursor
+  const run = Math.round(between(roll.seed, 1, 120, 180))
+  const gap = Math.round(between(roll.seed, 2, 75, 90))
+  const top = level(y - 270)
+  const cliff = cursor.x + run + 30 + gap
+  const w = Math.round(between(roll.seed, 3, 220, 300))
+  const pillar: Platform = {
+    x: cursor.x + run,
+    y: top - 60,
+    w: 30,
+    h: y - 70 - (top - 60),
+    mat: 'stone',
+  }
+  return piece(
+    [
+      ground({ x: cursor.x, y, w: cliff - cursor.x }, roll),
+      pillar,
+      ground({ x: cliff, y: top, w }, roll),
+    ],
+    { x: cliff + w, y: top },
+  )
+}

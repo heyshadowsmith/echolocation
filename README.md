@@ -35,6 +35,11 @@ The flap always gives its full hop, even if you release the button quickly.
 It makes a soft flutter that paints the cave near you, and a hunter can hear it.
 When you land, you can flap again.
 
+Push into a wall in the air to slide slowly down it.
+Jump while you slide down a wall to kick up and away from it.
+Each kick gives the flap back, thus you can climb between two walls.
+A kick taps the wall and sends a small sonar wave, but a kick off Velvet Moss is silent.
+
 While you aim a pebble, you cannot walk, but you can jump and flap.
 On a keyboard, press `Space` to jump while you hold `F`, because `W` and the up arrow aim.
 A dotted arc shows the path of the pebble to the first bounce.
@@ -94,7 +99,7 @@ When you reach its exit, the game goes back to the menu.
 The generator builds each cavern from chunks.
 The chunks are runs, spike pits, stepping stones, moss bridges and chime gauntlets.
 There are also floors with a rolling eye, and hunter corridors with moss catwalks.
-Chasms and high ledges need a flap.
+Chasms and high ledges need a flap, and tall shafts need wall jumps.
 Each gap and step stays in the limits of a jump.
 A test runs a bot through 144 generated caverns, and the bot must finish each one.
 

@@ -242,6 +242,7 @@ export const playEvent = (mixer: Mixer, event: GameEvent, listener: Point) => {
       return
     }
     case 'flap':
+    case 'kick':
     case 'resonance':
     case 'violation':
   }

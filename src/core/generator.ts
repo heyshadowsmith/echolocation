@@ -6,6 +6,7 @@ import {
   gauntletChunk,
   hunterChunk,
   ledgeChunk,
+  shaftChunk,
   mossChunk,
   pitChunk,
   runChunk,
@@ -31,6 +32,7 @@ export type ChunkKind =
   | 'climb'
   | 'chasm'
   | 'ledge'
+  | 'shaft'
 
 const height = 1300
 const start: Cursor = { x: 330, y: 600 }
@@ -47,6 +49,7 @@ const builders: Readonly<Record<ChunkKind, (cursor: Cursor, roll: Roll) => Piece
   climb: climbChunk,
   chasm: chasmChunk,
   ledge: ledgeChunk,
+  shaft: shaftChunk,
 }
 
 const weightsFor = (depth: number, index: number): readonly (readonly [ChunkKind, number])[] => {
@@ -63,6 +66,7 @@ const weightsFor = (depth: number, index: number): readonly (readonly [ChunkKind
     ['climb', 1.2],
     ['chasm', index > 0 ? 1.2 : 0],
     ['ledge', index > 0 ? 1.2 : 0],
+    ['shaft', index > 0 ? 1 : 0],
   ]
 }
 

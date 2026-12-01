@@ -74,6 +74,7 @@ export interface Player extends Box {
   charging: boolean
   jumpHeld: boolean
   flapped: boolean
+  lock: number
   aiming: boolean
   aim: Point
   cooldown: number
@@ -155,6 +156,7 @@ export type GameEvent =
   | { kind: 'resonance'; x: number; y: number }
   | { kind: 'jump' }
   | { kind: 'flap' }
+  | { kind: 'kick' }
   | { kind: 'throw' }
   | { kind: 'slain'; creature: 'hunter' | 'eye'; x: number; y: number }
   | { kind: 'death'; cause: string }

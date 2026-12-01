@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { chasmChunk, climbChunk, descendChunk, ledgeChunk, level } from '../chunks'
+import { chasmChunk, climbChunk, descendChunk, ledgeChunk, level, shaftChunk } from '../chunks'
 import { tuning } from '../tuning'
 import { chunkCount, chunkKind, generateLevel, keyFor } from '../generator'
 import { between, mix, unit } from '../random'
@@ -45,7 +45,18 @@ describe('chunkKind', () => {
 
   it('keeps hunters and chime gauntlets out of the first depth', () => {
     expect(kinds(1)).toStrictEqual(
-      new Set(['run', 'pit', 'stones', 'moss', 'eye', 'descend', 'climb', 'chasm', 'ledge']),
+      new Set([
+        'run',
+        'pit',
+        'stones',
+        'moss',
+        'eye',
+        'descend',
+        'climb',
+        'chasm',
+        'ledge',
+        'shaft',
+      ]),
     )
   })
 
@@ -63,6 +74,7 @@ describe('chunkKind', () => {
         'climb',
         'chasm',
         'ledge',
+        'shaft',
       ]),
     )
   })
@@ -170,6 +182,12 @@ describe('flap chunks', () => {
   it('raise a ledge higher than one jump can reach', () => {
     const [low, high] = ledgeChunk({ x: 0, y: 900 }, roll).platforms
     expect([(low?.y ?? 0) - (high?.y ?? 0), reach < 120]).toStrictEqual([120, true])
+  })
+
+  it('raise a shaft higher than a jump and a flap can reach', () => {
+    const flap = tuning.flapSpeed ** 2 / (2 * tuning.gravity)
+    const { end } = shaftChunk({ x: 0, y: 900 }, roll)
+    expect([900 - end.y, reach + flap < 270]).toStrictEqual([270, true])
   })
 
   it('open a chasm wider than one jump can cross', () => {
