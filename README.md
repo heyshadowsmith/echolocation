@@ -35,7 +35,10 @@ The flap always gives its full hop, even if you release the button quickly.
 It makes a soft flutter that paints the cave near you, and a hunter can hear it.
 When you land, you can flap again.
 
-While you aim a pebble, you stand still and a dotted arc shows its path to the first bounce.
+While you aim a pebble, you cannot walk, but you can jump and flap.
+On a keyboard, press `Space` to jump while you hold `F`, because `W` and the up arrow aim.
+A dotted arc shows the path of the pebble to the first bounce.
+
 Velvet Moss absorbs landings and pebbles.
 A clap or a pebble makes a Resonance Chime pulse for 8 seconds.
 An Acoustophobe charges the origin of a sound, not your position.

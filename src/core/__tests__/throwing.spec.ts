@@ -22,9 +22,9 @@ describe('steeringOf', () => {
     expect(steeringOf(player, controls)).toBe(controls)
   })
 
-  it('stops the steps and the jump of a player who aims', () => {
+  it('stops the steps of a player who aims, but keeps the jump', () => {
     const controls = steeringOf({ ...player, aiming: true }, { ...idle, right: true, jump: true })
-    expect([controls.right, controls.jump]).toStrictEqual([false, false])
+    expect([controls.right, controls.jump]).toStrictEqual([false, true])
   })
 })
 

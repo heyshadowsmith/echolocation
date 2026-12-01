@@ -126,13 +126,16 @@ export const createInput = (canvas: HTMLCanvasElement): InputSource => {
     [canvas, 'mousemove', track],
   ] as const)
 
+  const keyAiming = () => held('pebble')
+  const pressed = (code: string) => keys.has(code)
+
   return {
     touch,
     controls: (toWorld, hand) => ({
       left: held('left') || touch.x < -0.3,
       right: held('right') || touch.x > 0.3,
-      jump: held('jump') || touch.jump,
-      pulse: held('pulse') || mouse.left || touch.pulse,
+      jump: (keyAiming() ? pressed('Space') : held('jump')) || touch.jump,
+      pulse: (keyAiming() ? pressed('KeyE') : held('pulse')) || mouse.left || touch.pulse,
       pebble: held('pebble') || mouse.right || touch.pebble,
       aim: mouseAim(mouse, toWorld, hand) ?? keyAim(held) ?? stickAim(touch),
     }),

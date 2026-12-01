@@ -13,7 +13,7 @@ const previewEvery = 3
 export const defaultAim = (player: Player): Point => ({ x: player.facing, y: -0.75 })
 
 export const steeringOf = (player: Player, controls: Controls): Controls =>
-  player.aiming ? { ...controls, left: false, right: false, jump: false } : controls
+  player.aiming ? { ...controls, left: false, right: false } : controls
 
 const facingFor = (player: Player, aim: Point): 1 | -1 => {
   if (aim.x > 0.1) return 1

@@ -8,6 +8,7 @@ const keyboard: readonly (readonly [string, string])[] = [
   ['Pulse', 'tap Space, E or click'],
   ['Clap', 'hold Space, then release'],
   ['Pebble', 'hold F, aim with the arrows, release'],
+  ['Jump while aiming', 'Space, while F is held'],
   ['Aim', 'or hold the right button and point'],
 ]
 
@@ -18,6 +19,7 @@ const touchscreen: readonly (readonly [string, string])[] = [
   ['Pulse', 'tap or swipe up on the sound pad'],
   ['Clap', 'swipe up and hold, then release'],
   ['Pebble', 'pull back on the sound pad, release'],
+  ['Jump while aiming', 'touch the jump button'],
 ]
 </script>
 

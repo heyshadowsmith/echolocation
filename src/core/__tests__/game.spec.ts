@@ -68,10 +68,12 @@ describe('stepGame', () => {
     expect([thrown?.vx, (thrown?.vy ?? 0) < 0]).toStrictEqual([0, true])
   })
 
-  it('stands still while it aims', () => {
+  it('does not walk while it aims, but can jump', () => {
     const start = settled(quietRoom)
-    const aiming = run(start, { ...idle, pebble: true, right: true, jump: true }, 30)
-    expect([aiming.player.x, aiming.player.vy]).toStrictEqual([start.player.x, start.player.vy])
+    const aiming = run(start, { ...idle, pebble: true, right: true, jump: true }, 10)
+    expect([aiming.player.x, aiming.player.aiming, aiming.player.y < start.player.y]).toStrictEqual(
+      [start.player.x, true, true],
+    )
   })
 
   it('cannot aim again while the arm rests', () => {
