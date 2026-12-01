@@ -1,9 +1,23 @@
-import { answer, type DomainCore } from './contract/creatures/creatures.generated'
-import { tuning } from './tuning'
+import { answer, Arguments, type DomainCore } from './contract/creatures/creatures.generated'
+
+const { outputs } = Arguments
+const hunter = {
+  patrol: outputs.move_hunter.patrol_step.walks_slowly_on_its_beat.pace,
+  charge: outputs.move_hunter.charge_step.sprints_toward_the_sound.pace,
+  search: outputs.move_hunter.arrival.searches_for_a_while.seconds,
+}
+const roll = outputs.roll_eye.rolled.rolls_at_its_speed
+const clatterTime = outputs.roll_eye.rolled.clatters_steadily.seconds
+const spider = {
+  crawl: outputs.move_spider.crawl_step.crawls_slowly_on_its_wall.pace,
+  rush: outputs.move_spider.rush_step.rushes_toward_the_sound.pace,
+  wait: outputs.move_spider.lurk.lurks_for_a_while.seconds,
+}
+const young = outputs.hit_creature.hatched.bursts_into_two
 
 const eyeFactor = (kind: 'eye' | 'nest' | 'hatchling'): number => {
-  if (kind === 'nest') return tuning.nestSpeed
-  return kind === 'hatchling' ? tuning.hatchlingSpeed : 1
+  if (kind === 'nest') return roll.nest_pace
+  return kind === 'hatchling' ? roll.hatchling_pace : 1
 }
 
 const along = (from: number, target: number, stride: number) => {
@@ -24,15 +38,15 @@ const bounce = (next: number, dir: number, floor: { low: number; high: number })
 export const creatures = {
   move_hunter: ({ mode, x, w, min_x, max_x, dir, target_x, timer, dt }) => {
     if (mode === 'patrol') {
-      const next = x + dir * tuning.hunterPatrolSpeed * dt
+      const next = x + dir * hunter.patrol * dt
       if (next <= min_x) return answer('patrol_step', { x: min_x, dir: 1 })
       if (next + w >= max_x) return answer('patrol_step', { x: max_x - w, dir: -1 })
       return answer('patrol_step', { x: next, dir })
     }
     if (mode === 'charge') {
-      const step = along(x, target_x, tuning.hunterChargeSpeed * dt)
+      const step = along(x, target_x, hunter.charge * dt)
       return step.near
-        ? answer('arrival', { x: target_x, timer: tuning.hunterSearchTime })
+        ? answer('arrival', { x: target_x, timer: hunter.search })
         : answer('charge_step', { x: step.at, dir: step.dir })
     }
     return timer > dt ? answer('search_step', { timer: timer - dt }) : answer('calm', { x })
@@ -42,28 +56,28 @@ export const creatures = {
     answer('charge_order', { target_x: Math.min(max_x - w, Math.max(min_x, target_x - w / 2)) }),
 
   roll_eye: ({ kind, x, radius, dir, min_x, max_x, clatter, dt }) => {
-    const next = x + dir * tuning.eyeSpeed * eyeFactor(kind) * dt
+    const next = x + dir * roll.pace * eyeFactor(kind) * dt
     const bounced = bounce(next, dir, { low: min_x + radius, high: max_x - radius })
     const remaining = clatter - dt
     const clatters = remaining <= 0
     return answer('rolled', {
       ...bounced,
-      clatter: clatters ? tuning.eyeClatter : remaining,
+      clatter: clatters ? clatterTime : remaining,
       clatters,
     })
   },
 
   move_spider: ({ mode, y, dir, min_y, max_y, target_y, timer, dt }) => {
     if (mode === 'crawl') {
-      const next = y + dir * tuning.spiderCrawl * dt
+      const next = y + dir * spider.crawl * dt
       if (next <= min_y) return answer('crawl_step', { y: min_y, dir: 1 })
       if (next >= max_y) return answer('crawl_step', { y: max_y, dir: -1 })
       return answer('crawl_step', { y: next, dir })
     }
     if (mode === 'rush') {
-      const step = along(y, target_y, tuning.spiderRush * dt)
+      const step = along(y, target_y, spider.rush * dt)
       return step.near
-        ? answer('lurk', { y: target_y, timer: tuning.spiderWait })
+        ? answer('lurk', { y: target_y, timer: spider.wait })
         : answer('rush_step', { y: step.at, dir: step.dir })
     }
     return timer > dt ? answer('wait_step', { timer: timer - dt }) : answer('resume', { y })
@@ -79,6 +93,6 @@ export const creatures = {
 
   hit_creature: ({ creature }) =>
     creature === 'nest'
-      ? answer('hatched', { young: 2, radius: 7, speed: tuning.hatchlingSpeed })
+      ? answer('hatched', { young: 2, radius: young.hatchling_radius, speed: young.hatchling_pace })
       : answer('slain', { creature }),
 } satisfies DomainCore
