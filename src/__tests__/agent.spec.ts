@@ -16,16 +16,16 @@ describe('agent access', () => {
       labels.filter((label) => !label),
       'unnamed components',
     ).toStrictEqual([])
-    expect(labels).toContain('Stage 01 · THE HOLLOW')
+    expect(labels).toContain('Endless descent')
   })
 
-  it('starts a stage', async () => {
+  it('starts the endless descent', async () => {
     const wrapper = await mountApp()
     const result = await agent.act({
-      steps: [{ ref: 'Stage 03 · THE LISTENER', action: 'press' }],
+      steps: [{ ref: 'Endless descent', action: 'press' }],
     })
     await flushPromises()
     expect(result.ok, result.error?.message).toBe(true)
-    expect(wrapper.text()).toContain('Stage 03 · THE LISTENER')
+    expect(wrapper.text()).toContain('DEPTH 1 ·')
   })
 })

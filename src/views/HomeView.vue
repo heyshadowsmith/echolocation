@@ -23,19 +23,7 @@ const router = useRouter()
 const showHint = computed(() => view.value?.status === 'playing')
 const escaped = computed(() => view.value?.status === 'won')
 
-const stageLabel = (index: number) => `Stage ${String(index + 1).padStart(2, '0')}`
-
-const title = computed(() => {
-  const current = view.value
-  if (current === undefined) return ''
-  if (current.mode !== 'stages') return current.name
-  return `${stageLabel(current.stage)} · ${current.name}`
-})
-
-const start = (index: number) => {
-  playing.value = true
-  session.value?.start(index)
-}
+const title = computed(() => view.value?.name ?? '')
 
 const explore = () => {
   const seed = freshSeed()
@@ -125,10 +113,7 @@ onBeforeUnmount(() => {
         class="pointer-events-none absolute top-0 left-0 flex flex-col gap-1 px-4 pt-[max(1rem,env(safe-area-inset-top))] text-xs tracking-widest uppercase"
       >
         <span>{{ title }}</span>
-        <span class="text-white/50">
-          Deaths {{ view.deaths
-          }}<template v-if="view.mode !== 'stages'"> · Seed {{ view.seed }}</template>
-        </span>
+        <span class="text-white/50"> Deaths {{ view.deaths }} · Seed {{ view.seed }} </span>
         <span v-if="view.violations > 0" class="text-[#FF2A4B]">
           Contract violations {{ view.violations }}
         </span>
@@ -173,7 +158,6 @@ onBeforeUnmount(() => {
       :escaped="escaped"
       :touch="device.touch"
       :fullscreen="device.touch && canFullscreen()"
-      @start="start"
       @descend="descend"
       @explore="explore"
       @fullscreen="goFullscreen"

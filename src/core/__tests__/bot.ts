@@ -77,7 +77,7 @@ const botStep = (bot: Bot, ahead: number): Bot => {
   return { game: stepGame(bot.game, controls, 1 / 60), hold, held: hold > 0, dir }
 }
 
-export const runRight = (level: Level, ahead = 30): Game =>
+const runRight = (level: Level, ahead = 30): Game =>
   Array.from({ length: 60 * 60 }).reduce<Bot>((bot) => botStep(bot, ahead), {
     game: createGame(level, 0),
     hold: 0,

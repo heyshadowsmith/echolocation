@@ -8,13 +8,9 @@ describe('title screen', () => {
     expect(wrapper.get('h1').text()).toBe('ECHOLOCATION')
   })
 
-  it('offers each stage', async () => {
+  it('offers only generated caverns', async () => {
     const wrapper = await mountApp()
     expect(wrapper.findAll('button').map((button) => button.text())).toStrictEqual([
-      '01 THE HOLLOW',
-      '02 VELVET SILENCE',
-      '03 THE LISTENER',
-      '04 THE ROLLING DARK',
       'Endless descent',
       'Random cavern',
       'Controls',
@@ -28,11 +24,6 @@ describe('title screen', () => {
 })
 
 describe('menu', () => {
-  it('names each stage in full for screen readers', async () => {
-    const wrapper = await mountApp()
-    expect(wrapper.findAll('button')[2]?.attributes('aria-label')).toBe('Stage 03 · THE LISTENER')
-  })
-
   it('shows the controls on request', async () => {
     const wrapper = await mountApp()
     const before = wrapper.text().includes('hold Space, then release')
@@ -47,21 +38,10 @@ describe('menu', () => {
   })
 })
 
-describe('a stage', () => {
-  it('starts when the player picks it', async () => {
-    const wrapper = await mountApp()
-    await wrapper.findAll('button')[1]?.trigger('click')
-    expect([wrapper.find('h1').exists(), wrapper.text()]).toStrictEqual([
-      false,
-      expect.stringContaining('Stage 02 · VELVET SILENCE'),
-    ])
-  })
-})
-
 describe('endless descent', () => {
   it('starts at depth 1 of the cavern of the seed in the address', async () => {
     const wrapper = await mountApp('/?seed=42')
-    await wrapper.findAll('button')[4]?.trigger('click')
+    await wrapper.findAll('button')[0]?.trigger('click')
     expect([
       wrapper.text().includes('DEPTH 1 ·'),
       wrapper.text().includes('Seed 42'),
@@ -70,7 +50,7 @@ describe('endless descent', () => {
 
   it('starts a new cavern without a seed in the address', async () => {
     const wrapper = await mountApp()
-    await wrapper.findAll('button')[4]?.trigger('click')
+    await wrapper.findAll('button')[0]?.trigger('click')
     expect(wrapper.text()).toMatch(/Seed \d+/)
   })
 })
@@ -78,7 +58,7 @@ describe('endless descent', () => {
 describe('random cavern', () => {
   it('starts one generated cavern with a fresh seed, even with a seed in the address', async () => {
     const wrapper = await mountApp('/?seed=42')
-    await wrapper.findAll('button')[5]?.trigger('click')
+    await wrapper.findAll('button')[1]?.trigger('click')
     expect([/DEPTH [1-6] ·/.test(wrapper.text()), /Seed \d+/.test(wrapper.text())]).toStrictEqual([
       true,
       true,
@@ -95,7 +75,7 @@ describe('shared cavern', () => {
 
   it('leaves the address alone for a random cavern', async () => {
     const wrapper = await mountApp('/')
-    await wrapper.findAll('button')[5]?.trigger('click')
+    await wrapper.findAll('button')[1]?.trigger('click')
     await flushPromises()
     expect(wrapper.vm.$router.currentRoute.value.query).toStrictEqual({})
   })
@@ -134,7 +114,7 @@ describe('pause', () => {
       ?.trigger('click')
     expect([wrapper.text().includes('Paused'), wrapper.text()]).toStrictEqual([
       false,
-      expect.stringContaining('Stage 01 · THE HOLLOW'),
+      expect.stringMatching(/DEPTH 1 ·/),
     ])
   })
 

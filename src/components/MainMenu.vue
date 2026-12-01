@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { Button } from '@ui-sdk/vue/button'
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from '@ui-sdk/vue/collapsible'
-import { stages } from '@/core/stages'
 import ControlList from './ControlList.vue'
 
 const props = defineProps<{
@@ -11,13 +10,10 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{
-  start: [index: number]
   descend: []
   explore: []
   fullscreen: []
 }>()
-
-const number = (index: number) => String(index + 1).padStart(2, '0')
 
 const item =
   'flex h-auto min-h-0 w-full items-baseline justify-start gap-4 rounded-none border-0 border-b border-white/10 bg-transparent px-0 py-3 text-left text-sm leading-normal tracking-widest text-[#F5F5F5] uppercase shadow-none transition-colors hover:border-white/40 hover:bg-transparent hover:text-white focus-visible:border-white/60'
@@ -38,23 +34,7 @@ const item =
         <p v-else class="text-white/50">Sound is your only light. The hunters listen too.</p>
       </header>
 
-      <div class="grid gap-10 sm:grid-cols-2">
-        <nav aria-label="Stages">
-          <h2 class="mb-2 text-xs tracking-[0.25em] text-white/40 uppercase">Stages</h2>
-          <ul>
-            <li v-for="(stage, index) in stages" :key="stage.name">
-              <Button
-                :class="item"
-                :aria-label="`Stage ${number(index)} · ${stage.name}`"
-                @click="emit('start', index)"
-              >
-                <span class="text-white/35">{{ number(index) }}</span>
-                {{ stage.name }}
-              </Button>
-            </li>
-          </ul>
-        </nav>
-
+      <div class="mx-auto grid w-full max-w-md gap-10">
         <nav aria-label="Caverns">
           <h2 class="mb-2 text-xs tracking-[0.25em] text-white/40 uppercase">Caverns</h2>
           <ul class="flex flex-col gap-1">

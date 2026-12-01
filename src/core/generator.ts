@@ -17,7 +17,6 @@ import {
 } from './chunks'
 import { mix, unit } from './random'
 import { crumbleChunk, shaftChunk, towerChunk, wellChunk } from './wall-chunks'
-import { bounds } from './stages'
 import type { Key, Level, ModeName, Platform } from './types'
 
 export type ChunkKind =
@@ -38,6 +37,12 @@ export type ChunkKind =
   | 'crumble'
 
 const height = 1300
+
+const bounds = (width: number, depth: number): readonly Platform[] => [
+  { x: 0, y: 0, w: width, h: 30, mat: 'stone' },
+  { x: 0, y: 0, w: 30, h: depth, mat: 'stone' },
+  { x: width - 30, y: 0, w: 30, h: depth, mat: 'stone' },
+]
 const start: Cursor = { x: 330, y: 600 }
 
 const builders: Readonly<Record<ChunkKind, (cursor: Cursor, roll: Roll) => Piece>> = {

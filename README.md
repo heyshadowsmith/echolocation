@@ -18,7 +18,7 @@ pnpm install
 pnpm dev
 ```
 
-Then open the address that Vite shows, and select a stage.
+Then open the address that Vite shows, and select **Endless descent** or **Random cavern**.
 
 | Action       | Keyboard and mouse                                                                              | Touch                                         | Sonar radius            |
 | ------------ | ----------------------------------------------------------------------------------------------- | --------------------------------------------- | ----------------------- |
@@ -87,14 +87,6 @@ From the menu, you can resume, restart the cave, read the controls, or go back t
 On a keyboard, `Esc` or `P` opens and closes the menu.
 To play without the browser bar, select **Play fullscreen**, or add the game to your home screen.
 
-## Stages
-
-1. **The Hollow**: taps and claps, jumps, arches that send echoes back, crimson spike pits, and a high ledge to flap to.
-2. **Velvet Silence**: moss bridges, pebbles, a gauntlet under Resonance Chimes, and a flap up to the exit.
-3. **The Listener**: patrols of Acoustophobes, moss catwalks above them, and pebble lures.
-4. **The Rolling Dark**: rolling eyes to jump, eyes that go dark on moss, and crumbling ledges over spikes.
-   The last climb passes two spiders, and kicks off its moss pillar are silent.
-
 ## Endless descent
 
 Select **Endless descent** to play caverns that the game makes from a seed.
@@ -137,7 +129,7 @@ Its rules apply: read `AGENTS.md` before you change code.
   A reverb and an echo give the cavern its space.
   Each sound comes from its position, with pan and distance.
   Water drops fall, and a hum rises while you charge a clap.
-- A very slow chord progression in the key of the stage fills the silence.
+- A very slow chord progression in the key of the cavern fills the silence.
   A distant choir sings the chords over a soft bass.
   Each chord lasts two bars and fades slowly into the next.
 - The sounds are musical.
@@ -145,22 +137,21 @@ Its rules apply: read `AGENTS.md` before you change code.
   Each surface that a wave paints plays a note.
   Stone is a kalimba, moss is a soft felt note, a hazard is a sour pair and a chime is glass.
   The echo of a sound rings as one soft chord on the beat, not as a fast run of notes.
-- Each stage has its own key and mode.
-  The Hollow is D Dorian, Velvet Silence is F Lydian, The Listener is E Phrygian and The Rolling Dark is whole tone.
+- Each cavern has its own key and mode, in minor, Dorian or Phrygian.
   In the endless descent, each depth drops the key one semitone.
 - A score plays with the game and follows the danger.
   When all is calm, glass notes play a slow melody.
   When a hunter or an eye is near, a low heartbeat starts.
   When a hunter charges or searches, a marimba pulse and a shaker join.
   Each jump plays the next note of a short melody.
-  When you reach the exit, a short, happy melody plays on the harp, in a bright major key on the root of the stage.
+  When you reach the exit, a short, happy melody plays on the harp, in a bright major key on the root of the cavern.
 - A struck chime plays a syncopated melody on a plucked harp while it rings.
   Its notes start off the beat, and each note echoes three times, from left to right.
-  Each chime has its own melody, in the key of the stage.
+  Each chime has its own melody, in the key of the cavern.
 - The hunters are musical too.
   An alerted hunter screeches a tense chord of bowed strings.
   When the hunter stops its search, the chord resolves into a soft C minor chord.
-- `src/views/HomeView.vue` shows the canvas, the stage menu, the display and the touch controls.
+- `src/views/HomeView.vue` shows the canvas, the menu, the display and the touch controls.
 
 ## The acoustic contract
 

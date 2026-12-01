@@ -1,9 +1,8 @@
 import { createGame, stepGame } from '@/core/game'
-import { firstStage, stages } from '@/core/stages'
 import { tuning } from '@/core/tuning'
 import { generateLevel } from '@/core/generator'
 import { handOf } from '@/core/pebbles'
-import type { Game, Level } from '@/core/types'
+import type { Game } from '@/core/types'
 import { createSynth, type Synth } from './audio/synth'
 import { cameraFor, screenToWorld, type Camera } from './camera'
 import { createInput, type InputSource, type TouchState } from './input'
@@ -12,13 +11,13 @@ import { buzz } from './haptics'
 import { render } from './renderer'
 
 const dt = 1 / 60
+const backdropSeed = 1
 const maxFrame = 0.25
 
-type Mode = 'stages' | 'descent' | 'random'
+type Mode = 'descent' | 'random'
 
 export interface SessionView {
   mode: Mode
-  stage: number
   depth: number
   seed: number
   name: string
@@ -30,7 +29,6 @@ export interface SessionView {
 
 export interface Session {
   touch: TouchState
-  start: (stage: number) => void
   pause: () => void
   resume: () => void
   restart: () => void
@@ -41,7 +39,6 @@ export interface Session {
 
 interface State {
   mode: Mode
-  stage: number
   depth: number
   seed: number
   game: Game
@@ -59,7 +56,6 @@ type Report = (view: SessionView) => void
 const publish = (state: State, report: Report) => {
   report({
     mode: state.mode,
-    stage: state.stage,
     depth: state.depth,
     seed: state.seed,
     name: state.game.level.name,
@@ -70,16 +66,8 @@ const publish = (state: State, report: Report) => {
   })
 }
 
-const levelOf = (state: State): Level | undefined =>
-  state.mode === 'stages' ? stages[state.stage] : generateLevel(state.seed, state.depth)
-
 const load = (state: State, deaths: number) => {
-  const level = levelOf(state)
-  if (level === undefined) {
-    state.won = true
-    return
-  }
-  state.game = createGame(level, deaths)
+  state.game = createGame(generateLevel(state.seed, state.depth), deaths)
 }
 
 const nextLevel = (state: State) => {
@@ -87,8 +75,7 @@ const nextLevel = (state: State) => {
     state.won = true
     return
   }
-  if (state.mode === 'descent') state.depth += 1
-  else state.stage += 1
+  state.depth += 1
   load(state, state.game.deaths)
 }
 
@@ -111,7 +98,7 @@ const advance = (state: State, input: InputSource, synth: Synth): boolean => {
   return before !== state.game.status || faults.length > 0 || state.won
 }
 
-type Route = Pick<State, 'mode' | 'stage' | 'depth' | 'seed'>
+type Route = Pick<State, 'mode' | 'depth' | 'seed'>
 
 const begin = (state: State, route: Route, report: Report) => {
   Object.assign(state, route, { running: true, paused: false, won: false })
@@ -141,12 +128,11 @@ const listen = (canvas: HTMLCanvasElement, unlock: () => void): (() => void) => 
 }
 
 const initialState = (canvas: HTMLCanvasElement): State => {
-  const game = createGame(firstStage, 0)
+  const game = createGame(generateLevel(backdropSeed, 1), 0)
   return {
-    mode: 'stages',
-    stage: 0,
+    mode: 'descent',
     depth: 1,
-    seed: 0,
+    seed: backdropSeed,
     game,
     running: false,
     paused: false,
@@ -189,14 +175,11 @@ export const createSession = (canvas: HTMLCanvasElement, report: Report): Sessio
 
   return {
     touch: input.touch,
-    start: (index) => {
-      launch({ mode: 'stages', stage: index, depth: 1, seed: 0 })
-    },
     explore: (seed, depth) => {
-      launch({ mode: 'random', stage: 0, depth, seed })
+      launch({ mode: 'random', depth, seed })
     },
     descend: (seed) => {
-      launch({ mode: 'descent', stage: 0, depth: 1, seed })
+      launch({ mode: 'descent', depth: 1, seed })
     },
     pause: () => {
       state.paused = true
