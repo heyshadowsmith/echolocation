@@ -40,6 +40,7 @@ export interface Effects {
   stains: Map<string, Stain>
   seen: WeakSet<Stroke>
   reveal: number
+  glow: { born: number; strength: number }
   shake: number
   nextDrop: number
   count: number
@@ -53,6 +54,7 @@ export const createEffects = (): Effects => ({
   stains: new Map(),
   seen: new WeakSet(),
   reveal: -99,
+  glow: { born: -99, strength: 0 },
   shake: 0,
   nextDrop: 1,
   count: 0,
@@ -107,6 +109,19 @@ const loud = (event: GameEvent): number => {
   return 0
 }
 
+const glowRise = 0.3
+const glowFade = 8
+
+export const caveLight = (fx: Effects, time: number): number => {
+  const age = time - fx.glow.born
+  if (age < 0 || age > glowRise + glowFade) return 0
+  const shape =
+    age < glowRise
+      ? Math.sin(((age / glowRise) * Math.PI) / 2)
+      : (1 - (age - glowRise) / glowFade) ** 2
+  return fx.glow.strength * shape
+}
+
 const remember = (fx: Effects, game: Game, event: GameEvent) => {
   const { player } = game
   if (event.kind === 'flap') burst(fx, game)
@@ -116,6 +131,10 @@ const remember = (fx: Effects, game: Game, event: GameEvent) => {
     fx.arcs.push({ x, y: player.y + player.h / 2, side, born: game.time })
   }
   if (event.kind === 'escape') fx.reveal = game.time
+  if (event.kind === 'sound' && (event.verb === 'clap' || event.radius >= 400)) {
+    const strength = Math.min(1, 0.4 + (0.6 * (event.radius - 210)) / 440)
+    fx.glow = { born: game.time, strength: Math.max(strength, caveLight(fx, game.time)) }
+  }
   fx.shake = Math.max(fx.shake, loud(event))
 }
 

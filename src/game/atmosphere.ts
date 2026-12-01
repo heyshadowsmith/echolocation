@@ -46,29 +46,44 @@ const smooth = (x: number, size: number, seed: number): number => {
 const ridgeHeight = (x: number, layer: number): number =>
   smooth(x, 220, layer * 17) * 130 + smooth(x, 55, layer * 5) * 28
 
-const fogLight = (waves: readonly Wave[], time: number): number =>
-  waves.reduce((strongest, wave) => {
-    if (wave.radius < 400) return strongest
-    const age = time - wave.born
-    const life = 1.6
-    return age < 0 || age > life ? strongest : Math.max(strongest, Math.sin((age / life) * Math.PI))
-  }, 0)
+const ridgeOf = (camera: Camera, layer: number, depth: number) => {
+  const shift = camera.x * camera.scale * depth
+  const base = camera.height * (0.45 + layer * 0.12)
+  const points = Array.from({ length: Math.ceil((camera.width + 40) / 20) + 1 }, (_, index) => {
+    const x = index * 20
+    return { x, y: base - ridgeHeight(x + shift, layer) * camera.scale * 0.6, seed: x + shift }
+  })
+  return { base, points }
+}
 
-export const drawFog = (context: Context, camera: Camera, waves: readonly Wave[], time: number) => {
-  const light = fogLight(waves, time)
+const inkRidge = (
+  context: Context,
+  points: readonly { x: number; y: number; seed: number }[],
+  alpha: number,
+) => {
+  const line = new Path2D()
+  for (const [index, point] of points.entries()) {
+    const wobble = (noise(Math.round(point.seed / 20) * 3.7) - 0.5) * 1.6
+    if (index === 0) line.moveTo(point.x, point.y + wobble)
+    else line.lineTo(point.x, point.y + wobble)
+  }
+  context.strokeStyle = `rgba(205, 212, 232, ${alpha})`
+  context.lineWidth = 1.1
+  context.lineJoin = 'round'
+  context.stroke(line)
+}
+
+export const drawFog = (context: Context, camera: Camera, light: number) => {
   if (light <= 0) return
   context.save()
   for (const [layer, depth] of [
     [1, 0.35],
     [2, 0.6],
   ] as const) {
-    const shift = camera.x * camera.scale * depth
-    const base = camera.height * (0.45 + layer * 0.12)
+    const { base, points } = ridgeOf(camera, layer, depth)
     const ridge = new Path2D()
     ridge.moveTo(0, camera.height)
-    for (let x = 0; x <= camera.width + 40; x += 20) {
-      ridge.lineTo(x, base - ridgeHeight(x + shift, layer) * camera.scale * 0.6)
-    }
+    for (const point of points) ridge.lineTo(point.x, point.y)
     ridge.lineTo(camera.width, camera.height)
     ridge.closePath()
     const top = base - 160 * camera.scale * 0.6
@@ -77,6 +92,7 @@ export const drawFog = (context: Context, camera: Camera, waves: readonly Wave[]
     haze.addColorStop(1, 'rgba(150, 160, 190, 0)')
     context.fillStyle = haze
     context.fill(ridge)
+    inkRidge(context, points, 0.16 * light * (layer === 1 ? 0.7 : 1))
   }
   context.restore()
 }

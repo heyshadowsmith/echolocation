@@ -7,7 +7,7 @@ import type { Camera } from './camera'
 import { drawInk, drawWaves } from './ink-layer'
 import { createPaper } from './paper'
 import { depthTint, drawDust, drawFog } from './atmosphere'
-import type { Effects } from './effects'
+import { caveLight, type Effects } from './effects'
 import { drawReveal, drawStains, drawTrails } from './effects-draw'
 import { drawEye } from './sprites/eye'
 import { drawHunter } from './sprites/hunter'
@@ -104,7 +104,7 @@ export const render = (context: Context, game: Game, frame: Frame) => {
   context.globalAlpha = 1
   context.fillStyle = depthTint(frame.depth)
   context.fillRect(0, 0, camera.width, camera.height)
-  drawFog(context, camera, game.waves, game.time)
+  drawFog(context, camera, caveLight(frame.fx, game.time))
   context.setTransform(
     camera.scale,
     0,
