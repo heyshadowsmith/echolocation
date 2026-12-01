@@ -133,7 +133,10 @@ export interface Pebble extends Point {
   age: number
 }
 
+export type EyeKind = 'eye' | 'nest' | 'hatchling'
+
 export interface Eye extends EyeSpot {
+  kind: EyeKind
   radius: number
   speed: number
   dir: 1 | -1

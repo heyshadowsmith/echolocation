@@ -1,4 +1,6 @@
-import { clamp } from './geometry'
+import { runOperation, type OperationResult } from './contract/creatures/domain.generated'
+import { creatures } from './creatures'
+import { faultOf, type Judged } from './faults'
 import { touchedByWave } from './hunters'
 import { tuning } from './tuning'
 import type { Box, Point, Spider, SpiderSpot, Wave } from './types'
@@ -24,46 +26,59 @@ export const spiderBox = (spider: Spider): Box => {
   return { x: center.x - size, y: center.y - size, w: size * 2, h: size * 2 }
 }
 
-export const alertSpider = (spider: Spider, target: Point): Spider => ({
-  ...spider,
-  mode: 'rush',
-  targetY: clamp(target.y, spider.minY, spider.maxY),
-  revealed: tuning.hunterRevealTime,
-})
-
-const crawl = (spider: Spider, dt: number): Spider => {
-  const y = spider.y + spider.dir * tuning.spiderCrawl * dt
-  if (y <= spider.minY) return { ...spider, y: spider.minY, dir: 1 }
-  if (y >= spider.maxY) return { ...spider, y: spider.maxY, dir: -1 }
-  return { ...spider, y }
-}
-
-const rush = (spider: Spider, dt: number): Spider => {
-  const gap = spider.targetY - spider.y
-  const stride = tuning.spiderRush * dt
-  if (Math.abs(gap) <= stride) {
-    return { ...spider, y: spider.targetY, mode: 'wait', timer: tuning.spiderWait }
+export const alertSpider = (spider: Spider, target: Point): Judged<Spider> => {
+  const result = runOperation(creatures, 'alert_spider', {
+    y: spider.y,
+    min_y: spider.minY,
+    max_y: spider.maxY,
+    target_y: target.y,
+  })
+  if (!result.ok) return { value: spider, faults: [faultOf('alert_spider', result.failures)] }
+  return {
+    value: {
+      ...spider,
+      mode: 'rush',
+      targetY: result.value.target_y,
+      revealed: tuning.hunterRevealTime,
+    },
+    faults: [],
   }
-  return { ...spider, y: spider.y + Math.sign(gap) * stride, dir: gap > 0 ? 1 : -1 }
 }
 
-const wait = (spider: Spider, dt: number): Spider => {
-  const timer = spider.timer - dt
-  return timer > 0 ? { ...spider, timer } : { ...spider, timer: 0, mode: 'crawl' }
-}
+type SpiderAnswer = Extract<OperationResult<'move_spider'>, { ok: true }>
 
-const moveSpider = (spider: Spider, dt: number): Spider => {
-  switch (spider.mode) {
-    case 'crawl': {
-      return crawl(spider, dt)
+const follow = (spider: Spider, result: SpiderAnswer): Spider => {
+  switch (result.output) {
+    case 'crawl_step':
+    case 'rush_step': {
+      return { ...spider, y: result.value.y, dir: result.value.dir === 1 ? 1 : -1 }
     }
-    case 'rush': {
-      return rush(spider, dt)
+    case 'lurk': {
+      return { ...spider, y: result.value.y, mode: 'wait', timer: result.value.timer }
     }
-    case 'wait': {
-      return wait(spider, dt)
+    case 'wait_step': {
+      return { ...spider, timer: result.value.timer }
+    }
+    case 'resume': {
+      return { ...spider, timer: 0, mode: 'crawl' }
     }
   }
+}
+
+const moveSpider = (spider: Spider, dt: number): Judged<Spider> => {
+  const result = runOperation(creatures, 'move_spider', {
+    mode: spider.mode,
+    y: spider.y,
+    dir: spider.dir,
+    min_y: spider.minY,
+    max_y: spider.maxY,
+    target_y: spider.targetY,
+    timer: spider.timer,
+    dt,
+  })
+  return result.ok
+    ? { value: follow(spider, result), faults: [] }
+    : { value: spider, faults: [faultOf('move_spider', result.failures)] }
 }
 
 export const stepSpider = (
@@ -71,11 +86,9 @@ export const stepSpider = (
   waves: readonly Wave[],
   time: number,
   dt: number,
-): Spider => {
+): Judged<Spider> => {
   const moved = moveSpider(spider, dt)
-  const touched = touchedByWave(spiderCenter(moved), waves, time, dt)
-  return {
-    ...moved,
-    revealed: touched ? tuning.hunterRevealTime : Math.max(0, moved.revealed - dt),
-  }
+  const touched = touchedByWave(spiderCenter(moved.value), waves, time, dt)
+  const revealed = touched ? tuning.hunterRevealTime : Math.max(0, moved.value.revealed - dt)
+  return { value: { ...moved.value, revealed }, faults: moved.faults }
 }

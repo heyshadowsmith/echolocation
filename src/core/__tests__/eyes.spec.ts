@@ -60,8 +60,8 @@ describe('stepEye', () => {
   it('shows when a wave touches it, then fades', () => {
     const wave = { x: 201, y: 488, radius: 150, born: 0, verb: 'roll' as const }
     const touched = stepEye(eye, { ...game, waves: [wave], time: 0.005 }, dt).eye
-    const later = stepEye(touched, game, 1).eye
-    expect([touched.revealed, later.revealed]).toStrictEqual([1.3, 0.30000000000000004])
+    const later = stepEye(touched, game, 0.25).eye
+    expect([touched.revealed, later.revealed]).toStrictEqual([1.3, 1.05])
   })
 })
 

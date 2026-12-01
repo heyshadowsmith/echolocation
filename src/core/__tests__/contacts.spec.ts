@@ -14,26 +14,26 @@ const at = (x: number, y: number): Game => ({
 
 describe('contactOf', () => {
   it('finds the stone under the player', () => {
-    expect(contactOf(game)).toBe('stone')
+    expect(contactOf(game).value).toBe('stone')
   })
 
   it('finds nothing in the air', () => {
-    expect(contactOf({ ...game, player: { ...game.player, ground: 'air' } })).toBeUndefined()
+    expect(contactOf({ ...game, player: { ...game.player, ground: 'air' } }).value).toBeUndefined()
   })
 
   it('finds a hazard', () => {
-    expect(contactOf(at(650, 570))).toBe('hazard')
+    expect(contactOf(at(650, 570)).value).toBe('hazard')
   })
 
   it('finds a fall out of the cavern', () => {
-    expect(contactOf(at(650, 700))).toBe('hazard')
+    expect(contactOf(at(650, 700)).value).toBe('hazard')
   })
 
   it('finds a hunter that hunts', () => {
     const hunted = settled(room)
     const hunters = hunted.hunters.map((hunter) => ({ ...hunter, mode: 'charge' as const }))
     const x = hunters[0]?.x ?? 0
-    expect(contactOf({ ...hunted, hunters, player: { ...hunted.player, x, y: 465 } })).toBe(
+    expect(contactOf({ ...hunted, hunters, player: { ...hunted.player, x, y: 465 } }).value).toBe(
       'hunter',
     )
   })
@@ -41,16 +41,26 @@ describe('contactOf', () => {
   it('lets the player walk through a hunter on patrol, which does not notice', () => {
     const hunted = settled(room)
     const x = hunted.hunters[0]?.x ?? 0
-    expect(contactOf({ ...hunted, player: { ...hunted.player, x, y: 465 } })).toBe('stone')
+    expect(contactOf({ ...hunted, player: { ...hunted.player, x, y: 465 } }).value).toBe('stone')
   })
 
   it('finds a rolling eye', () => {
     const eyed = { ...game, eyes: [createEye({ x: 120, y: 488, minX: 40, maxX: 400 })] }
-    expect(contactOf({ ...eyed, player: { ...eyed.player, x: 110, y: 470 } })).toBe('eye')
+    expect(contactOf({ ...eyed, player: { ...eyed.player, x: 110, y: 470 } }).value).toBe('eye')
+  })
+
+  it('names the first creature when the player touches two at once', () => {
+    const eyes = [
+      createEye({ x: 120, y: 488, minX: 40, maxX: 400 }),
+      createEye({ x: 125, y: 488, minX: 40, maxX: 400 }),
+    ]
+    expect(contactOf({ ...game, eyes, player: { ...game.player, x: 110, y: 470 } }).value).toBe(
+      'eye',
+    )
   })
 
   it('finds the exit', () => {
-    expect(contactOf(at(910, 450))).toBe('exit')
+    expect(contactOf(at(910, 450)).value).toBe('exit')
   })
 })
 

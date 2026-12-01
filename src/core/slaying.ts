@@ -1,4 +1,7 @@
+import { runOperation } from './contract/creatures/domain.generated'
+import { creatures } from './creatures'
 import { eyeBox, hatch } from './eyes'
+import { faultOf, violationsOf } from './faults'
 import { centerOf, overlaps } from './geometry'
 import { pebbleBox } from './pebbles'
 import { spiderBox, spiderCenter } from './spiders'
@@ -6,6 +9,7 @@ import type { Creature, Game, GameEvent, Pebble, Pending, Point, Sound } from '.
 
 interface Kill {
   creature: Creature
+  kind: 'hunter' | 'eye' | 'nest' | 'hatchling' | 'spider'
   index: number
   at: Point
 }
@@ -19,15 +23,19 @@ const victimOf = (game: Game, pebble: Pebble): Kill | undefined => {
   const box = pebbleBox(pebble)
   const hunter = game.hunters.findIndex((target) => overlaps(box, target))
   const found = game.hunters[hunter]
-  if (found !== undefined) return { creature: 'hunter', index: hunter, at: centerOf(found) }
+  if (found !== undefined) {
+    return { creature: 'hunter', kind: 'hunter', index: hunter, at: centerOf(found) }
+  }
   const eye = game.eyes.findIndex((target) => overlaps(box, eyeBox(target)))
   const rolling = game.eyes[eye]
-  if (rolling !== undefined) return { creature: 'eye', index: eye, at: rolling }
+  if (rolling !== undefined) {
+    return { creature: 'eye', kind: rolling.kind, index: eye, at: { x: rolling.x, y: rolling.y } }
+  }
   const spider = game.spiders.findIndex((target) => overlaps(box, spiderBox(target)))
   const crawling = game.spiders[spider]
   return crawling === undefined
     ? undefined
-    : { creature: 'spider', index: spider, at: spiderCenter(crawling) }
+    : { creature: 'spider', kind: 'spider', index: spider, at: spiderCenter(crawling) }
 }
 
 const forget = (pending: readonly Pending[], index: number): readonly Pending[] =>
@@ -44,7 +52,7 @@ const forgetSpider = (pending: readonly Pending[], index: number): readonly Pend
     return [item.spider > index ? { ...item, spider: item.spider - 1 } : item]
   })
 
-const remove = (game: Game, kill: Kill): Game => {
+const remove = (game: Game, kill: Kill, hatched: boolean): Game => {
   switch (kill.creature) {
     case 'hunter': {
       return {
@@ -58,7 +66,7 @@ const remove = (game: Game, kill: Kill): Game => {
         ...game,
         eyes: game.eyes.flatMap((eye, at) => {
           if (at !== kill.index) return [eye]
-          return eye.nest === true ? hatch(eye) : []
+          return hatched ? hatch(eye) : []
         }),
       }
     }
@@ -79,8 +87,14 @@ const slay = (state: Slaying, pebble: Pebble): Slaying => {
   if (kill === undefined) {
     return { ...state, game: { ...state.game, pebbles: [...state.game.pebbles, pebble] } }
   }
+  const result = runOperation(creatures, 'hit_creature', { creature: kill.kind })
+  if (!result.ok) {
+    const faults = violationsOf([faultOf('hit_creature', result.failures)])
+    const kept = { ...state.game, pebbles: [...state.game.pebbles, pebble] }
+    return { ...state, game: { ...kept, events: [...kept.events, ...faults] } }
+  }
   const event: GameEvent = { kind: 'slain', creature: kill.creature, ...kill.at }
-  const removed = remove(state.game, kill)
+  const removed = remove(state.game, kill, result.output === 'hatched')
   return {
     game: { ...removed, events: [...removed.events, event] },
     sounds: [...state.sounds, cryOf(kill)],

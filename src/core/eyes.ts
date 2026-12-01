@@ -1,3 +1,6 @@
+import { runOperation } from './contract/creatures/domain.generated'
+import { creatures } from './creatures'
+import { faultOf } from './faults'
 import { touchedByWave } from './hunters'
 import { tuning } from './tuning'
 import type { Box, Eye, EyeSpot, Game, Platform, Sound, SoundSurface } from './types'
@@ -9,10 +12,12 @@ const hatchlingRadius = 7
 export interface EyeStep {
   eye: Eye
   sounds: readonly Sound[]
+  faults: readonly string[]
 }
 
 export const createEye = (spot: EyeSpot): Eye => ({
   ...spot,
+  kind: spot.nest === true ? 'nest' : 'eye',
   radius: spot.nest === true ? nestRadius : eyeRadius,
   speed: spot.nest === true ? tuning.nestSpeed : 1,
   dir: 1,
@@ -33,30 +38,37 @@ export const groundUnder = (eye: Eye, platforms: readonly Platform[]): SoundSurf
   return floor?.mat === 'moss' ? 'moss' : 'stone'
 }
 
-const roll = (eye: Eye, dt: number): Eye => {
-  const x = eye.x + eye.dir * tuning.eyeSpeed * eye.speed * dt
-  const bounced = (() => {
-    if (x - eye.radius <= eye.minX) return { x: eye.minX + eye.radius, dir: 1 as const }
-    if (x + eye.radius >= eye.maxX) return { x: eye.maxX - eye.radius, dir: -1 as const }
-    return { x, dir: eye.dir }
-  })()
-  return { ...eye, ...bounced, spin: eye.spin + (bounced.x - eye.x) / eye.radius }
-}
+const clatterOf = (eye: Eye, game: Game): Sound => ({
+  x: eye.x,
+  y: eye.y + eye.radius - 2,
+  verb: 'roll',
+  surface: groundUnder(eye, game.level.platforms),
+  intensity: 0,
+})
 
 export const stepEye = (eye: Eye, game: Game, dt: number): EyeStep => {
-  const rolled = roll(eye, dt)
+  const result = runOperation(creatures, 'roll_eye', {
+    kind: eye.kind,
+    x: eye.x,
+    radius: eye.radius,
+    dir: eye.dir,
+    min_x: eye.minX,
+    max_x: eye.maxX,
+    clatter: eye.clatter,
+    dt,
+  })
+  if (!result.ok) return { eye, sounds: [], faults: [faultOf('roll_eye', result.failures)] }
+  const { x, dir, clatter, clatters } = result.value
+  const rolled: Eye = {
+    ...eye,
+    x,
+    dir: dir === 1 ? 1 : -1,
+    spin: eye.spin + (x - eye.x) / eye.radius,
+  }
   const touched = touchedByWave(rolled, game.waves, game.time, dt)
   const revealed = touched ? tuning.hunterRevealTime : Math.max(0, rolled.revealed - dt)
-  const clatter = rolled.clatter - dt
-  if (clatter > 0) return { eye: { ...rolled, revealed, clatter }, sounds: [] }
-  const sound: Sound = {
-    x: rolled.x,
-    y: rolled.y + rolled.radius - 2,
-    verb: 'roll',
-    surface: groundUnder(rolled, game.level.platforms),
-    intensity: 0,
-  }
-  return { eye: { ...rolled, revealed, clatter: tuning.eyeClatter }, sounds: [sound] }
+  const moved = { ...rolled, revealed, clatter }
+  return { eye: moved, sounds: clatters ? [clatterOf(moved, game)] : [], faults: [] }
 }
 
 export const eyeBox = (eye: Eye): Box => ({
@@ -72,6 +84,7 @@ export const hatch = (nest: Eye): readonly Eye[] =>
     y: nest.y + nest.radius - hatchlingRadius,
     minX: nest.minX,
     maxX: nest.maxX,
+    kind: 'hatchling',
     radius: hatchlingRadius,
     speed: tuning.hatchlingSpeed,
     dir,

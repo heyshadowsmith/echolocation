@@ -14,23 +14,28 @@ type Skitter = Extract<Pending, { kind: 'skitter' }>
 
 const lair = (spiders = [spot]): Game => createGame({ ...quietRoom, spiders }, 0)
 
+const crawlFor = (start: typeof spider, dt: number) => stepSpider(start, still, 1, dt).value
+
 describe('stepSpider', () => {
   it('crawls down its wall, and turns back at the end', () => {
-    const down = stepSpider(spider, still, 1, 1)
-    const turned = stepSpider({ ...spider, y: 479 }, still, 1, 1)
-    expect([down.y, turned.y, turned.dir]).toStrictEqual([338, 480, -1])
+    const down = crawlFor(spider, 0.25)
+    const turned = crawlFor({ ...spider, y: 479 }, 0.25)
+    expect([down.y, turned.y, turned.dir]).toStrictEqual([309.5, 480, -1])
   })
 
   it('turns back at the top of its wall', () => {
-    const up = stepSpider({ ...spider, y: 201, dir: -1 }, still, 1, 1)
+    const up = crawlFor({ ...spider, y: 201, dir: -1 }, 0.25)
     expect([up.y, up.dir]).toStrictEqual([200, 1])
   })
 
   it('rushes to the height of a sound, waits, and crawls again', () => {
-    const alerted = alertSpider(spider, { x: 0, y: 9999 })
-    const rushing = stepSpider(alerted, still, 1, 0.1)
-    const arrived = stepSpider({ ...rushing, y: 470 }, still, 1, 0.1)
-    const waited = stepSpider(stepSpider(arrived, still, 1, 1), still, 1, 1)
+    const alerted = alertSpider(spider, { x: 0, y: 9999 }).value
+    const rushing = crawlFor(alerted, 0.1)
+    const arrived = crawlFor({ ...rushing, y: 470 }, 0.1)
+    const waited = Array.from({ length: 6 }).reduce<typeof spider>(
+      (current) => crawlFor(current, 0.25),
+      arrived,
+    )
     expect([alerted.targetY, rushing.y, arrived.mode, waited.mode]).toStrictEqual([
       480,
       326,
@@ -40,13 +45,13 @@ describe('stepSpider', () => {
   })
 
   it('rushes up its wall to a sound above it', () => {
-    const rushing = stepSpider(alertSpider(spider, { x: 0, y: 0 }), still, 1, 0.1)
+    const rushing = crawlFor(alertSpider(spider, { x: 0, y: 0 }).value, 0.1)
     expect([rushing.y, rushing.dir]).toStrictEqual([274, -1])
   })
 
   it('shows itself when a wave passes it', () => {
     const wave: Wave = { x: 700, y: 300, radius: 300, born: 0, verb: 'tap' }
-    expect(stepSpider(spider, [wave], 0.03, 1 / 60).revealed).toBeGreaterThan(0)
+    expect(stepSpider(spider, [wave], 0.03, 1 / 60).value.revealed).toBeGreaterThan(0)
   })
 
   it('sits on the open side of its wall', () => {

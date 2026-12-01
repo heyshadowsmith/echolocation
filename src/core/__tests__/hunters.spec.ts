@@ -7,7 +7,7 @@ const dt = 1 / 60
 
 const steps = (hunter: Hunter, frames: number, waves: readonly Wave[] = []): Hunter =>
   Array.from({ length: frames }).reduce<Hunter>(
-    (current, _, index) => stepHunter(current, waves, index * dt, dt),
+    (current, _, index) => stepHunter(current, waves, index * dt, dt).value,
     hunter,
   )
 
@@ -37,22 +37,22 @@ describe('patrol', () => {
 
 describe('alert', () => {
   it('charges the origin of the sound, inside its ledge', () => {
-    const hunter = alertHunter(createHunter(spot), { x: 1000, y: 0 })
+    const hunter = alertHunter(createHunter(spot), { x: 1000, y: 0 }).value
     expect([hunter.mode, hunter.targetX]).toStrictEqual(['charge', 266])
   })
 
   it('sprints to the target, then searches', () => {
-    const hunter = steps(alertHunter(createHunter(spot), { x: 67, y: 0 }), 30)
+    const hunter = steps(alertHunter(createHunter(spot), { x: 67, y: 0 }).value, 30)
     expect([hunter.mode, hunter.x, hunter.dir]).toStrictEqual(['search', 50, -1])
   })
 
   it('moves toward a target on its right', () => {
-    const hunter = steps(alertHunter(createHunter(spot), { x: 317, y: 0 }), 10)
+    const hunter = steps(alertHunter(createHunter(spot), { x: 317, y: 0 }).value, 10)
     expect([hunter.mode, hunter.dir]).toStrictEqual(['charge', 1])
   })
 
   it('goes back on patrol after a search', () => {
-    const hunter = steps(alertHunter(createHunter(spot), { x: 117, y: 0 }), 200)
+    const hunter = steps(alertHunter(createHunter(spot), { x: 117, y: 0 }).value, 200)
     expect(hunter.mode).toBe('patrol')
   })
 })
@@ -80,8 +80,8 @@ describe('touchedByWave', () => {
 describe('reveal', () => {
   it('shows a hunter that a wave touches, then hides it', () => {
     const wave: Wave = { x: 117, y: 20, radius: 300, born: 0, verb: 'tap' }
-    const touched = stepHunter(createHunter(spot), [wave], 0.01, dt)
-    const later = stepHunter(touched, [], 1, 1)
-    expect([touched.revealed, later.revealed]).toStrictEqual([1.3, 0.30000000000000004])
+    const touched = stepHunter(createHunter(spot), [wave], 0.01, dt).value
+    const later = stepHunter(touched, [], 1, 0.25).value
+    expect([touched.revealed, later.revealed]).toStrictEqual([1.3, 1.05])
   })
 })

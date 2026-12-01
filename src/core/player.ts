@@ -2,6 +2,7 @@ import { overlaps } from './geometry'
 import { playerSize, tuning } from './tuning'
 import type { Controls, Platform, Player, Point, Sound, SoundSurface } from './types'
 import { runOperation, type OperationResult } from './contract/movement/domain.generated'
+import { faultOf, type Judged } from './faults'
 import { movement } from './movement'
 import { kickSound, wallBeside, type Wall } from './walls'
 
@@ -76,14 +77,6 @@ const moveY = (player: Player, solids: readonly Platform[], dt: number): Player 
     },
     { ...player, y: player.y + player.vy * dt, grounded: false, ground: 'air' },
   )
-
-interface Judged<T> {
-  value: T
-  faults: readonly string[]
-}
-
-const faultOf = (operation: string, failures: readonly { failure_message: string }[]): string =>
-  `${operation}: ${failures.map((failure) => failure.failure_message).join(', ')}`
 
 const steerOf = (player: Player, controls: Controls, dt: number): Judged<number> => {
   const result = runOperation(movement, 'steer', {

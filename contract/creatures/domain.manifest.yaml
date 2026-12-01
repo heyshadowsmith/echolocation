@@ -1,0 +1,482 @@
+manifest:
+  namespace: echolocation
+  domain: creatures
+  version: 0.1.0
+
+definitions:
+  position:
+    description: A position on one axis of a cavern in pixels
+    type: number
+
+  size:
+    description: A width or a radius in pixels
+    type: number
+    rules:
+      - exclusiveMinimum: 0
+
+  seconds:
+    description: A time in seconds
+    type: number
+    rules:
+      - minimum: 0
+
+  step:
+    description: The length of one step of the game in seconds
+    type: number
+    rules:
+      - exclusiveMinimum: 0
+      - maximum: 0.25
+
+  heading:
+    description: A direction along a path, -1 or 1
+    type: integer
+    rules:
+      - minimum: -1
+      - maximum: 1
+      - not_still
+
+  flag:
+    description: A yes or no
+    type: boolean
+
+  hunter_mode:
+    description: What an Acoustophobe does
+    type: string
+    rules:
+      - enum: [patrol, charge, search]
+
+  spider_mode:
+    description: What a wall spider does
+    type: string
+    rules:
+      - enum: [crawl, rush, wait]
+
+  eye_kind:
+    description: The kind of a rolling eye
+    type: string
+    rules:
+      - enum: [eye, nest, hatchling]
+
+  creature:
+    description: A creature that a pebble or the player can touch
+    type: string
+    rules:
+      - enum: [hunter, eye, nest, hatchling, spider]
+
+  hunter_move:
+    description: An Acoustophobe and one step of time
+    type: object
+    properties:
+      - mode: hunter_mode
+      - x: position
+      - w: size
+      - min_x: position
+      - max_x: position
+      - dir: heading
+      - target_x: position
+      - timer: seconds
+      - dt: step
+    rules:
+      - required: [mode, x, w, min_x, max_x, dir, target_x, timer, dt]
+
+  patrol_step:
+    description: The hunter walks its patrol
+    type: object
+    properties:
+      - x: position
+      - dir: heading
+    rules:
+      - required: [x, dir]
+
+  charge_step:
+    description: The hunter sprints toward the sound
+    type: object
+    properties:
+      - x: position
+      - dir: heading
+    rules:
+      - required: [x, dir]
+
+  arrival:
+    description: The hunter reaches the sound and starts to search
+    type: object
+    properties:
+      - x: position
+      - timer: seconds
+    rules:
+      - required: [x, timer]
+
+  search_step:
+    description: The hunter searches for a while
+    type: object
+    properties:
+      - timer: seconds
+    rules:
+      - required: [timer]
+
+  calm:
+    description: The hunter ends its search and patrols again
+    type: object
+    properties:
+      - x: position
+    rules:
+      - required: [x]
+
+  alert_request:
+    description: A hunter that hears a sound, and the origin of the sound
+    type: object
+    properties:
+      - x: position
+      - w: size
+      - min_x: position
+      - max_x: position
+      - target_x: position
+    rules:
+      - required: [x, w, min_x, max_x, target_x]
+
+  charge_order:
+    description: Where the hunter charges
+    type: object
+    properties:
+      - target_x: position
+    rules:
+      - required: [target_x]
+
+  eye_roll:
+    description: A rolling eye and one step of time
+    type: object
+    properties:
+      - kind: eye_kind
+      - x: position
+      - radius: size
+      - dir: heading
+      - min_x: position
+      - max_x: position
+      - clatter: position
+      - dt: step
+    rules:
+      - required: [kind, x, radius, dir, min_x, max_x, clatter, dt]
+      - sized_by_kind
+
+  rolled:
+    description: The eye after one step
+    type: object
+    properties:
+      - x: position
+      - dir: heading
+      - clatter: position
+      - clatters: flag
+    rules:
+      - required: [x, dir, clatter, clatters]
+
+  spider_move:
+    description: A wall spider and one step of time
+    type: object
+    properties:
+      - mode: spider_mode
+      - y: position
+      - dir: heading
+      - min_y: position
+      - max_y: position
+      - target_y: position
+      - timer: seconds
+      - dt: step
+    rules:
+      - required: [mode, y, dir, min_y, max_y, target_y, timer, dt]
+
+  crawl_step:
+    description: The spider crawls along its wall
+    type: object
+    properties:
+      - y: position
+      - dir: heading
+    rules:
+      - required: [y, dir]
+
+  rush_step:
+    description: The spider rushes along its wall toward a sound
+    type: object
+    properties:
+      - y: position
+      - dir: heading
+    rules:
+      - required: [y, dir]
+
+  lurk:
+    description: The spider reaches the height of the sound and waits
+    type: object
+    properties:
+      - y: position
+      - timer: seconds
+    rules:
+      - required: [y, timer]
+
+  wait_step:
+    description: The spider waits a while
+    type: object
+    properties:
+      - timer: seconds
+    rules:
+      - required: [timer]
+
+  resume:
+    description: The spider crawls again
+    type: object
+    properties:
+      - y: position
+    rules:
+      - required: [y]
+
+  rush_request:
+    description: A spider that hears a sound, and the height of the sound
+    type: object
+    properties:
+      - y: position
+      - min_y: position
+      - max_y: position
+      - target_y: position
+    rules:
+      - required: [y, min_y, max_y, target_y]
+
+  rush_order:
+    description: Where the spider rushes
+    type: object
+    properties:
+      - target_y: position
+    rules:
+      - required: [target_y]
+
+  touch_request:
+    description: A creature that the player touches, and what it does
+    type: object
+    properties:
+      - creature: creature
+      - mode: hunter_mode
+    rules:
+      - required: [creature]
+
+  deadly:
+    description: The touch kills the player
+    type: object
+    properties:
+      - creature: creature
+    rules:
+      - required: [creature]
+
+  harmless:
+    description: The touch does nothing
+    type: object
+    properties:
+      - creature: creature
+    rules:
+      - required: [creature]
+
+  hit_request:
+    description: A creature that a pebble hits
+    type: object
+    properties:
+      - creature: creature
+    rules:
+      - required: [creature]
+
+  slain:
+    description: The creature dies with a cry
+    type: object
+    properties:
+      - creature: creature
+    rules:
+      - required: [creature]
+
+  hatched:
+    description: A nest eye bursts into small, fast eyes
+    type: object
+    properties:
+      - young: size
+      - radius: size
+      - speed: size
+    rules:
+      - required: [young, radius, speed]
+
+rules:
+  not_still:
+    description: A creature always moves one way or the other
+    rule: self != 0
+    failure_message: A direction must be -1 or 1
+  sized_by_kind:
+    description: An eye has a radius of 12, a nest eye 17 and a hatchling 7
+    rule: "self.radius == (self.kind == 'nest' ? 17.0 : (self.kind == 'hatchling' ? 7.0 : 12.0))"
+    failure_message: The radius must match the kind of eye
+
+  patrols:
+    description: A hunter on patrol walks
+    rule: input.mode == 'patrol'
+    failure_message: Only a hunter on patrol walks its patrol
+  walks_slowly_on_its_beat:
+    description: A patrol walks at 55 pixels per second or slower, and stays on its beat
+    rule: >-
+      math.abs(output.x - input.x) <= 55.0 * input.dt + 0.000001
+      && output.x >= input.min_x && output.x + input.w <= input.max_x + 0.000001
+    failure_message: A patrol must walk at 55 pixels per second on its beat
+  charges_far:
+    description: A charging hunter sprints while the sound is more than one stride away
+    rule: input.mode == 'charge' && math.abs(input.target_x - input.x) > 270.0 * input.dt
+    failure_message: Only a charging hunter far from the sound sprints
+  sprints_toward_the_sound:
+    description: A charge moves 270 pixels per second toward the sound
+    rule: >-
+      math.abs(math.abs(output.x - input.x) - 270.0 * input.dt) <= 0.000001
+      && (output.x - input.x) * (input.target_x - input.x) > 0.0
+      && output.dir == (input.target_x > input.x ? 1 : -1)
+    failure_message: A charge must move 270 pixels per second toward the sound
+  arrives:
+    description: A charging hunter within one stride of the sound reaches it
+    rule: input.mode == 'charge' && math.abs(input.target_x - input.x) <= 270.0 * input.dt
+    failure_message: Only a charging hunter near the sound arrives
+  searches_for_a_while:
+    description: A hunter that arrives stands at the sound and searches for 1.6 seconds
+    rule: output.x == input.target_x && output.timer == 1.6
+    failure_message: An arrival must search at the sound for 1.6 seconds
+  keeps_searching:
+    description: A search goes on while its time is not over
+    rule: input.mode == 'search' && input.timer - input.dt > 0.0 && output.timer == input.timer - input.dt
+    failure_message: A search must count down its time
+  calms_down:
+    description: A search ends when its time is over, where the hunter stands
+    rule: input.mode == 'search' && input.timer - input.dt <= 0.0 && output.x == input.x
+    failure_message: Only a search whose time is over ends
+
+  charges_the_origin_in_reach:
+    description: A hunter charges to the origin of the sound, kept inside its beat
+    rule: >-
+      output.target_x == math.least(input.max_x - input.w,
+      math.greatest(input.min_x, input.target_x - input.w / 2.0))
+    failure_message: A hunter must charge to the origin of the sound inside its beat
+
+  rolls_at_its_speed:
+    description: An eye rolls at 95 pixels per second, a nest eye at 70 percent and a hatchling at 170 percent, and stays on its floor
+    rule: >-
+      cel.bind(speed, 95.0 * (input.kind == 'nest' ? 0.7 : (input.kind == 'hatchling' ? 1.7 : 1.0)),
+      math.abs(output.x - input.x) <= speed * input.dt + 0.000001
+      && output.x >= input.min_x + input.radius - 0.000001
+      && output.x <= input.max_x - input.radius + 0.000001)
+    failure_message: An eye must roll at the speed of its kind and stay on its floor
+  clatters_steadily:
+    description: An eye clatters each 0.42 seconds
+    rule: >-
+      output.clatters == (input.clatter - input.dt <= 0.0)
+      && output.clatter == (output.clatters ? 0.42 : input.clatter - input.dt)
+    failure_message: An eye must clatter each 0.42 seconds
+
+  crawls:
+    description: A spider that crawls goes on crawling
+    rule: input.mode == 'crawl'
+    failure_message: Only a crawling spider crawls
+  crawls_slowly_on_its_wall:
+    description: A crawl moves at 38 pixels per second or slower, and stays on its wall
+    rule: >-
+      math.abs(output.y - input.y) <= 38.0 * input.dt + 0.000001
+      && output.y >= input.min_y && output.y <= input.max_y
+    failure_message: A crawl must move at 38 pixels per second on its wall
+  rushes_far:
+    description: A rushing spider moves while the sound is more than one stride away
+    rule: input.mode == 'rush' && math.abs(input.target_y - input.y) > 260.0 * input.dt
+    failure_message: Only a rushing spider far from the sound moves
+  rushes_toward_the_sound:
+    description: A rush moves 260 pixels per second toward the height of the sound
+    rule: >-
+      math.abs(math.abs(output.y - input.y) - 260.0 * input.dt) <= 0.000001
+      && (output.y - input.y) * (input.target_y - input.y) > 0.0
+      && output.dir == (input.target_y > input.y ? 1 : -1)
+    failure_message: A rush must move 260 pixels per second toward the sound
+  reaches_the_height:
+    description: A rushing spider within one stride of the sound reaches it
+    rule: input.mode == 'rush' && math.abs(input.target_y - input.y) <= 260.0 * input.dt
+    failure_message: Only a rushing spider near the sound arrives
+  lurks_for_a_while:
+    description: A spider that arrives waits at that height for 1.4 seconds
+    rule: output.y == input.target_y && output.timer == 1.4
+    failure_message: An arrival must wait at the sound for 1.4 seconds
+  keeps_waiting:
+    description: A wait goes on while its time is not over
+    rule: input.mode == 'wait' && input.timer - input.dt > 0.0 && output.timer == input.timer - input.dt
+    failure_message: A wait must count down its time
+  crawls_again:
+    description: A wait ends when its time is over, where the spider is
+    rule: input.mode == 'wait' && input.timer - input.dt <= 0.0 && output.y == input.y
+    failure_message: Only a wait whose time is over ends
+
+  rushes_to_the_height_on_its_wall:
+    description: A spider rushes to the height of the sound, kept on its wall
+    rule: output.target_y == math.least(input.max_y, math.greatest(input.min_y, input.target_y))
+    failure_message: A spider must rush to the height of the sound on its wall
+
+  is_a_threat:
+    description: Every creature kills on touch, except a hunter on patrol
+    rule: "!(input.creature == 'hunter' && has(input.mode) && input.mode == 'patrol') && output.creature == input.creature"
+    failure_message: Only a creature that is not a hunter on patrol kills on touch
+  is_unaware:
+    description: A hunter on patrol does not notice the player
+    rule: "input.creature == 'hunter' && has(input.mode) && input.mode == 'patrol' && output.creature == input.creature"
+    failure_message: Only a hunter on patrol is harmless
+
+  dies_from_a_pebble:
+    description: A pebble kills a hunter, an eye, a hatchling or a spider
+    rule: input.creature != 'nest' && output.creature == input.creature
+    failure_message: Only a creature that is not a nest eye dies from a pebble
+  bursts_into_two:
+    description: A pebble bursts a nest eye into two hatchlings with a radius of 7 that roll at 170 percent
+    rule: input.creature == 'nest' && output.young == 2.0 && output.radius == 7.0 && output.speed == 1.7
+    failure_message: A nest eye must burst into two small, fast hatchlings
+
+operations:
+  move_hunter:
+    description: Move an Acoustophobe for one step
+    input: hunter_move
+    output:
+      - patrol_step: [patrols, walks_slowly_on_its_beat]
+      - charge_step: [charges_far, sprints_toward_the_sound]
+      - arrival: [arrives, searches_for_a_while]
+      - search_step: [keeps_searching]
+      - calm: [calms_down]
+
+  alert_hunter:
+    description: Decide where a hunter that hears a sound charges
+    input: alert_request
+    output:
+      - charge_order: [charges_the_origin_in_reach]
+
+  roll_eye:
+    description: Roll an eye for one step, and decide if it clatters
+    input: eye_roll
+    output:
+      - rolled: [rolls_at_its_speed, clatters_steadily]
+
+  move_spider:
+    description: Move a wall spider for one step
+    input: spider_move
+    output:
+      - crawl_step: [crawls, crawls_slowly_on_its_wall]
+      - rush_step: [rushes_far, rushes_toward_the_sound]
+      - lurk: [reaches_the_height, lurks_for_a_while]
+      - wait_step: [keeps_waiting]
+      - resume: [crawls_again]
+
+  alert_spider:
+    description: Decide where a spider that hears a sound rushes
+    input: rush_request
+    output:
+      - rush_order: [rushes_to_the_height_on_its_wall]
+
+  touch_creature:
+    description: Decide if the touch of a creature kills the player
+    input: touch_request
+    output:
+      - deadly: [is_a_threat]
+      - harmless: [is_unaware]
+
+  hit_creature:
+    description: Decide what a pebble does to a creature
+    input: hit_request
+    output:
+      - slain: [dies_from_a_pebble]
+      - hatched: [bursts_into_two]

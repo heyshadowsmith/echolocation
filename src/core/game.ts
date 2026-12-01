@@ -6,6 +6,7 @@ import { createLedges, stepLedges } from './ledges'
 import { stepPebble } from './pebbles'
 import { createPlayer, stepPlayer } from './player'
 import { strikeCreatures } from './slaying'
+import { violationsOf } from './faults'
 import { inkLife } from './sonar'
 import { alertSpider, createSpider, spiderCenter, stepSpider } from './spiders'
 import { emitSound, emitSounds, strikeChime } from './sounds'
@@ -74,7 +75,7 @@ const actPlayer = (game: Game, controls: Controls, dt: number): Game => {
     ...(step.jumped ? [{ kind: 'jump' } as const] : []),
     ...(step.flapped ? [{ kind: 'flap' } as const] : []),
     ...(step.kicked ? [{ kind: 'kick' } as const] : []),
-    ...step.faults.map((message) => ({ kind: 'violation', message }) as const),
+    ...violationsOf(step.faults),
     ...(throwing ? [{ kind: 'throw' } as const] : []),
   ]
   const moved = {
@@ -126,8 +127,9 @@ const actChimes = (game: Game, dt: number): Game => {
 
 const actEyes = (game: Game, dt: number): Game => {
   const steps = game.eyes.map((eye) => stepEye(eye, game, dt))
+  const faults = violationsOf(steps.flatMap((step) => step.faults))
   return emitSounds(
-    { ...game, eyes: steps.map((step) => step.eye) },
+    { ...game, eyes: steps.map((step) => step.eye), events: [...game.events, ...faults] },
     steps.flatMap((step) => step.sounds),
   )
 }
@@ -136,12 +138,11 @@ const skitter = (game: Game, item: Extract<Pending, { kind: 'skitter' }>): Game 
   const heard = game.spiders[item.spider]
   if (heard === undefined) return game
   const event: GameEvent = { kind: 'skitter', ...spiderCenter(heard) }
+  const alerted = alertSpider(heard, item.target)
   return {
     ...game,
-    spiders: game.spiders.map((spider, index) =>
-      index === item.spider ? alertSpider(spider, item.target) : spider,
-    ),
-    events: [...game.events, event],
+    spiders: game.spiders.map((spider, index) => (index === item.spider ? alerted.value : spider)),
+    events: [...game.events, event, ...violationsOf(alerted.faults)],
   }
 }
 
@@ -151,12 +152,13 @@ const settle = (game: Game, item: Pending): Game => {
   const heard = game.hunters[item.hunter]
   const hunter = heard === undefined ? item.target : centerOf(heard)
   const event: GameEvent = { kind: 'alert', x: item.target.x, y: item.target.y, hunter }
+  const alerted = heard === undefined ? undefined : alertHunter(heard, item.target)
   return {
     ...game,
-    hunters: game.hunters.map((hunter, index) =>
-      index === item.hunter ? alertHunter(hunter, item.target) : hunter,
+    hunters: game.hunters.map((other, index) =>
+      index === item.hunter && alerted !== undefined ? alerted.value : other,
     ),
-    events: [...game.events, event],
+    events: [...game.events, event, ...violationsOf(alerted?.faults ?? [])],
   }
 }
 
@@ -168,14 +170,16 @@ const actPending = (game: Game): Game => {
 
 const actHunters = (game: Game, dt: number): Game => {
   const steps = game.hunters.map((before) => {
-    const after = stepHunter(before, game.waves, game.time, dt)
+    const step = stepHunter(before, game.waves, game.time, dt)
+    const after = step.value
     const calm = before.mode === 'search' && after.mode === 'patrol'
-    return { after, calmed: calm ? [{ kind: 'calm', ...centerOf(after) } as const] : [] }
+    const calmed: readonly GameEvent[] = calm ? [{ kind: 'calm', ...centerOf(after) }] : []
+    return { after, events: [...calmed, ...violationsOf(step.faults)] }
   })
   return {
     ...game,
     hunters: steps.map((step) => step.after),
-    events: [...game.events, ...steps.flatMap((step) => step.calmed)],
+    events: [...game.events, ...steps.flatMap((step) => step.events)],
   }
 }
 
@@ -184,9 +188,17 @@ const actLedges = (game: Game, dt: number): Game => {
   return emitSounds(step.game, step.sounds)
 }
 
+const actSpiders = (game: Game, dt: number): Game => {
+  const steps = game.spiders.map((spider) => stepSpider(spider, game.waves, game.time, dt))
+  return {
+    ...game,
+    spiders: steps.map((step) => step.value),
+    events: [...game.events, ...violationsOf(steps.flatMap((step) => step.faults))],
+  }
+}
+
 const actWorld = (game: Game, dt: number): Game => ({
-  ...actHunters(game, dt),
-  spiders: game.spiders.map((spider) => stepSpider(spider, game.waves, game.time, dt)),
+  ...actSpiders(actHunters(game, dt), dt),
   exitLit: touchedByWave(
     centerOf(game.level.exit),
     game.waves.filter((wave) => wave.verb !== 'chime'),
