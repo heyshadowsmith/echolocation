@@ -30,6 +30,12 @@
     -webkit-touch-callout: none;
   }
 
+  *,
+  *::before,
+  *::after {
+    touch-action: manipulation;
+  }
+
   body {
     background: var(--ui-background);
     color: var(--ui-foreground);
