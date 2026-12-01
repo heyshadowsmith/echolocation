@@ -327,7 +327,46 @@ definitions:
     rules:
       - required: [fall_speed]
 
+  buffer_time:
+    description: The time in seconds that a press of the jump key waits for footing
+    type: number
+
+  coyote_time:
+    description: The time in seconds that the wanderer can still jump after it leaves the ground
+    type: number
+
+  grace_request:
+    description: A press of the jump key, the footing, and the time left of each grace
+    type: object
+    properties:
+      - pressed: flag
+      - grounded: flag
+      - buffer: seconds
+      - coyote: seconds
+      - dt: step
+    rules:
+      - required: [pressed, grounded, buffer, coyote, dt]
+
+  grace:
+    description: The time left of each grace after one step
+    type: object
+    properties:
+      - buffer: seconds
+      - coyote: seconds
+    rules:
+      - required: [buffer, coyote]
+
 rules:
+  keeps_a_moment_of_grace:
+    description: >-
+      A fresh press waits a moment for footing, and footing stays a moment after the wanderer leaves the ground.
+      Each grace counts down to 0
+    parameters: [buffer_time, coyote_time]
+    rule: >-
+      output.buffer == (input.pressed ? buffer_time : math.greatest(0.0, input.buffer - input.dt))
+      && output.coyote == (input.grounded ? coyote_time : math.greatest(0.0, input.coyote - input.dt))
+    failure_message: A press must wait {buffer_time} seconds, and footing must stay {coyote_time} seconds
+
   overlaps_the_solid:
     description: A body only collides with a solid that it is inside of along the axis
     rule: self.position < self.solid_start + self.solid_size && self.position + self.size > self.solid_start
@@ -529,3 +568,9 @@ operations:
     output:
       - wall: [finds_the_wall]
       - no_wall: [finds_no_wall]
+
+  count_grace:
+    description: Count down the time that a press waits for footing, and that footing stays
+    input: grace_request
+    output:
+      - grace: [keeps_a_moment_of_grace: { buffer_time: 0.12, coyote_time: 0.09 }]

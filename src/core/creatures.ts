@@ -14,6 +14,14 @@ const spider = {
   wait: outputs.move_spider.lurk.lurks_for_a_while.seconds,
 }
 const young = outputs.hit_creature.hatched.bursts_into_two
+const sizes = outputs.size_body.body_size.sized_by_body
+
+const bodySize = (body: 'wanderer' | 'hunter' | 'pebble') => {
+  if (body === 'wanderer') return { w: sizes.wanderer_w, h: sizes.wanderer_h }
+  return body === 'hunter'
+    ? { w: sizes.hunter_w, h: sizes.hunter_h }
+    : { w: sizes.pebble_size, h: sizes.pebble_size }
+}
 
 const eyeFactor = (kind: 'eye' | 'nest' | 'hatchling'): number => {
   if (kind === 'nest') return roll.nest_pace
@@ -95,4 +103,6 @@ export const creatures = {
     creature === 'nest'
       ? answer('hatched', { young: 2, radius: young.hatchling_radius, speed: young.hatchling_pace })
       : answer('slain', { creature }),
+
+  size_body: ({ body }) => answer('body_size', bodySize(body)),
 } satisfies DomainCore

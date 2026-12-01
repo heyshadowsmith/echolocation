@@ -34,7 +34,14 @@ describe('stepGame', () => {
     const faults = stepGame(settled(quietRoom), idle, 0)
       .events.filter((event): event is Violation => event.kind === 'violation')
       .map((event) => event.message.split(':', 1)[0])
-    expect(faults).toStrictEqual(['steer', 'fall', 'voice', 'cool_arm', 'light_exit'])
+    expect(faults).toStrictEqual([
+      'steer',
+      'count_grace',
+      'fall',
+      'voice',
+      'cool_arm',
+      'light_exit',
+    ])
   })
 
   it('sends a tap pulse for a short press', () => {

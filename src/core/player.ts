@@ -1,4 +1,4 @@
-import { playerSize, tuning } from './tuning'
+import { bodySizes } from './hunters'
 import type { Controls, Platform, Player, Point, Sound } from './types'
 import {
   Arguments,
@@ -21,8 +21,8 @@ export interface PlayerStep {
 export const createPlayer = (spawn: Point): Player => ({
   x: spawn.x,
   y: spawn.y,
-  w: playerSize.w,
-  h: playerSize.h,
+  w: bodySizes.wanderer_w,
+  h: bodySizes.wanderer_h,
   vx: 0,
   vy: 0,
   facing: 1,
@@ -97,10 +97,30 @@ const launch = (base: Player, result: TakeOff, wall: Wall): Player => {
 
 type TakeOff = Extract<OperationResult<'take_off'>, { ok: true }>
 
+const graceOf = (
+  player: Player,
+  pressed: boolean,
+  dt: number,
+): Judged<{ buffer: number; coyote: number }> => {
+  const result = runOperation(movement, 'count_grace', {
+    pressed,
+    grounded: player.grounded,
+    buffer: player.buffer,
+    coyote: player.coyote,
+    dt,
+  })
+  return result.ok
+    ? { value: result.value, faults: [] }
+    : {
+        value: { buffer: player.buffer, coyote: player.coyote },
+        faults: [faultOf('count_grace', result.failures)],
+      }
+}
+
 const jumpFrom = (player: Player, controls: Controls, dt: number, wall: Wall): Judged<Player> => {
   const pressed = controls.jump && !player.jumpHeld
-  const buffer = pressed ? tuning.jumpBuffer : Math.max(0, player.buffer - dt)
-  const coyote = player.grounded ? tuning.coyoteTime : Math.max(0, player.coyote - dt)
+  const grace = graceOf(player, pressed, dt)
+  const { buffer, coyote } = grace.value
   const flapped = player.flapped && !player.grounded
   const cut = cutOf(player, controls.jump, flapped)
   const base = {
@@ -121,9 +141,10 @@ const jumpFrom = (player: Player, controls: Controls, dt: number, wall: Wall): J
     clinging: wall.side !== 0 && player.cling === wall.side,
     fall_speed: player.vy,
   })
+  const faults = [...grace.faults, ...cut.faults]
   return result.ok
-    ? { value: launch(base, result, wall), faults: cut.faults }
-    : { value: base, faults: [...cut.faults, faultOf('take_off', result.failures)] }
+    ? { value: launch(base, result, wall), faults }
+    : { value: base, faults: [...faults, faultOf('take_off', result.failures)] }
 }
 
 const fallOf = (player: Player, dt: number): Judged<Player> => {

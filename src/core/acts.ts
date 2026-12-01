@@ -10,6 +10,13 @@ export const fullVoice = clap.seconds + clap.full
 
 const kept = <T>(value: T): Judged<T> => ({ value, faults: [] })
 
+export const dropPebble = (vy: number, dt: number): Judged<number> => {
+  const result = runOperation(actions, 'drop_pebble', { vy, dt })
+  return result.ok
+    ? kept(result.value.vy)
+    : { value: vy, faults: [faultOf('drop_pebble', result.failures)] }
+}
+
 export const revealAfter = (touched: boolean, revealed: number, dt: number): Judged<number> => {
   const result = runOperation(actions, 'reveal', { touched, revealed, dt })
   return result.ok

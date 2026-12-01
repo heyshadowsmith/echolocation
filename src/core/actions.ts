@@ -66,4 +66,7 @@ export const actions = {
     answer('shown', {
       revealed: touched ? revealTime : Math.max(0, revealed - dt),
     }),
+
+  drop_pebble: ({ vy, dt }) =>
+    answer('dropped', { vy: vy + outputs.drop_pebble.dropped.falls_under_its_gravity.pull * dt }),
 } satisfies DomainCore

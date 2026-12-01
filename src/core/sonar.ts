@@ -3,7 +3,6 @@ import { Arguments, runOperation } from './contract/echoes/echoes.generated'
 import { echoes } from './echoes'
 import { faultOf, type Judged } from './faults'
 import { inkOf } from './ink'
-import { tuning } from './tuning'
 import type { InkMaterial, Platform, Point, Stroke } from './types'
 
 const rays = Arguments.outputs.plan_ink.ink_plan.casts_rays_for_its_size
@@ -90,25 +89,57 @@ const dotStroke = (hit: SurfaceHit, time: number, lasts: number): Stroke =>
     lasts,
   )
 
-const joins = (a: SurfaceHit | undefined, b: SurfaceHit | undefined): b is SurfaceHit =>
-  a !== undefined &&
-  b !== undefined &&
-  edgeKey(a) === edgeKey(b) &&
-  distance(a, b) <= tuning.strokeGap
+const pairs = (hits: readonly (SurfaceHit | undefined)[]) =>
+  hits.map((hit, index) => {
+    const next = hits[(index + 1) % hits.length]
+    return hit !== undefined && next !== undefined && edgeKey(hit) === edgeKey(next)
+      ? { hit, next, gap: distance(hit, next) }
+      : undefined
+  })
+
+export const joinGaps = (gaps: readonly number[]): Judged<readonly boolean[]> => {
+  const result = runOperation(echoes, 'join_hits', { gaps })
+  return result.ok
+    ? { value: result.value.joined, faults: [] }
+    : { value: gaps.map((gap) => gap > Infinity), faults: [faultOf('join_hits', result.failures)] }
+}
+
+const joinsOf = (
+  hits: readonly (SurfaceHit | undefined)[],
+): Judged<readonly (SurfaceHit | undefined)[]> => {
+  const candidates = pairs(hits)
+  const gaps = candidates.flatMap((pair) => (pair === undefined ? [] : [pair.gap]))
+  const joins = joinGaps(gaps)
+  const joined = joins.value
+  const next = candidates.reduce<{ at: number; list: readonly (SurfaceHit | undefined)[] }>(
+    (state, pair) =>
+      pair === undefined
+        ? { ...state, list: [...state.list, undefined] }
+        : {
+            at: state.at + 1,
+            list: [...state.list, joined[state.at] === true ? pair.next : undefined],
+          },
+    { at: 0, list: [] },
+  ).list
+  return { value: next, faults: joins.faults }
+}
 
 const strokesOfLayer = (
   hits: readonly (SurfaceHit | undefined)[],
   time: number,
   lasts: number,
-): readonly Stroke[] =>
-  hits.flatMap((hit, index) => {
+): Judged<readonly Stroke[]> => {
+  const joined = joinsOf(hits)
+  const strokes = hits.flatMap((hit, index) => {
     if (hit === undefined) return []
-    const next = hits[(index + 1) % hits.length]
-    if (joins(hit, next)) return [strokeFrom(hit, next, time, lasts)]
-    return joins(hits[(index + hits.length - 1) % hits.length], hit)
-      ? []
-      : [dotStroke(hit, time, lasts)]
+    const next = joined.value[index]
+    if (next !== undefined) return [strokeFrom(hit, next, time, lasts)]
+    return joined.value[(index + hits.length - 1) % hits.length] === undefined
+      ? [dotStroke(hit, time, lasts)]
+      : []
   })
+  return { value: strokes, faults: joined.faults }
+}
 
 export const sonarStrokes = (
   platforms: readonly Platform[],
@@ -125,14 +156,17 @@ export const sonarStrokes = (
       emission.radius,
     )
   })
-  const strokes = [0, 1].flatMap((layer) =>
+  const layers = [0, 1].map((layer) =>
     strokesOfLayer(
       traces.map((trace) => trace[layer]),
       emission.time,
       plan.value.lasts,
     ),
   )
-  return { value: strokes, faults: plan.faults }
+  return {
+    value: layers.flatMap((layer) => layer.value),
+    faults: [...plan.faults, ...layers.flatMap((layer) => layer.faults)],
+  }
 }
 
 export const inkLife = (stroke: Pick<Stroke, 'born' | 'lasts'>, time: number): number =>
@@ -144,4 +178,11 @@ export const inkJitter = (stroke: Stroke, life: number, time: number): number =>
   const bleed = (1 - life) * 3.2 * Math.sin(stroke.seed * 40 + time * 3)
   const buzz = stroke.mat === 'hazard' ? life * 2.4 * Math.sin(time * 60 + stroke.seed * 90) : 0
   return bleed + buzz
+}
+
+export const keptStrokes = (count: number): Judged<number> => {
+  const result = runOperation(echoes, 'keep_strokes', { count })
+  return result.ok
+    ? { value: result.value.count, faults: [] }
+    : { value: count, faults: [faultOf('keep_strokes', result.failures)] }
 }

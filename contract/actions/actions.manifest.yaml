@@ -261,7 +261,34 @@ definitions:
     rules:
       - required: [revealed]
 
+  pull:
+    description: The gravity on a pebble, in pixels per second for each second
+    type: number
+
+  drop_request:
+    description: The vertical speed of a pebble in one step
+    type: object
+    properties:
+      - vy: velocity
+      - dt: step
+    rules:
+      - required: [vy, dt]
+
+  dropped:
+    description: The vertical speed of the pebble after one step of gravity
+    type: object
+    properties:
+      - vy: velocity
+    rules:
+      - required: [vy]
+
 rules:
+  falls_under_its_gravity:
+    description: Gravity pulls a pebble down by its pull in each second
+    parameters: [pull]
+    rule: output.vy == input.vy + pull * input.dt
+    failure_message: Gravity must pull a pebble down by {pull} pixels per second in each second
+
   turned:
     description: The wanderer always faces one way or the other
     rule: self != 0
@@ -401,3 +428,9 @@ operations:
     input: reveal_request
     output:
       - shown: [shows_after_a_wave: 1.3]
+
+  drop_pebble:
+    description: Give the vertical speed of a pebble after one step of gravity
+    input: drop_request
+    output:
+      - dropped: [falls_under_its_gravity: 1400]

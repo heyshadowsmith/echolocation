@@ -483,7 +483,65 @@ definitions:
     rules:
       - required: [front]
 
+  most_strokes:
+    description: The most strokes of ink that the cave keeps
+    type: integer
+
+  gap:
+    description: The longest distance in pixels between two hits on one surface that one stroke joins
+    type: number
+
+  flags:
+    description: A yes or no for each item
+    type: array
+    items: flag
+
+  stroke_count:
+    description: The strokes of ink in the cave
+    type: object
+    properties:
+      - count: count
+    rules:
+      - required: [count]
+
+  kept:
+    description: The newest strokes that stay
+    type: object
+    properties:
+      - count: count
+    rules:
+      - required: [count]
+
+  hit_gaps:
+    description: The distance between each two hits next to each other on one surface
+    type: object
+    properties:
+      - gaps: distances
+    rules:
+      - required: [gaps]
+
+  joins:
+    description: If one stroke joins each two hits
+    type: object
+    properties:
+      - joined: flags
+    rules:
+      - required: [joined]
+
 rules:
+  keeps_the_newest:
+    description: The cave keeps the newest strokes, up to its most
+    parameters: [most_strokes]
+    rule: output.count == math.least(input.count, most_strokes)
+    failure_message: The cave must keep the newest {most_strokes} strokes
+  joins_near_hits:
+    description: One stroke joins two hits on one surface when they are near
+    parameters: [gap]
+    rule: >-
+      size(output.joined) == size(input.gaps)
+      && output.joined.all(i, joined, joined == (input.gaps[i] <= gap))
+    failure_message: Only hits that are {gap} pixels apart or nearer join
+
   follows_the_scale:
     description: >-
       A degree climbs the scale of the mode from the root, and each full scale adds an octave of 12 semitones
@@ -713,3 +771,15 @@ operations:
     output:
       - spreading: [still_spreads: { speed: 720, margin: 60 }]
       - faded: [has_faded: { speed: 720, margin: 60 }]
+
+  keep_strokes:
+    description: Give how many of the newest strokes of ink stay in the cave
+    input: stroke_count
+    output:
+      - kept: [keeps_the_newest: 5000]
+
+  join_hits:
+    description: Decide which hits on one surface one stroke joins
+    input: hit_gaps
+    output:
+      - joins: [joins_near_hits: 48]

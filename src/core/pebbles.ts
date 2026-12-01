@@ -1,7 +1,7 @@
-import { bounceOff, retires, throwAlong } from './acts'
+import { bounceOff, dropPebble, retires, throwAlong } from './acts'
 import type { Judged } from './faults'
 import { overlaps } from './geometry'
-import { pebbleSize, tuning } from './tuning'
+import { bodySizes } from './hunters'
 import { surfaceOf } from './walls'
 import type { Box, Chime, Platform, Pebble, Player, Point, Sound } from './types'
 
@@ -11,6 +11,8 @@ export interface PebbleStep {
   struck: readonly number[]
   faults: readonly string[]
 }
+
+const pebbleSize = bodySizes.pebble_size
 
 export const pebbleBox = (pebble: Point): Box => ({
   x: pebble.x - pebbleSize / 2,
@@ -85,9 +87,10 @@ export const stepPebble = (
   chimes: readonly Chime[],
   dt: number,
 ): PebbleStep => {
-  const falling = { ...pebble, vy: pebble.vy + tuning.pebbleGravity * dt, age: pebble.age + dt }
+  const drop = dropPebble(pebble.vy, dt)
+  const falling = { ...pebble, vy: drop.value, age: pebble.age + dt }
   const alongX = bounceAxis(
-    { pebble: falling, sounds: [], faults: [] },
+    { pebble: falling, sounds: [], faults: drop.faults },
     platforms,
     { position: 'x', velocity: 'vx' },
     dt,

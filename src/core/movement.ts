@@ -5,6 +5,7 @@ const kick = outputs.take_off.wall_kick.kick_goes_up_and_away
 const thud = outputs.land.thud.grows_with_the_fall
 const run = outputs.steer.run.accelerates_toward_the_target
 const gravity = outputs.fall.falling.falls_with_gravity
+const grace = outputs.count_grace.grace.keeps_a_moment_of_grace
 
 const moves = {
   jumpSpeed: outputs.take_off.jump.jump_is_full.rise,
@@ -78,4 +79,10 @@ export const movement = {
       ? answer('no_wall', { side: 0 })
       : answer('wall', { side: -1, surface: left })
   },
+
+  count_grace: ({ pressed, grounded, buffer, coyote, dt }) =>
+    answer('grace', {
+      buffer: pressed ? grace.buffer_time : Math.max(0, buffer - dt),
+      coyote: grounded ? grace.coyote_time : Math.max(0, coyote - dt),
+    }),
 } satisfies DomainCore

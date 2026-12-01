@@ -322,7 +322,58 @@ definitions:
     rules:
       - required: [young, radius, speed]
 
+  body_kind:
+    description: A body that can touch another
+    type: string
+    rules:
+      - enum: [wanderer, hunter, pebble]
+
+  wanderer_w:
+    description: The width of the wanderer in pixels
+    type: number
+
+  wanderer_h:
+    description: The height of the wanderer in pixels
+    type: number
+
+  hunter_w:
+    description: The width of a hunter in pixels
+    type: number
+
+  hunter_h:
+    description: The height of a hunter in pixels
+    type: number
+
+  pebble_size:
+    description: The width and the height of a pebble in pixels
+    type: number
+
+  body_request:
+    description: The kind of a body
+    type: object
+    properties:
+      - body: body_kind
+    rules:
+      - required: [body]
+
+  body_size:
+    description: The width and the height of a body
+    type: object
+    properties:
+      - w: size
+      - h: size
+    rules:
+      - required: [w, h]
+
 rules:
+  sized_by_body:
+    description: The wanderer, a hunter and a pebble each have the width and the height of their kind
+    parameters: [wanderer_w, wanderer_h, hunter_w, hunter_h, pebble_size]
+    rule: >-
+      output.w == (input.body == 'wanderer' ? wanderer_w : (input.body == 'hunter' ? hunter_w : pebble_size))
+      && output.h == (input.body == 'wanderer' ? wanderer_h : (input.body == 'hunter' ? hunter_h : pebble_size))
+    failure_message: A body must have the size of its kind
+
   not_still:
     description: A creature always moves one way or the other
     rule: self != 0
@@ -523,3 +574,11 @@ operations:
     output:
       - slain: [dies_from_a_pebble]
       - hatched: [bursts_into_two: { hatchling_radius: 7, hatchling_pace: 1.7 }]
+
+  size_body:
+    description: Give the width and the height of a body
+    input: body_request
+    output:
+      - body_size:
+          - sized_by_body:
+              { wanderer_w: 18, wanderer_h: 30, hunter_w: 34, hunter_h: 40, pebble_size: 6 }

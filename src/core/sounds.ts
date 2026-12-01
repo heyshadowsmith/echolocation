@@ -3,9 +3,8 @@ import { runOperation } from './contract/acoustics.generated'
 import { centerOf, distance } from './geometry'
 import { echoNotes } from './music'
 import { violationsOf } from './faults'
-import { sonarStrokes, waveSpeed } from './sonar'
+import { keptStrokes, sonarStrokes, waveSpeed } from './sonar'
 import { spiderCenter } from './spiders'
-import { tuning } from './tuning'
 import type { Game, GameEvent, Pending, Point, Sound, SoundVerb } from './types'
 
 const violation = (
@@ -92,6 +91,7 @@ const ripple = (game: Game, sound: Sound, radius: number): Game => {
   const sonar = sonarStrokes(game.level.platforms, emission)
   const painted = sonar.value.map((stroke) => ({ ...stroke, verb: sound.verb }))
   const notes = echoNotes(painted, game.time, game.level.key)
+  const kept = keptStrokes(game.strokes.length + painted.length)
   const event: GameEvent = {
     kind: 'sound',
     verb: sound.verb,
@@ -103,13 +103,13 @@ const ripple = (game: Game, sound: Sound, radius: number): Game => {
   return {
     ...game,
     waves: [...game.waves, { x: sound.x, y: sound.y, radius, born: game.time, verb: sound.verb }],
-    strokes: [...game.strokes, ...painted].slice(-tuning.maxStrokes),
+    strokes: [...game.strokes, ...painted].slice(-kept.value),
     pending: [...game.pending, ...reactions.filter((item) => isPending(item))],
     events: [
       ...game.events,
       event,
       ...reactions.filter((item) => isEvent(item)),
-      ...violationsOf(sonar.faults),
+      ...violationsOf([...sonar.faults, ...kept.faults]),
     ],
   }
 }

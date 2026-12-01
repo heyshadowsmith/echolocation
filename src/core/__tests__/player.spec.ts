@@ -226,6 +226,14 @@ describe('the movement contract', () => {
     const lost = { ...standing(), vy: NaN, buffer: NaN }
     const step = stepPlayer(lost, { ...right, jump: true }, [floor, wall], 0)
     const operations = step.faults.map((fault) => fault.split(':', 1)[0])
-    expect(operations).toStrictEqual(['steer', 'cut_jump', 'take_off', 'fall', 'grip_wall', 'land'])
+    expect(operations).toStrictEqual([
+      'steer',
+      'count_grace',
+      'cut_jump',
+      'take_off',
+      'fall',
+      'grip_wall',
+      'land',
+    ])
   })
 })

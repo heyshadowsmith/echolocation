@@ -126,4 +126,14 @@ export const echoes = {
       ? answer('spreading', { front })
       : answer('faded', { front })
   },
+
+  keep_strokes: ({ count }) =>
+    answer('kept', {
+      count: Math.min(count, outputs.keep_strokes.kept.keeps_the_newest.most_strokes),
+    }),
+
+  join_hits: ({ gaps }) =>
+    answer('joins', {
+      joined: gaps.map((gap) => gap <= outputs.join_hits.joins.joins_near_hits.gap),
+    }),
 } satisfies DomainCore
