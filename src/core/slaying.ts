@@ -1,4 +1,4 @@
-import { eyeBox } from './eyes'
+import { eyeBox, hatch } from './eyes'
 import { centerOf, overlaps } from './geometry'
 import { pebbleBox } from './pebbles'
 import { spiderBox, spiderCenter } from './spiders'
@@ -54,7 +54,13 @@ const remove = (game: Game, kill: Kill): Game => {
       }
     }
     case 'eye': {
-      return { ...game, eyes: game.eyes.filter((_, at) => at !== kill.index) }
+      return {
+        ...game,
+        eyes: game.eyes.flatMap((eye, at) => {
+          if (at !== kill.index) return [eye]
+          return eye.nest === true ? hatch(eye) : []
+        }),
+      }
     }
     case 'spider': {
       return {

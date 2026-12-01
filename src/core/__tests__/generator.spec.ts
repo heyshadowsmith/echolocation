@@ -129,11 +129,22 @@ describe('generateLevel', () => {
     expect(outside).toStrictEqual([])
   })
 
+  it('rolls nesting eyes only in the deeper caverns', () => {
+    const nests = (depth: number) =>
+      seeds.flatMap((seed) => generateLevel(seed, depth).eyes.filter((eye) => eye.nest === true))
+    expect([nests(1).length, nests(6).length > 0]).toStrictEqual([0, true])
+  })
+
   it('rolls each eye on the floor of its chunk', () => {
     const floating = levels.flatMap((cavern) =>
       cavern.eyes.filter((eye) =>
         cavern.platforms.every(
-          (item) => !(item.y === eye.y + 12 && item.x <= eye.x && item.x + item.w >= eye.x),
+          (item) =>
+            !(
+              item.y === eye.y + 12 + 5 * Number(eye.nest === true) &&
+              item.x <= eye.x &&
+              item.x + item.w >= eye.x
+            ),
         ),
       ),
     )

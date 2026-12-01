@@ -31,6 +31,7 @@ export interface HunterSpot extends Point {
 export interface EyeSpot extends Point {
   minX: number
   maxX: number
+  nest?: true
 }
 
 export interface SpiderSpot extends Point {
@@ -134,6 +135,7 @@ export interface Pebble extends Point {
 
 export interface Eye extends EyeSpot {
   radius: number
+  speed: number
   dir: 1 | -1
   spin: number
   clatter: number

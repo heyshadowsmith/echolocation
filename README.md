@@ -55,6 +55,11 @@ A rolling eye clatters as it rolls along its floor, and each clatter lights the 
 The eye does not see you or hear you, but if it touches you, you die.
 On Velvet Moss its clatter stops, thus it rolls in the dark.
 
+Deeper down, some eyes are nest eyes.
+A nest eye is larger and slower, and small eggs move inside it.
+If a pebble hits it, it bursts with a loud cry into two small, fast eyes that roll apart.
+A small eye dies when a pebble hits it.
+
 A wall spider clings to the face of a cliff in the deeper climbs, and it crawls slowly up and down.
 It is blind, but it hears like a hunter: when a sound reaches it, it rushes along its wall to the height of that sound.
 If you touch a spider, you die, thus watch for it before you cling or kick.

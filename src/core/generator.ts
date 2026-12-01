@@ -106,6 +106,8 @@ const pickWord = (words: readonly string[], seed: number, salt: number): string 
 const hintFor = (pieces: readonly Piece[]): string => {
   if (pieces.some((item) => item.enemies.length > 0))
     return 'Something listens here. Keep to the moss.'
+  if (pieces.some((item) => item.eyes.some((eye) => eye.nest === true)))
+    return 'A heavy eye rolls here. Something moves inside it.'
   if (pieces.some((item) => item.eyes.length > 0)) return 'Something rolls in the dark. Jump it.'
   if (pieces.some((item) => item.chimes.length > 0)) return 'A chime hangs in the dark. Wake it.'
   return 'Listen, then leap.'

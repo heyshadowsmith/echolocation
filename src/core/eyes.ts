@@ -3,6 +3,8 @@ import { tuning } from './tuning'
 import type { Box, Eye, EyeSpot, Game, Platform, Sound, SoundSurface } from './types'
 
 const eyeRadius = 12
+export const nestRadius = 17
+const hatchlingRadius = 7
 
 export interface EyeStep {
   eye: Eye
@@ -11,7 +13,8 @@ export interface EyeStep {
 
 export const createEye = (spot: EyeSpot): Eye => ({
   ...spot,
-  radius: eyeRadius,
+  radius: spot.nest === true ? nestRadius : eyeRadius,
+  speed: spot.nest === true ? tuning.nestSpeed : 1,
   dir: 1,
   spin: 0,
   clatter: 0,
@@ -31,7 +34,7 @@ export const groundUnder = (eye: Eye, platforms: readonly Platform[]): SoundSurf
 }
 
 const roll = (eye: Eye, dt: number): Eye => {
-  const x = eye.x + eye.dir * tuning.eyeSpeed * dt
+  const x = eye.x + eye.dir * tuning.eyeSpeed * eye.speed * dt
   const bounced = (() => {
     if (x - eye.radius <= eye.minX) return { x: eye.minX + eye.radius, dir: 1 as const }
     if (x + eye.radius >= eye.maxX) return { x: eye.maxX - eye.radius, dir: -1 as const }
@@ -62,3 +65,17 @@ export const eyeBox = (eye: Eye): Box => ({
   w: eye.radius * 1.6,
   h: eye.radius * 1.6,
 })
+
+export const hatch = (nest: Eye): readonly Eye[] =>
+  ([-1, 1] as const).map((dir) => ({
+    x: nest.x + dir * (nest.radius - hatchlingRadius),
+    y: nest.y + nest.radius - hatchlingRadius,
+    minX: nest.minX,
+    maxX: nest.maxX,
+    radius: hatchlingRadius,
+    speed: tuning.hatchlingSpeed,
+    dir,
+    spin: nest.spin,
+    clatter: dir === 1 ? tuning.eyeClatter / 2 : 0,
+    revealed: tuning.hunterRevealTime,
+  }))

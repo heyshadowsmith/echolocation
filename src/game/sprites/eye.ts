@@ -47,6 +47,17 @@ const streaks = (eye: Eye): Path2D => {
   return path
 }
 
+const brood = (eye: Eye): Path2D => {
+  const path = new Path2D()
+  for (const [index, angle] of [2.4, 3.2, 4].entries()) {
+    const egg = at(eye, angle, eye.radius * 0.55)
+    const size = 2.2 + Math.sin(eye.spin * 2 + index) * 0.5
+    path.moveTo(egg.x + size, egg.y)
+    path.arc(egg.x, egg.y, size, 0, Math.PI * 2)
+  }
+  return path
+}
+
 export const drawEye = (context: Context, eye: Eye) => {
   const seen = eye.revealed / tuning.hunterRevealTime
   if (seen <= 0) return
@@ -64,6 +75,7 @@ export const drawEye = (context: Context, eye: Eye) => {
   context.strokeStyle = inkOf('hazard').color
   context.lineWidth = 0.9
   context.stroke(veins(eye))
+  if (eye.nest === true) context.stroke(brood(eye))
   context.globalAlpha = seen
   context.lineWidth = 1.6
   context.stroke(ring)

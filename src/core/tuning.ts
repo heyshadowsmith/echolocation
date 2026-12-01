@@ -33,6 +33,8 @@ export const tuning = {
   hunterRevealTime: 1.3,
   eyeSpeed: 95,
   eyeClatter: 0.42,
+  nestSpeed: 0.7,
+  hatchlingSpeed: 1.7,
   spiderCrawl: 38,
   spiderRush: 260,
   spiderWait: 1.4,
