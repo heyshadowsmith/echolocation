@@ -31,7 +31,7 @@ const share = async () => {
     await navigator.clipboard.writeText(url)
   } else {
     try {
-      await sharer.share({ title: 'Echolocation', text: 'Play a cavern with me', url })
+      await sharer.share({ url })
     } catch {
       return
     }

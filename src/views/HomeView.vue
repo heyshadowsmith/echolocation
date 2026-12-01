@@ -8,7 +8,7 @@ import PartyPanel from '@/components/PartyPanel.vue'
 import { usePartyRoom } from '@/game/use-party'
 import { useRoute, useRouter } from 'vue-router'
 import { canFullscreen, goFullscreen, watchDevice, type Device } from '@/game/device'
-import type { TouchAction } from '@/game/input'
+import { isTyping, type TouchAction } from '@/game/input'
 import { freshSeed, parseDepth, parseSeed } from '@/game/seed'
 import { createSession, type Session, type SessionView } from '@/game/session'
 
@@ -139,6 +139,7 @@ const menuButton = ref<HTMLButtonElement | null>(null)
 
 const pauseKey = (event: KeyboardEvent) => {
   if (event.code !== 'Escape' && event.code !== 'KeyP') return
+  if (event.code === 'KeyP' && isTyping(event)) return
   if (paused.value) resume()
   else pause()
 }

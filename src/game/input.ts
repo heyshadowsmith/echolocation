@@ -110,8 +110,17 @@ const bind = (bindings: readonly Binding[]): (() => void) => {
   }
 }
 
+export const isTyping = (event: Event): boolean => {
+  const target = event.target
+  return (
+    target instanceof HTMLInputElement ||
+    target instanceof HTMLTextAreaElement ||
+    (target instanceof HTMLElement && target.isContentEditable)
+  )
+}
+
 const onKey = (keys: Set<string>, down: boolean) => (event: KeyboardEvent) => {
-  if (keyMap[event.code] === undefined) return
+  if (keyMap[event.code] === undefined || isTyping(event)) return
   event.preventDefault()
   if (down) keys.add(event.code)
   else keys.delete(event.code)
