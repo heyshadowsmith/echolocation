@@ -1,3 +1,6 @@
+import { controls } from '@/core/controls'
+import { runOperation } from '@/core/contract/controls/domain.generated'
+
 export type Gesture = 'pending' | 'pulse' | 'aim'
 
 export interface Drag {
@@ -5,16 +8,12 @@ export interface Drag {
   dy: number
 }
 
-const moveThreshold = 16
-const pullReach = 70
-
 export const classify = (gesture: Gesture, drag: Drag): Gesture => {
-  if (gesture !== 'pending' || Math.hypot(drag.dx, drag.dy) < moveThreshold) return gesture
-  return drag.dy < 0 && Math.abs(drag.dy) > Math.abs(drag.dx) ? 'pulse' : 'aim'
+  const result = runOperation(controls, 'read_gesture', { gesture, ...drag })
+  return result.ok ? result.value.gesture : gesture
 }
 
 export const slingshot = (drag: Drag): Drag => {
-  const length = Math.max(1, Math.hypot(drag.dx, drag.dy))
-  const pull = Math.min(1, length / pullReach)
-  return { dx: (-drag.dx / length) * pull, dy: (-drag.dy / length) * pull }
+  const result = runOperation(controls, 'pull_aim', drag)
+  return result.ok ? { dx: result.value.x, dy: result.value.y } : { dx: 0, dy: 0 }
 }

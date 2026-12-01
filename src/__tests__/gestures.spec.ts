@@ -32,3 +32,13 @@ describe('slingshot', () => {
     expect([short.dx, short.dy, long.dy]).toStrictEqual([-0, -0.5, -1])
   })
 })
+
+describe('a broken drag', () => {
+  it('keeps the gesture and gives no aim', () => {
+    const broken = { dx: NaN, dy: 0 } as const
+    expect([classify('pending', { dx: NaN, dy: NaN }), slingshot(broken)]).toStrictEqual([
+      'pending',
+      { dx: 0, dy: 0 },
+    ])
+  })
+})

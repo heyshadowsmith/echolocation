@@ -1,3 +1,5 @@
+import { controls as rules } from '@/core/controls'
+import { runOperation, type OperationResult } from '@/core/contract/controls/domain.generated'
 import type { Controls, Point } from '@/core/types'
 
 export type TouchAction = 'jump' | 'pulse' | 'pebble'
@@ -40,15 +42,40 @@ interface Pointer {
 
 type Held = (action: string) => boolean
 
-const keyAim = (held: Held): Point | null => {
-  const x = Number(held('right')) - Number(held('left'))
-  const y = Number(held('down')) - Number(held('jump'))
-  return x === 0 && y === 0 ? null : { x, y }
-}
+const aimOf = (result: OperationResult<'key_aim' | 'pad_aim'>): Point | null =>
+  result.ok && result.output === 'aim' ? { x: result.value.x, y: result.value.y } : null
 
-const stickAim = (touch: TouchState): Point | null => {
-  if (Math.hypot(touch.aimX, touch.aimY) > 0.2) return { x: touch.aimX, y: touch.aimY }
-  return Math.hypot(touch.x, touch.y) > 0.35 ? { x: touch.x, y: touch.y } : null
+const keyAim = (held: Held): Point | null =>
+  aimOf(
+    runOperation(rules, 'key_aim', {
+      left: held('left'),
+      right: held('right'),
+      up: held('jump'),
+      down: held('down'),
+    }),
+  )
+
+const stickAim = (touch: TouchState): Point | null =>
+  aimOf(
+    runOperation(rules, 'pad_aim', {
+      aim_x: touch.aimX,
+      aim_y: touch.aimY,
+      move_x: touch.x,
+      move_y: touch.y,
+    }),
+  )
+
+const keysOf = (
+  held: Held,
+  pressed: (code: string) => boolean,
+): { jump: boolean; pulse: boolean } => {
+  const result = runOperation(rules, 'map_keys', {
+    aiming: held('pebble'),
+    jump_key: held('jump'),
+    space: pressed('Space'),
+    e: pressed('KeyE'),
+  })
+  return result.ok ? result.value : { jump: false, pulse: false }
 }
 
 const mouseAim = (mouse: Pointer, toWorld: (screen: Point) => Point, hand: Point): Point | null => {
@@ -126,19 +153,21 @@ export const createInput = (canvas: HTMLCanvasElement): InputSource => {
     [canvas, 'mousemove', track],
   ] as const)
 
-  const keyAiming = () => held('pebble')
   const pressed = (code: string) => keys.has(code)
 
   return {
     touch,
-    controls: (toWorld, hand) => ({
-      left: held('left') || touch.x < -0.3,
-      right: held('right') || touch.x > 0.3,
-      jump: (keyAiming() ? pressed('Space') : held('jump')) || touch.jump,
-      pulse: (keyAiming() ? pressed('KeyE') : held('pulse')) || mouse.left || touch.pulse,
-      pebble: held('pebble') || mouse.right || touch.pebble,
-      aim: mouseAim(mouse, toWorld, hand) ?? keyAim(held) ?? stickAim(touch),
-    }),
+    controls: (toWorld, hand) => {
+      const mapped = keysOf(held, pressed)
+      return {
+        left: held('left') || touch.x < -0.3,
+        right: held('right') || touch.x > 0.3,
+        jump: mapped.jump || touch.jump,
+        pulse: mapped.pulse || mouse.left || touch.pulse,
+        pebble: held('pebble') || mouse.right || touch.pebble,
+        aim: mouseAim(mouse, toWorld, hand) ?? keyAim(held) ?? stickAim(touch),
+      }
+    },
     dispose: unbind,
   }
 }

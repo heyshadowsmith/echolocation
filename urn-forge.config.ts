@@ -40,5 +40,11 @@ export default defineConfig({
       core: 'src/core/echoes.ts',
       features: 'contract/echoes/features',
     },
+    {
+      manifest: 'contract/controls/domain.manifest.yaml',
+      out: 'src/core/contract/controls',
+      core: 'src/core/controls.ts',
+      features: 'contract/controls/features',
+    },
   ],
 })

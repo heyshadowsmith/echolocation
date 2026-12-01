@@ -1,0 +1,201 @@
+manifest:
+  namespace: echolocation
+  domain: controls
+  version: 0.1.0
+
+definitions:
+  offset:
+    description: A distance that a finger or a stick moved, in pixels or as a part of the full reach
+    type: number
+
+  flag:
+    description: A key or a button that is down, or a yes or no
+    type: boolean
+
+  gesture_name:
+    description: What a touch on the sound pad does
+    type: string
+    rules:
+      - enum: [pending, pulse, aim]
+
+  gesture_request:
+    description: A touch on the sound pad and how far the finger moved
+    type: object
+    properties:
+      - gesture: gesture_name
+      - dx: offset
+      - dy: offset
+    rules:
+      - required: [gesture, dx, dy]
+
+  gesture:
+    description: What the touch does now
+    type: object
+    properties:
+      - gesture: gesture_name
+    rules:
+      - required: [gesture]
+
+  pull_request:
+    description: How far the finger pulls back on the sound pad
+    type: object
+    properties:
+      - dx: offset
+      - dy: offset
+    rules:
+      - required: [dx, dy]
+
+  aim:
+    description: A direction to throw, with a length up to 1
+    type: object
+    properties:
+      - x: offset
+      - y: offset
+    rules:
+      - required: [x, y]
+
+  no_aim:
+    description: No direction is given
+    type: object
+    properties:
+      - x: offset
+      - y: offset
+    rules:
+      - required: [x, y]
+
+  key_aim_request:
+    description: The arrow keys that are down
+    type: object
+    properties:
+      - left: flag
+      - right: flag
+      - up: flag
+      - down: flag
+    rules:
+      - required: [left, right, up, down]
+
+  stick_request:
+    description: The pull on the sound pad and the drag on the move pad, each as a part of its reach
+    type: object
+    properties:
+      - aim_x: offset
+      - aim_y: offset
+      - move_x: offset
+      - move_y: offset
+    rules:
+      - required: [aim_x, aim_y, move_x, move_y]
+
+  keys_request:
+    description: The keys that are down, and if the F key aims a pebble
+    type: object
+    properties:
+      - aiming: flag
+      - jump_key: flag
+      - space: flag
+      - e: flag
+    rules:
+      - required: [aiming, jump_key, space, e]
+
+  keys:
+    description: The jump and the pulse that the keys give
+    type: object
+    properties:
+      - jump: flag
+      - pulse: flag
+    rules:
+      - required: [jump, pulse]
+
+rules:
+  reads_the_touch:
+    description: >-
+      A started gesture stays. A touch that has moved less than 16 pixels waits.
+      A move mostly upward is a pulse, and a move in any other way is an aim
+    rule: >-
+      cel.bind(moved, input.dx * input.dx + input.dy * input.dy,
+      output.gesture == (input.gesture != 'pending' ? input.gesture
+      : (moved < 256.0 ? 'pending'
+      : (input.dy < 0.0 && math.abs(input.dy) > math.abs(input.dx) ? 'pulse' : 'aim'))))
+    failure_message: The gesture must follow the move of the finger
+
+  aims_away_from_the_pull:
+    description: A pull aims the other way, and its strength grows to full at 70 pixels
+    rule: >-
+      cel.bind(pulled, input.dx * input.dx + input.dy * input.dy,
+      pulled <= 1.0
+      ? (math.abs(output.x + input.dx / 70.0) <= 0.000001 && math.abs(output.y + input.dy / 70.0) <= 0.000001)
+      : (math.abs(output.x * output.x + output.y * output.y - math.least(1.0, pulled / 4900.0)) <= 0.000001
+      && math.abs(output.x * input.dy - output.y * input.dx) <= 0.000001 * (1.0 + math.abs(input.dx) + math.abs(input.dy))
+      && output.x * input.dx + output.y * input.dy <= 0.0))
+    failure_message: A pull must aim the other way, with a strength that grows to 70 pixels
+
+  aims_with_the_keys:
+    description: The arrow keys aim right, left, down and up, and opposite keys cancel
+    rule: >-
+      output.x == double((input.right ? 1 : 0) - (input.left ? 1 : 0))
+      && output.y == double((input.down ? 1 : 0) - (input.up ? 1 : 0))
+      && !(output.x == 0.0 && output.y == 0.0)
+    failure_message: The keys must aim the way that they point
+  no_key_aims:
+    description: With no arrow key, or with opposite keys only, the keys do not aim
+    rule: >-
+      (input.right ? 1 : 0) == (input.left ? 1 : 0) && (input.down ? 1 : 0) == (input.up ? 1 : 0)
+      && output.x == 0.0 && output.y == 0.0
+    failure_message: Only no key, or opposite keys, give no aim
+
+  aims_with_the_pad:
+    description: A pull on the sound pad of more than 0.2 aims, and else a drag on the move pad of more than 0.35
+    rule: >-
+      (input.aim_x * input.aim_x + input.aim_y * input.aim_y > 0.04)
+      ? (output.x == input.aim_x && output.y == input.aim_y)
+      : (input.move_x * input.move_x + input.move_y * input.move_y > 0.1225
+      && output.x == input.move_x && output.y == input.move_y)
+    failure_message: The pad must aim with the pull, or else with the drag
+  no_pad_aim:
+    description: A small pull and a small drag do not aim
+    rule: >-
+      input.aim_x * input.aim_x + input.aim_y * input.aim_y <= 0.04
+      && input.move_x * input.move_x + input.move_y * input.move_y <= 0.1225
+      && output.x == 0.0 && output.y == 0.0
+    failure_message: Only a small pull and a small drag give no aim
+
+  maps_the_keys:
+    description: >-
+      W or the up arrow jumps, and Space or E pulses.
+      While F aims a pebble, the up keys aim, so Space jumps and only E pulses
+    rule: >-
+      output.jump == (input.aiming ? input.space : input.jump_key)
+      && output.pulse == (input.aiming ? input.e : (input.space || input.e))
+    failure_message: The keys must jump and pulse as the controls say
+
+operations:
+  read_gesture:
+    description: Decide what a touch on the sound pad does as the finger moves
+    input: gesture_request
+    output:
+      - gesture: [reads_the_touch]
+
+  pull_aim:
+    description: Give the aim of a pebble from a pull back on the sound pad
+    input: pull_request
+    output:
+      - aim: [aims_away_from_the_pull]
+
+  key_aim:
+    description: Give the aim of a pebble from the arrow keys
+    input: key_aim_request
+    output:
+      - aim: [aims_with_the_keys]
+      - no_aim: [no_key_aims]
+
+  pad_aim:
+    description: Give the aim of a pebble from the touch pads
+    input: stick_request
+    output:
+      - aim: [aims_with_the_pad]
+      - no_aim: [no_pad_aim]
+
+  map_keys:
+    description: Give the jump and the pulse of the keys
+    input: keys_request
+    output:
+      - keys: [maps_the_keys]
