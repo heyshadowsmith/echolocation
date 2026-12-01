@@ -1,5 +1,5 @@
 import { bodySizes } from './hunters'
-import type { Controls, Platform, Player, Point, Sound } from './types'
+import type { Controls, PartnerPose, Platform, Player, Point, Sound } from './types'
 import {
   Arguments,
   runOperation,
@@ -249,3 +249,16 @@ export const stepPlayer = (
     ],
   }
 }
+
+export const bodyOfPose = (pose: PartnerPose): Player => ({
+  ...createPlayer(pose),
+  vx: pose.vx,
+  vy: pose.vy,
+  facing: pose.facing,
+  grounded: pose.grounded,
+  cling: pose.cling,
+  aiming: pose.aiming,
+  aim: pose.aim,
+  charging: pose.charging,
+  charge: pose.charge,
+})

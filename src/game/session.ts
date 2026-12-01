@@ -1,18 +1,19 @@
 import { createGame, stepGame } from '@/core/game'
 import { generateLevel } from '@/core/generator'
 import { handOf } from '@/core/pebbles'
-import type { Game } from '@/core/types'
+import type { Game, LevelStart } from '@/core/types'
 import { createSynth, type Synth } from './audio/synth'
-import { cameraFor, frameThreshold, screenToWorld, type Camera } from './camera'
+import { cameraFor, screenToWorld, type Camera } from './camera'
 import { controls as rules } from '@/core/controls'
 import { runOperation } from '@/core/contracts/controls/controls.generated'
 import { createInput, type InputSource, type TouchState } from './input'
 import { createAnim, stepAnim, type Anim } from './animator'
 import { buzz } from './haptics'
 import { createEffects, stepEffects, type Effects } from './effects'
-import { noise } from '@/core/geometry'
 import type { Controls } from '@/core/types'
-import { render } from './renderer'
+import { drawStage, listen, resting } from './stage'
+import type { Party } from './party'
+import { followLevel, partnerBody } from '@/core/together'
 
 const dt = 1 / 60
 const backdropSeed = 1
@@ -38,6 +39,9 @@ export interface Session {
   proceed: () => void
   descend: (seed: number, depth: number) => void
   explore: (seed: number, depth: number) => void
+  together: (party: Party, start: LevelStart) => void
+  follow: (depth: number, won: boolean) => void
+  leave: () => void
   dispose: () => void
 }
 
@@ -52,10 +56,12 @@ interface State {
   violations: number
   camera: Camera
   anim: Anim
+  partnerAnim: Anim
   fx: Effects
   lite: boolean
   released: boolean
   tapped: boolean
+  party: Party | undefined
 }
 
 type Report = (view: SessionView) => void
@@ -73,8 +79,10 @@ const publish = (state: State, report: Report) => {
 }
 
 const load = (state: State, deaths: number) => {
-  state.game = createGame(generateLevel(state.seed, state.depth), deaths)
+  const game = createGame(generateLevel(state.seed, state.depth), deaths)
+  state.game = state.party === undefined ? game : state.party.join(game, state.game)
   state.anim = createAnim()
+  state.partnerAnim = createAnim()
   state.fx = createEffects()
   state.released = false
   state.tapped = false
@@ -121,6 +129,7 @@ const leaves = (state: State, controls: Controls): boolean => {
 }
 
 const nextLevel = (state: State) => {
+  state.party?.advance(state.depth + 1, state.mode === 'random')
   if (state.mode === 'random') {
     state.won = true
     return
@@ -130,12 +139,13 @@ const nextLevel = (state: State) => {
 }
 
 const advance = (state: State, input: InputSource, synth: Synth): boolean => {
-  const controls = input.controls(
-    (screen) => screenToWorld(state.camera, screen),
-    handOf(state.game.player),
-  )
+  const controls = state.paused
+    ? resting
+    : input.controls((screen) => screenToWorld(state.camera, screen), handOf(state.game.player))
   const before = state.game.status
-  state.game = stepGame(state.game, controls, dt)
+  const stepped = stepGame(state.game, controls, dt)
+  state.game = state.party === undefined ? stepped : state.party.exchange(stepped, dt)
+  stepPartner(state)
   synth.frame(state.game)
   buzz(state.game.events)
   stepAnim(state.anim, state.game, dt)
@@ -152,42 +162,21 @@ const advance = (state: State, input: InputSource, synth: Synth): boolean => {
   return before !== state.game.status || faults.length > 0 || state.won
 }
 
+const stepPartner = (state: State) => {
+  const partner = partnerBody(state.game)
+  if (partner === undefined) return
+  stepAnim(state.partnerAnim, { ...state.game, player: partner.body, events: [] }, dt)
+}
+
+const playing = (state: State): boolean =>
+  state.running && !state.won && (!state.paused || state.party !== undefined)
+
 type Route = Pick<State, 'mode' | 'depth' | 'seed'>
 
 const begin = (state: State, route: Route, report: Report) => {
   Object.assign(state, route, { running: true, paused: false, won: false })
   load(state, 0)
   publish(state, report)
-}
-
-const fitCanvas = (canvas: HTMLCanvasElement) => {
-  const ratio = Math.min(3, devicePixelRatio || 1)
-  canvas.width = Math.round(canvas.clientWidth * ratio)
-  canvas.height = Math.round(canvas.clientHeight * ratio)
-}
-
-const listen = (canvas: HTMLCanvasElement, unlock: () => void): (() => void) => {
-  const observer = new ResizeObserver(() => {
-    fitCanvas(canvas)
-  })
-  fitCanvas(canvas)
-  observer.observe(canvas)
-  addEventListener('pointerdown', unlock)
-  addEventListener('keydown', unlock)
-  return () => {
-    observer.disconnect()
-    removeEventListener('pointerdown', unlock)
-    removeEventListener('keydown', unlock)
-  }
-}
-
-const resting: Controls = {
-  left: false,
-  right: false,
-  jump: false,
-  pulse: false,
-  pebble: false,
-  aim: null,
 }
 
 const idleBackdrop = (state: State) => {
@@ -197,26 +186,9 @@ const idleBackdrop = (state: State) => {
   stepEffects(state.fx, state.game, dt)
 }
 
-const viewOf = (state: State): Camera => {
-  const { camera, game, fx } = state
-  const { player } = game
-  const still = player.grounded && Math.abs(player.vx) < 5 ? 1 : 0
-  const t = game.time
-  const shakeX = (noise(t * 61) - 0.5) * 2 * fx.shake
-  const shakeY = (noise(t * 47 + 3) - 0.5) * 2 * fx.shake
-  return {
-    ...camera,
-    x: camera.x + Math.sin(t * 0.45) * 5 * still + shakeX,
-    y: camera.y + Math.cos(t * 0.33) * 3.5 * still + shakeY,
-  }
-}
-
-const draw = (context: CanvasRenderingContext2D, state: State) => {
-  const framed = frameThreshold(viewOf(state), state.game, (message) => {
-    console.error(message)
-    state.violations += 1
-  })
-  render(context, state.game, { ...state, ...framed })
+const fault = (state: State) => (message: string) => {
+  console.error(message)
+  state.violations += 1
 }
 
 const initialState = (canvas: HTMLCanvasElement): State => {
@@ -232,12 +204,61 @@ const initialState = (canvas: HTMLCanvasElement): State => {
     violations: 0,
     camera: cameraFor(game, canvas),
     anim: createAnim(),
+    partnerAnim: createAnim(),
     fx: createEffects(),
     lite: matchMedia('(pointer: coarse)').matches,
     released: false,
     tapped: false,
+    party: undefined,
   }
 }
+
+const partyControls = (
+  state: State,
+  launch: (route: Route, party: Party | undefined) => void,
+  arrived: () => void,
+): Pick<Session, 'together' | 'follow' | 'leave'> => ({
+  together: (party, start) => {
+    launch(start, party)
+  },
+  follow: (depth, won) => {
+    const next = followLevel(state.depth, depth, won)
+    for (const message of next.faults) fault(state)(message)
+    state.won = state.won || next.value.won
+    if (next.value.depth !== state.depth) {
+      state.depth = next.value.depth
+      load(state, state.game.deaths)
+    }
+    arrived()
+  },
+  leave: () => {
+    state.party?.close()
+    state.party = undefined
+  },
+})
+
+const menuControls = (
+  state: State,
+  synth: Synth,
+  changed: () => void,
+): Pick<Session, 'pause' | 'resume' | 'proceed' | 'restart'> => ({
+  pause: () => {
+    state.paused = true
+    synth.suspend()
+  },
+  resume: () => {
+    state.paused = false
+    synth.resume()
+  },
+  proceed: () => {
+    state.tapped = true
+  },
+  restart: () => {
+    state.won = false
+    load(state, state.game.deaths)
+    changed()
+  },
+})
 
 export const createSession = (canvas: HTMLCanvasElement, report: Report): Session => {
   const context = canvas.getContext('2d')
@@ -254,18 +275,20 @@ export const createSession = (canvas: HTMLCanvasElement, report: Report): Sessio
     const elapsed = clock.last === 0 ? 0 : (now - clock.last) / 1000
     clock.carry = Math.min(maxFrame, clock.carry + elapsed * pace(state.game))
     clock.last = now
-    for (; clock.carry >= dt && state.running && !state.paused && !state.won; clock.carry -= dt) {
+    for (; clock.carry >= dt && playing(state); clock.carry -= dt) {
       if (advance(state, input, synth)) publish(state, report)
     }
     if (!state.running) idleBackdrop(state)
     state.camera = cameraFor(state.game, canvas, state.camera, elapsed)
-    if (context !== null) draw(context, state)
+    if (context !== null) drawStage(context, state, fault(state))
   }
 
   clock.frame = requestAnimationFrame(tick)
 
-  const launch = (route: Route) => {
+  const launch = (route: Route, party: Party | undefined) => {
     synth.resume()
+    if (state.party !== party) state.party?.close()
+    state.party = party
     begin(state, route, report)
     synth.arrive()
   }
@@ -273,28 +296,20 @@ export const createSession = (canvas: HTMLCanvasElement, report: Report): Sessio
   return {
     touch: input.touch,
     explore: (seed, depth) => {
-      launch({ mode: 'random', depth, seed })
+      launch({ mode: 'random', depth, seed }, undefined)
     },
     descend: (seed, depth) => {
-      launch({ mode: 'descent', depth, seed })
+      launch({ mode: 'descent', depth, seed }, undefined)
     },
-    pause: () => {
-      state.paused = true
-      synth.suspend()
-    },
-    resume: () => {
-      state.paused = false
-      synth.resume()
-    },
-    proceed: () => {
-      state.tapped = true
-    },
-    restart: () => {
-      state.won = false
-      load(state, state.game.deaths)
+    ...partyControls(state, launch, () => {
+      synth.arrive()
       publish(state, report)
-    },
+    }),
+    ...menuControls(state, synth, () => {
+      publish(state, report)
+    }),
     dispose: () => {
+      state.party?.close()
       cancelAnimationFrame(clock.frame)
       unlisten()
       input.dispose()

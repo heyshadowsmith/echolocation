@@ -18,6 +18,7 @@ describe('title screen', () => {
     expect(wrapper.findAll('button').map((button) => button.text())).toStrictEqual([
       'Endless descent',
       'Random cavern',
+      'Play together',
       'Controls',
     ])
   })

@@ -80,11 +80,17 @@ const drips = (context: Context, seconds: number) => {
   context.stroke(path)
 }
 
-export const drawPlayer = (context: Context, game: Game, anim: Anim, color: string) => {
+export const drawPlayer = (
+  context: Context,
+  game: Game,
+  anim: Anim,
+  look: { color: string; strength: number },
+) => {
+  const { color, strength } = look
   const { player } = game
   const pose = poseOf(game, anim)
   const dead = game.status === 'dead'
-  const alpha = dead ? Math.max(0.1, 0.9 - game.statusTime) : 0.95
+  const alpha = (dead ? Math.max(0.1, 0.9 - game.statusTime) : 0.95) * strength
   context.save()
   context.strokeStyle = color
   context.lineWidth = 1.7

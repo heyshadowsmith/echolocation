@@ -35,11 +35,10 @@ export const room: Level = {
 
 export const quietRoom: Level = { ...room, chimes: [], enemies: [] }
 
-export const run = (game: Game, controls: Controls, frames: number): Game =>
-  Array.from({ length: frames }).reduce<Game>(
-    (current) => stepGame(current, controls, 1 / 60),
-    game,
-  )
+export const run = (game: Game, controls: Controls, frames: number, dt = 1 / 60): Game =>
+  Array.from({ length: frames }).reduce<Game>((current) => stepGame(current, controls, dt), game)
+
+export const fresh = (level: Level, deaths: number): Game => createGame(level, deaths)
 
 export const settled = (level: Level): Game => run(createGame(level, 0), idle, 30)
 

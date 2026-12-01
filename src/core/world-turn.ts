@@ -7,9 +7,10 @@ import { violationsOf } from './faults'
 import { alertSpider, spiderCenter, stepSpider } from './spiders'
 import { emitSounds, strikeChime } from './sounds'
 import { fadeWorld } from './world'
+import { partnerTurn, runsWorld } from './together'
 import type { Game, GameEvent, Pending, Sound } from './types'
 
-export const actChimes = (game: Game, dt: number): Game => {
+const actChimes = (game: Game, dt: number): Game => {
   const steps = game.chimes.map((chime) => {
     const ringing = ringChime(chime.remaining, chime.pulseTimer, dt)
     const touched = touchedByWave(chime, game.waves, game.time, dt)
@@ -38,7 +39,7 @@ export const actChimes = (game: Game, dt: number): Game => {
   return emitSounds(ticked, pulses)
 }
 
-export const actEyes = (game: Game, dt: number): Game => {
+const actEyes = (game: Game, dt: number): Game => {
   const steps = game.eyes.map((eye) => stepEye(eye, game, dt))
   const faults = violationsOf(steps.flatMap((step) => step.faults))
   return emitSounds(
@@ -75,7 +76,7 @@ const settle = (game: Game, item: Pending): Game => {
   }
 }
 
-export const actPending = (game: Game): Game => {
+const actPending = (game: Game): Game => {
   const due = game.pending.filter((item) => item.at <= game.time)
   const waiting = game.pending.filter((item) => item.at > game.time)
   return due.reduce<Game>((current, item) => settle(current, item), { ...game, pending: waiting })
@@ -96,7 +97,7 @@ const actHunters = (game: Game, dt: number): Game => {
   }
 }
 
-export const actLedges = (game: Game, dt: number): Game => {
+const actLedges = (game: Game, dt: number): Game => {
   const step = stepLedges(game, dt)
   return emitSounds(step.game, step.sounds)
 }
@@ -110,5 +111,19 @@ const actSpiders = (game: Game, dt: number): Game => {
   }
 }
 
-export const actWorld = (game: Game, dt: number): Game =>
+const actWorld = (game: Game, dt: number): Game =>
   fadeWorld(actSpiders(actHunters(game, dt), dt), dt)
+
+export const worldTurn = (game: Game, dt: number): Game => {
+  if (!runsWorld(game)) return { ...fadeWorld(game, dt), pending: [] }
+  const acted = actLedges(actEyes(actChimes(game, dt), dt), dt)
+  return actWorld(actPending(acted), dt)
+}
+
+export const togetherTurn = (game: Game, dt: number): Game => {
+  if (game.status === 'escaped') return game
+  return partnerTurn(game.status === 'playing' ? game : worldTurn(game, dt), dt)
+}
+
+export const arrived = (game: Game): Game =>
+  game.status === 'escaped' ? { ...game, status: 'home' } : game

@@ -10,6 +10,7 @@ const props = defineProps<{
   seed: number
   touch: boolean
   fullscreen: boolean
+  party: string | undefined
 }>()
 
 const emit = defineEmits<{ resume: []; restart: []; menu: []; fullscreen: [] }>()
@@ -33,13 +34,18 @@ const quiet = 'border-white/15 text-white/60'
     aria-modal="true"
     aria-labelledby="game-menu-title"
   >
-    <h2 id="game-menu-title" class="text-2xl tracking-[0.3em] uppercase">Paused</h2>
+    <h2 id="game-menu-title" class="text-2xl tracking-[0.3em] uppercase">
+      {{ props.party === undefined ? 'Paused' : 'Menu' }}
+    </h2>
     <p class="mb-2 flex flex-col gap-1 text-center text-xs tracking-widest text-white/50 uppercase">
       <span>{{ props.title }}</span>
       <span>Deaths {{ props.deaths }} · Seed {{ props.seed }}</span>
+      <span v-if="props.party !== undefined" class="text-[#BFE3FF]">{{ props.party }}</span>
     </p>
     <Button :class="choice" @click="emit('resume')">Resume</Button>
-    <Button :class="[choice, quiet]" @click="emit('restart')">Restart</Button>
+    <Button v-if="props.party === undefined" :class="[choice, quiet]" @click="emit('restart')">
+      Restart
+    </Button>
     <Button v-if="props.fullscreen" :class="[choice, quiet]" @click="emit('fullscreen')">
       Fullscreen
     </Button>

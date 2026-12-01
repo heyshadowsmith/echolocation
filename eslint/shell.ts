@@ -21,6 +21,7 @@ const reachable = [
   'cavern',
   'echoes',
   'controls',
+  'together',
 ]
 
 const ruleImport = {

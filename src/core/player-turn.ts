@@ -3,6 +3,7 @@ import { stepPebble } from './pebbles'
 import { stepPlayer } from './player'
 import { strikeCreatures } from './slaying'
 import { voiceOf } from './acts'
+import { runsWorld } from './together'
 import { violationsOf } from './faults'
 import { emitSounds, strikeChime } from './sounds'
 import { cooledDown, steeringOf, stepAim } from './throwing'
@@ -87,8 +88,14 @@ export const actPebbles = (game: Game, dt: number): Game => {
     pebbles: steps.flatMap((step) => (step.pebble === undefined ? [] : [step.pebble])),
     events: [...game.events, ...violationsOf(steps.flatMap((step) => step.faults))],
   }
+  const impacts = steps.flatMap((step, index) =>
+    game.pebbles[index]?.partner === true
+      ? step.sounds.map((sound) => ({ ...sound, heard: true }))
+      : step.sounds,
+  )
+  if (!runsWorld(game)) return emitSounds(moved, impacts)
   const struck = steps.flatMap((step) => step.struck)
   const slain = strikeCreatures(moved)
-  const sounded = emitSounds(slain.game, [...steps.flatMap((step) => step.sounds), ...slain.sounds])
+  const sounded = emitSounds(slain.game, [...impacts, ...slain.sounds])
   return struck.reduce((current, index) => strikeChime(current, index, 'pebble'), sounded)
 }
