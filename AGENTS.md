@@ -294,18 +294,18 @@ For each fact of urn-forge, read `node_modules/urn-forge/AGENTS.md`.
 
 `urn-forge.config.ts` lists the domains.
 Each domain has a manifest, scenarios, a core, a shell and a generated harness.
-The manifest of a domain is `<domain>.manifest.yaml`, in `contract/` or in `contract/<domain>/`.
+The manifest of a domain is `contracts/<domain>/<domain>.manifest.yaml`, and its scenarios are in `contracts/<domain>/features/`.
 The generated harness is `src/core/contract/<domain>.generated.ts`, or the same name in `src/core/contract/<domain>/`.
 
-| Domain    | Manifest                                     | Core                    | What it decides                                                                                |
-| --------- | -------------------------------------------- | ----------------------- | ---------------------------------------------------------------------------------------------- |
-| acoustics | `contract/acoustics.manifest.yaml`           | `src/core/acoustics.ts` | Sounds, how far they carry, deaths, the exit and footing                                       |
-| movement  | `contract/movement/movement.manifest.yaml`   | `src/core/movement.ts`  | Runs, jumps, flaps, wall kicks, clinging, falls, landings and collisions                       |
-| creatures | `contract/creatures/creatures.manifest.yaml` | `src/core/creatures.ts` | Hunters, eyes, nests and spiders, and what a touch or a pebble does to them                    |
-| actions   | `contract/actions/actions.manifest.yaml`     | `src/core/actions.ts`   | The voice, pebbles, the rest of the arm, chimes and how long things show                       |
-| cavern    | `contract/cavern/cavern.manifest.yaml`       | `src/core/cavern.ts`    | Chunks, the key of each depth, the checks of each piece and crumbling ledges                   |
-| echoes    | `contract/echoes/echoes.manifest.yaml`       | `src/core/echoes.ts`    | Music, ink, danger, the exit glow, waves, the glow of the ridges and the view at the threshold |
-| controls  | `contract/controls/controls.manifest.yaml`   | `src/core/controls.ts`  | Touches, aims, keys, steering, the pace of a death, respawns and leaving the threshold         |
+| Domain    | Manifest                                      | Core                    | What it decides                                                                                |
+| --------- | --------------------------------------------- | ----------------------- | ---------------------------------------------------------------------------------------------- |
+| acoustics | `contracts/acoustics/acoustics.manifest.yaml` | `src/core/acoustics.ts` | Sounds, how far they carry, deaths, the exit and footing                                       |
+| movement  | `contracts/movement/movement.manifest.yaml`   | `src/core/movement.ts`  | Runs, jumps, flaps, wall kicks, clinging, falls, landings and collisions                       |
+| creatures | `contracts/creatures/creatures.manifest.yaml` | `src/core/creatures.ts` | Hunters, eyes, nests and spiders, and what a touch or a pebble does to them                    |
+| actions   | `contracts/actions/actions.manifest.yaml`     | `src/core/actions.ts`   | The voice, pebbles, the rest of the arm, chimes and how long things show                       |
+| cavern    | `contracts/cavern/cavern.manifest.yaml`       | `src/core/cavern.ts`    | Chunks, the key of each depth, the checks of each piece and crumbling ledges                   |
+| echoes    | `contracts/echoes/echoes.manifest.yaml`       | `src/core/echoes.ts`    | Music, ink, danger, the exit glow, waves, the glow of the ridges and the view at the threshold |
+| controls  | `contracts/controls/controls.manifest.yaml`   | `src/core/controls.ts`  | Touches, aims, keys, steering, the pace of a death, respawns and leaving the threshold         |
 
 Put a new rule in the domain that it is about.
 Make a new domain only if no domain fits.

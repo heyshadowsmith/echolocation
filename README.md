@@ -166,7 +166,7 @@ Its rules apply: read `AGENTS.md` before you change code.
 ## The contracts
 
 [urn-forge](https://github.com/heyshadowsmith/urn-forge) checks the rules of the design in seven domains.
-Each domain has a manifest, for example `contract/acoustics.manifest.yaml` or `contract/movement/movement.manifest.yaml`.
+Each domain has a folder in `contracts/` with its manifest, for example `contracts/movement/movement.manifest.yaml`.
 A manifest states the rules, for example the radius of each sound and the speed of a jump.
 The `features/` folder next to each manifest holds the Gherkin scenarios that cover each rule.
 
