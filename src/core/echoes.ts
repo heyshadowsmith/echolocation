@@ -1,4 +1,4 @@
-import { answer, type DomainCore } from './contract/echoes/domain.generated'
+import { answer, type DomainCore } from './contract/echoes/echoes.generated'
 import { echoLimit, grid, modes, progressions } from './harmony'
 import { tuning } from './tuning'
 

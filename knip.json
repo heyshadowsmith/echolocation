@@ -1,5 +1,5 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "entry": ["urn-forge.config.ts"],
-  "ignore": ["src/core/contract/**/domain.generated.ts", "src/core/contract/domain.generated.ts"]
+  "ignore": ["src/core/contract/**/*.generated.ts"]
 }

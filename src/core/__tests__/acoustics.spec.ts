@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { acoustics } from '../acoustics'
-import { runOperation } from '../contract/domain.generated'
+import { runOperation } from '../contract/acoustics.generated'
 import { inkOf, inkSignatures } from '../ink'
 import type { InkMaterial } from '../types'
 

@@ -4,7 +4,7 @@ import {
   type DomainCore,
   type Material,
   type Verb,
-} from './contract/domain.generated'
+} from './contract/acoustics.generated'
 
 const absorbedVerbs: ReadonlySet<Verb> = new Set(['footstep', 'landing', 'pebble', 'roll'])
 const strikingVerbs: ReadonlySet<Verb> = new Set(['clap', 'pebble'])

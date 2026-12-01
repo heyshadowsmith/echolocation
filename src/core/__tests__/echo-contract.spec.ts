@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { runOperation } from '../contract/echoes/domain.generated'
+import { runOperation } from '../contract/echoes/echoes.generated'
 import { echoes } from '../echoes'
 import { chordAt, echoNotes, onBeat, pitchOf, tonic } from '../music'
 import { rayCount } from '../sonar'

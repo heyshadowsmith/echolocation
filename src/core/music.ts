@@ -1,4 +1,4 @@
-import { runOperation } from './contract/echoes/domain.generated'
+import { runOperation } from './contract/echoes/echoes.generated'
 import { echoes } from './echoes'
 import { grid, modes, progressions, tonic } from './harmony'
 import type { EchoNote, Key, Stroke } from './types'

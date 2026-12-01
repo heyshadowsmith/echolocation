@@ -1,4 +1,4 @@
-import { answer, type DomainCore } from './contract/movement/domain.generated'
+import { answer, type DomainCore } from './contract/movement/movement.generated'
 import { tuning } from './tuning'
 
 const footing = (buffer: number, coyote: number): boolean => buffer > 0 && coyote > 0

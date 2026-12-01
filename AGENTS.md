@@ -42,6 +42,10 @@ All other code in `src/` is the shell: components, stores, the router and `main.
 The shell can import the core.
 The core can import only other core files, with `./` or `@/core/` paths.
 
+For urn-forge, the shell of each domain is the `shell` list of that domain in `urn-forge.config.ts`.
+That list can include files in `src/core/` that use the core of the domain.
+When a new file uses the core of a domain, add the file to the `shell` list of that domain.
+
 Core code is synchronous and pure.
 It cannot contain these items:
 
@@ -289,17 +293,19 @@ Before you change a contract, follow the `urn-forge` skill in `.claude/skills/ur
 For each fact of urn-forge, read `node_modules/urn-forge/AGENTS.md`.
 
 `urn-forge.config.ts` lists the domains.
-Each domain has a manifest, scenarios, a core and a generated harness:
+Each domain has a manifest, scenarios, a core, a shell and a generated harness.
+The manifest of a domain is `<domain>.manifest.yaml`, in `contract/` or in `contract/<domain>/`.
+The generated harness is `src/core/contract/<domain>.generated.ts`, or the same name in `src/core/contract/<domain>/`.
 
-| Domain    | Manifest                        | Core                    | What it decides                                                                                |
-| --------- | ------------------------------- | ----------------------- | ---------------------------------------------------------------------------------------------- |
-| acoustics | `contract/domain.manifest.yaml` | `src/core/acoustics.ts` | Sounds, how far they carry, deaths, the exit and footing                                       |
-| movement  | `contract/movement/`            | `src/core/movement.ts`  | Runs, jumps, flaps, wall kicks, clinging, falls, landings and collisions                       |
-| creatures | `contract/creatures/`           | `src/core/creatures.ts` | Hunters, eyes, nests and spiders, and what a touch or a pebble does to them                    |
-| actions   | `contract/actions/`             | `src/core/actions.ts`   | The voice, pebbles, the rest of the arm, chimes and how long things show                       |
-| cavern    | `contract/cavern/`              | `src/core/cavern.ts`    | Chunks, the key of each depth, the checks of each piece and crumbling ledges                   |
-| echoes    | `contract/echoes/`              | `src/core/echoes.ts`    | Music, ink, danger, the exit glow, waves, the glow of the ridges and the view at the threshold |
-| controls  | `contract/controls/`            | `src/core/controls.ts`  | Touches, aims, keys, steering, the pace of a death, respawns and leaving the threshold         |
+| Domain    | Manifest                                     | Core                    | What it decides                                                                                |
+| --------- | -------------------------------------------- | ----------------------- | ---------------------------------------------------------------------------------------------- |
+| acoustics | `contract/acoustics.manifest.yaml`           | `src/core/acoustics.ts` | Sounds, how far they carry, deaths, the exit and footing                                       |
+| movement  | `contract/movement/movement.manifest.yaml`   | `src/core/movement.ts`  | Runs, jumps, flaps, wall kicks, clinging, falls, landings and collisions                       |
+| creatures | `contract/creatures/creatures.manifest.yaml` | `src/core/creatures.ts` | Hunters, eyes, nests and spiders, and what a touch or a pebble does to them                    |
+| actions   | `contract/actions/actions.manifest.yaml`     | `src/core/actions.ts`   | The voice, pebbles, the rest of the arm, chimes and how long things show                       |
+| cavern    | `contract/cavern/cavern.manifest.yaml`       | `src/core/cavern.ts`    | Chunks, the key of each depth, the checks of each piece and crumbling ledges                   |
+| echoes    | `contract/echoes/echoes.manifest.yaml`       | `src/core/echoes.ts`    | Music, ink, danger, the exit glow, waves, the glow of the ridges and the view at the threshold |
+| controls  | `contract/controls/controls.manifest.yaml`   | `src/core/controls.ts`  | Touches, aims, keys, steering, the pace of a death, respawns and leaving the threshold         |
 
 Put a new rule in the domain that it is about.
 Make a new domain only if no domain fits.
@@ -324,6 +330,11 @@ Use a contract only through `runOperation`.
 Do not use a function of a domain core directly.
 In the core, give a failed result as a `violation` event.
 In the shell, log a failed result as an error, and count it as a violation.
+
+Gate 2 of `pnpm check:contract` examines the imports of each domain core and generated file.
+It fails if a file imports one of them and is not in the `shell` list of that domain.
+If the request does not name the new file, ask the user before you add it to a list.
+Gate 2 does not read `.vue` files, thus a component gets a result of a domain through a `.ts` file.
 
 ESLint stops an import in the shell of a module of `src/core/` that holds rules.
 `eslint/shell.ts` lists the modules that the shell can import.

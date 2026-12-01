@@ -1,6 +1,7 @@
 manifest:
   namespace: echolocation
   domain: creatures
+  description: How hunters, eyes, nests and spiders move and hunt, and what a touch or a pebble does to them
   version: 0.1.0
 
 definitions:

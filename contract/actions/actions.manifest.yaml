@@ -1,6 +1,7 @@
 manifest:
   namespace: echolocation
   domain: actions
+  description: How the wanderer taps, claps and throws pebbles, how a pebble bounces, and how long things show
   version: 0.1.0
 
 definitions:

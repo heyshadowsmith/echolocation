@@ -1,6 +1,6 @@
 import { playerSize, tuning } from './tuning'
 import type { Controls, Platform, Player, Point, Sound } from './types'
-import { runOperation, type OperationResult } from './contract/movement/domain.generated'
+import { runOperation, type OperationResult } from './contract/movement/movement.generated'
 import { faultOf, type Judged } from './faults'
 import { movement } from './movement'
 import { kickSound, moveBody, wallBeside, type Wall } from './walls'

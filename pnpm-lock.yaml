@@ -156,8 +156,8 @@ importers:
         specifier: ~6.0.0
         version: 6.0.3
       urn-forge:
-        specifier: file:vendor/urn-forge-0.3.0.tgz
-        version: file:vendor/urn-forge-0.3.0.tgz
+        specifier: file:vendor/urn-forge-0.5.0.tgz
+        version: file:vendor/urn-forge-0.5.0.tgz
       vite:
         specifier: ^8.2.2
         version: 8.3.8(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)
@@ -3691,9 +3691,9 @@ packages:
   uri-js@4.4.1:
     resolution: {integrity: sha512-7rKUyy33Q1yc98pQ1DAmLtwX109F7TIfWlW1Ydo8Wl1ii1SeHieeh0HHfPeL2fMXK6z0s8ecKs9frCuLJvndBg==}
 
-  urn-forge@file:vendor/urn-forge-0.3.0.tgz:
-    resolution: {integrity: sha512-d/N5W9vD9Z7//COuAQAtG1kI1jzJ/QRM85K8KlvofguURlh1jcFxJhqW9B1dwH2EWdFhWi0GfQvMOcoV4YVEKg==, tarball: file:vendor/urn-forge-0.3.0.tgz}
-    version: 0.3.0
+  urn-forge@file:vendor/urn-forge-0.5.0.tgz:
+    resolution: {integrity: sha512-hkUtZ9sZ34tts5W3hXSnoljt9W4tegWt35qYYmd9XkRhh5uq9jwNJCVvfWzVrhU+XF8VyabE17Nm9axRX+JxDQ==, tarball: file:vendor/urn-forge-0.5.0.tgz}
+    version: 0.5.0
     engines: {node: '>=22'}
     hasBin: true
 
@@ -7421,7 +7421,7 @@ snapshots:
     dependencies:
       punycode: 2.3.1
 
-  urn-forge@file:vendor/urn-forge-0.3.0.tgz:
+  urn-forge@file:vendor/urn-forge-0.5.0.tgz:
     dependencies:
       '@cucumber/cucumber': 13.3.0
       '@cucumber/gherkin': 43.0.0

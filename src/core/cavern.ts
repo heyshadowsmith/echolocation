@@ -1,4 +1,4 @@
-import { answer, type ChunkKind, type DomainCore } from './contract/cavern/domain.generated'
+import { answer, type ChunkKind, type DomainCore } from './contract/cavern/cavern.generated'
 import { tuning } from './tuning'
 
 const weightsFor = (depth: number, index: number): readonly (readonly [ChunkKind, number])[] => {

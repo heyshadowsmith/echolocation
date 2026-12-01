@@ -1,4 +1,4 @@
-import { answer, type DomainCore } from './contract/actions/domain.generated'
+import { answer, type DomainCore } from './contract/actions/actions.generated'
 import { tuning } from './tuning'
 
 const facingOf = (aim: number, facing: number): number => {

@@ -1,4 +1,4 @@
-import { answer, type DomainCore } from './contract/controls/domain.generated'
+import { answer, type DomainCore } from './contract/controls/controls.generated'
 
 const moveThreshold = 16
 const pullReach = 70

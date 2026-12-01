@@ -1,4 +1,4 @@
-import { answer, type DomainCore } from './contract/creatures/domain.generated'
+import { answer, type DomainCore } from './contract/creatures/creatures.generated'
 import { tuning } from './tuning'
 
 const eyeFactor = (kind: 'eye' | 'nest' | 'hatchling'): number => {

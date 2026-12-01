@@ -1,4 +1,4 @@
-import { runOperation } from './contract/creatures/domain.generated'
+import { runOperation } from './contract/creatures/creatures.generated'
 import { revealAfter } from './acts'
 import { creatures } from './creatures'
 import { faultOf } from './faults'

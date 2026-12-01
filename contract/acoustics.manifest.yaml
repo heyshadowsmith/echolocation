@@ -1,6 +1,7 @@
 manifest:
   namespace: echolocation
   domain: acoustics
+  description: How far each sound carries, and what a touch of a surface, a creature or the exit does to the wanderer
   version: 0.5.0
 
 definitions:

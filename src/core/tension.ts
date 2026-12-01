@@ -1,4 +1,4 @@
-import { runOperation } from './contract/echoes/domain.generated'
+import { runOperation } from './contract/echoes/echoes.generated'
 import { echoes } from './echoes'
 import { centerOf, distance } from './geometry'
 import { spiderCenter } from './spiders'

@@ -163,11 +163,12 @@ Its rules apply: read `AGENTS.md` before you change code.
   When the hunter stops its search, the chord resolves into a soft C minor chord.
 - `src/views/HomeView.vue` shows the canvas, the menu, the display and the touch controls.
 
-## The acoustic contract
+## The contracts
 
-[urn-forge](https://github.com/heyshadowsmith/urn-forge) checks the acoustic rules of the design.
-`contract/domain.manifest.yaml` states them, for example the radius of each sound and the ink color of each material.
-`contract/features/` holds the Gherkin scenarios that cover each rule.
+[urn-forge](https://github.com/heyshadowsmith/urn-forge) checks the rules of the design in seven domains.
+Each domain has a manifest, for example `contract/acoustics.manifest.yaml` or `contract/movement/movement.manifest.yaml`.
+A manifest states the rules, for example the radius of each sound and the speed of a jump.
+The `features/` folder next to each manifest holds the Gherkin scenarios that cover each rule.
 
 The game uses each rule through the generated harness, `runOperation`.
 The harness checks each input and each answer at run time.
@@ -176,7 +177,7 @@ A broken rule shows as a contract violation on the screen.
 Run these commands to check the contract:
 
 ```bash
-pnpm contract:compile  # write src/core/contract/domain.generated.ts again
+pnpm contract:compile  # write each src/core/contract/<domain>.generated.ts again
 pnpm check:contract    # urn-forge verify: gates 1 to 4
 pnpm test:contract     # urn-forge test: the scenarios
 ```

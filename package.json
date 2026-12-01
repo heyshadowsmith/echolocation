@@ -80,7 +80,7 @@
     "secretlint": "^14.0.1",
     "tailwindcss": "^4.3.5",
     "typescript": "~6.0.0",
-    "urn-forge": "file:vendor/urn-forge-0.3.0.tgz",
+    "urn-forge": "file:vendor/urn-forge-0.5.0.tgz",
     "vite": "^8.2.2",
     "vite-plugin-vue-devtools": "^8.2.1",
     "vitest": "^4.1.11",
