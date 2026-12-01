@@ -18,6 +18,8 @@ export const tuning = {
   tapTime: 0.2,
   fullCharge: 1,
   waveSpeed: 720,
+  sweepTime: 2,
+  sweepLasts: 3600,
   inkLife: 4,
   pebbleGravity: 1400,
   pebbleSpeed: 620,

@@ -4,7 +4,9 @@ import { generateLevel } from '@/core/generator'
 import { handOf } from '@/core/pebbles'
 import type { Game } from '@/core/types'
 import { createSynth, type Synth } from './audio/synth'
-import { cameraFor, screenToWorld, type Camera } from './camera'
+import { cameraFor, screenToWorld, zoomOf, zoomOut, type Camera } from './camera'
+import { controls as rules } from '@/core/controls'
+import { runOperation } from '@/core/contract/controls/domain.generated'
 import { createInput, type InputSource, type TouchState } from './input'
 import { createAnim, stepAnim, type Anim } from './animator'
 import { buzz } from './haptics'
@@ -34,6 +36,7 @@ export interface Session {
   pause: () => void
   resume: () => void
   restart: () => void
+  proceed: () => void
   descend: (seed: number, depth: number) => void
   explore: (seed: number, depth: number) => void
   dispose: () => void
@@ -52,6 +55,8 @@ interface State {
   anim: Anim
   fx: Effects
   lite: boolean
+  released: boolean
+  tapped: boolean
 }
 
 type Report = (view: SessionView) => void
@@ -72,6 +77,33 @@ const load = (state: State, deaths: number) => {
   state.game = createGame(generateLevel(state.seed, state.depth), deaths)
   state.anim = createAnim()
   state.fx = createEffects()
+  state.released = false
+  state.tapped = false
+}
+
+const leaves = (state: State, controls: Controls): boolean => {
+  const pressed =
+    state.tapped ||
+    controls.jump ||
+    controls.pulse ||
+    controls.pebble ||
+    controls.left ||
+    controls.right
+  const result = runOperation(rules, 'leave_threshold', {
+    lingered: state.game.statusTime,
+    released: state.released || state.tapped,
+    pressed,
+  })
+  state.tapped = false
+  if (!result.ok) {
+    console.error(
+      `leave_threshold: ${result.failures.map((failure) => failure.failure_message).join(', ')}`,
+    )
+    state.violations += 1
+    return false
+  }
+  state.released = result.value.released
+  return result.output === 'leave'
 }
 
 const nextLevel = (state: State) => {
@@ -99,7 +131,7 @@ const advance = (state: State, input: InputSource, synth: Synth): boolean => {
   state.violations += faults.length
   const { status, statusTime, deaths } = state.game
   if (status === 'dead' && statusTime > tuning.restartDelay) load(state, deaths + 1)
-  if (status === 'escaped' && statusTime > tuning.restartDelay) {
+  if (status === 'escaped' && leaves(state, controls)) {
     nextLevel(state)
     if (!state.won) synth.arrive()
   }
@@ -170,6 +202,12 @@ const viewOf = (state: State): Camera => {
   }
 }
 
+const draw = (context: CanvasRenderingContext2D, state: State) => {
+  const view = viewOf(state)
+  const camera = zoomOut(view, state.game.level, zoomOf(state.game))
+  render(context, state.game, { ...state, camera, weight: view.scale / camera.scale })
+}
+
 const initialState = (canvas: HTMLCanvasElement): State => {
   const game = createGame(generateLevel(backdropSeed, 1), 0)
   return {
@@ -185,6 +223,8 @@ const initialState = (canvas: HTMLCanvasElement): State => {
     anim: createAnim(),
     fx: createEffects(),
     lite: matchMedia('(pointer: coarse)').matches,
+    released: false,
+    tapped: false,
   }
 }
 
@@ -208,7 +248,7 @@ export const createSession = (canvas: HTMLCanvasElement, report: Report): Sessio
     }
     if (!state.running) idleBackdrop(state)
     state.camera = cameraFor(state.game, canvas, state.camera, elapsed)
-    if (context !== null) render(context, state.game, { ...state, camera: viewOf(state) })
+    if (context !== null) draw(context, state)
   }
 
   clock.frame = requestAnimationFrame(tick)
@@ -234,6 +274,9 @@ export const createSession = (canvas: HTMLCanvasElement, report: Report): Sessio
     resume: () => {
       state.paused = false
       synth.resume()
+    },
+    proceed: () => {
+      state.tapped = true
     },
     restart: () => {
       state.won = false

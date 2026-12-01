@@ -105,7 +105,56 @@ definitions:
     rules:
       - required: [jump, pulse]
 
+  seconds:
+    description: A time in seconds
+    type: number
+    rules:
+      - minimum: 0
+
+  threshold_request:
+    description: >-
+      How long the wanderer has stood at the threshold, if every key and button was let go
+      since then, and if one is pressed now
+    type: object
+    properties:
+      - lingered: seconds
+      - released: flag
+      - pressed: flag
+    rules:
+      - required: [lingered, released, pressed]
+
+  leave:
+    description: The wanderer leaves the threshold
+    type: object
+    properties:
+      - released: flag
+    rules:
+      - required: [released]
+
+  stay:
+    description: The wanderer stays at the threshold, and if the keys are let go
+    type: object
+    properties:
+      - released: flag
+    rules:
+      - required: [released]
+
 rules:
+  leaves_on_a_new_press:
+    description: >-
+      After 2.5 seconds at the threshold, a new press of a key or a button leaves it.
+      A press held since the arrival does not count
+    rule: input.lingered >= 2.5 && input.released && input.pressed && output.released
+    failure_message: Only a new press after 2.5 seconds leaves the threshold
+  waits_at_the_threshold:
+    description: >-
+      Before 2.5 seconds, or without a new press, the wanderer stays.
+      The keys count as let go once nothing is pressed after 2.5 seconds
+    rule: >-
+      !(input.lingered >= 2.5 && input.released && input.pressed)
+      && output.released == (input.released || (input.lingered >= 2.5 && !input.pressed))
+    failure_message: The wanderer must stay until a new press after 2.5 seconds
+
   reads_the_touch:
     description: >-
       A started gesture stays. A touch that has moved less than 16 pixels waits.
@@ -199,3 +248,10 @@ operations:
     input: keys_request
     output:
       - keys: [maps_the_keys]
+
+  leave_threshold:
+    description: Decide if the wanderer leaves the threshold for the next cave
+    input: threshold_request
+    output:
+      - leave: [leaves_on_a_new_press]
+      - stay: [waits_at_the_threshold]

@@ -4,6 +4,7 @@ const moveThreshold = 16
 const pullReach = 70
 const aimReach = 0.2
 const moveReach = 0.35
+const lingerTime = 2.5
 
 const readTouch = (gesture: 'pending' | 'pulse' | 'aim', dx: number, dy: number) => {
   if (gesture !== 'pending' || Math.hypot(dx, dy) < moveThreshold) return gesture
@@ -37,4 +38,11 @@ export const controls = {
       jump: aiming ? space : jump_key,
       pulse: aiming ? e : space || e,
     }),
+
+  leave_threshold: ({ lingered, released, pressed }) => {
+    const settled = lingered >= lingerTime
+    return settled && released && pressed
+      ? answer('leave', { released: true })
+      : answer('stay', { released: released || (settled && !pressed) })
+  },
 } satisfies DomainCore

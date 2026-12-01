@@ -100,6 +100,10 @@ const toMenu = () => {
   playing.value = false
 }
 
+const proceed = () => {
+  session.value?.proceed()
+}
+
 const restart = () => {
   paused.value = false
   session.value?.restart()
@@ -168,6 +172,15 @@ onBeforeUnmount(() => {
       >
         <span>{{ moment.text }}</span>
       </div>
+
+      <button
+        v-if="playing && view?.status === 'escaped' && !paused"
+        type="button"
+        class="onward absolute inset-0 flex items-end justify-center pb-[max(2.5rem,env(safe-area-inset-bottom))] text-xs tracking-[0.3em] text-white/70 uppercase focus-visible:outline-none"
+        @click="proceed"
+      >
+        <span>{{ device.touch ? 'Tap to continue' : 'Press Space to continue' }}</span>
+      </button>
 
       <button
         v-if="playing && !escaped && !paused"
@@ -256,6 +269,17 @@ onBeforeUnmount(() => {
 
   25%,
   100% {
+    opacity: 1;
+  }
+}
+
+.onward > span {
+  opacity: 0;
+  animation: onward 0.6s ease-out 2.5s forwards;
+}
+
+@keyframes onward {
+  to {
     opacity: 1;
   }
 }

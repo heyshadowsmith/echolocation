@@ -59,3 +59,35 @@ export const screenToWorld = (camera: Camera, screen: Point): Point => ({
   x: screen.x / camera.scale + camera.x,
   y: screen.y / camera.scale + camera.y,
 })
+
+const zoomTime = 2
+const frameMargin = 0.92
+
+const ease = (value: number): number => value * value * (3 - 2 * value)
+
+export const zoomOf = (game: Game): number =>
+  game.status === 'escaped' ? ease(Math.min(1, game.statusTime / zoomTime)) : 0
+
+export const zoomOut = (
+  camera: Camera,
+  size: { width: number; height: number },
+  amount: number,
+): Camera => {
+  if (amount <= 0) return camera
+  const whole = Math.min(camera.width / size.width, camera.height / size.height) * frameMargin
+  const scale = camera.scale ** (1 - amount) * whole ** amount
+  const from = {
+    x: camera.x + camera.width / camera.scale / 2,
+    y: camera.y + camera.height / camera.scale / 2,
+  }
+  const center = {
+    x: from.x + (size.width / 2 - from.x) * amount,
+    y: from.y + (size.height / 2 - from.y) * amount,
+  }
+  return {
+    ...camera,
+    scale,
+    x: center.x - camera.width / scale / 2,
+    y: center.y - camera.height / scale / 2,
+  }
+}

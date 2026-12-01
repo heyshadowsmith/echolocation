@@ -95,6 +95,7 @@ export interface Frame {
   lite: boolean
   fx: Effects
   depth: number
+  weight: number
 }
 
 export const render = (context: Context, game: Game, frame: Frame) => {
@@ -113,14 +114,19 @@ export const render = (context: Context, game: Game, frame: Frame) => {
     -camera.y * camera.scale,
   )
   context.lineCap = 'round'
-  drawDust(context, frame, game.waves, game.time)
+  if (frame.weight < 1.5) drawDust(context, frame, game.waves, game.time)
   drawStains(context, frame.fx, game.time)
   drawWaves(context, game.waves, game.time, {
     platforms: game.level.platforms,
     rays: frame.lite ? 28 : 56,
   })
   const focus = { x: game.player.x + game.player.w / 2, y: game.player.y + game.player.h / 2 }
-  drawInk(context, game.strokes, game.time, { camera, lite: frame.lite, focus })
+  drawInk(context, game.strokes, game.time, {
+    camera,
+    lite: frame.lite || frame.weight > 1.5,
+    focus,
+    weight: frame.weight,
+  })
   drawReveal(context, frame.fx, game)
   drawExit(context, game)
   drawChimes(context, game)

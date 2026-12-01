@@ -38,6 +38,12 @@ export const echoes = {
       slots: [...new Set(slots)].sort((a, b) => a - b).slice(0, echoLimit),
     }),
 
+  sweep_cave: ({ farthest }) =>
+    answer('sweep', {
+      speed: Math.max(tuning.waveSpeed, farthest / tuning.sweepTime),
+      lasts: tuning.sweepLasts,
+    }),
+
   plan_ink: ({ radius }) =>
     answer('ink_plan', {
       rays: Math.round(Math.min(240, Math.max(48, radius * 0.4))),

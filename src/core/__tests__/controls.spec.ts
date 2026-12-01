@@ -45,3 +45,21 @@ describe('map_keys', () => {
     ])
   })
 })
+
+describe('leave_threshold', () => {
+  it('waits 2.5 seconds and for a new press before it leaves', () => {
+    const at = (lingered: number, released: boolean, pressed: boolean) =>
+      runOperation(controls, 'leave_threshold', { lingered, released, pressed })
+    expect([
+      at(1, false, true),
+      at(2.5, false, true),
+      at(2.5, false, false),
+      at(2.5, true, true),
+    ]).toMatchObject([
+      { output: 'stay', value: { released: false } },
+      { output: 'stay', value: { released: false } },
+      { output: 'stay', value: { released: true } },
+      { output: 'leave', value: { released: true } },
+    ])
+  })
+})

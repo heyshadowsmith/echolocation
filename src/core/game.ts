@@ -1,4 +1,5 @@
 import { resolveContacts } from './contacts'
+import { revealCave } from './reveal'
 import { createEye } from './eyes'
 import { createHunter } from './hunters'
 import { createLedges } from './ledges'
@@ -39,5 +40,6 @@ export const stepGame = (game: Game, controls: Controls, dt: number): Game => {
   if (game.status !== 'playing') return { ...fresh, statusTime: game.statusTime + dt }
   const played = actPebbles(actPlayer(fresh, controls, dt), dt)
   const acted = actLedges(actEyes(actChimes(played, dt), dt), dt)
-  return resolveContacts(actWorld(actPending(acted), dt))
+  const resolved = resolveContacts(actWorld(actPending(acted), dt))
+  return resolved.status === 'escaped' ? revealCave(resolved) : resolved
 }

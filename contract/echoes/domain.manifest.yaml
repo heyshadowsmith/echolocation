@@ -72,6 +72,12 @@ definitions:
     rules:
       - minimum: 0
 
+  speed:
+    description: A speed in pixels per second
+    type: number
+    rules:
+      - exclusiveMinimum: 0
+
   level:
     description: A level from 0 to 1
     type: number
@@ -189,6 +195,23 @@ definitions:
     rules:
       - required: [rays, lasts]
 
+  sweep_request:
+    description: The farthest surface of the cave from the exit, in pixels
+    type: object
+    properties:
+      - farthest: distance
+    rules:
+      - required: [farthest]
+
+  sweep:
+    description: How fast the last ink spreads from the exit, and how long it stays
+    type: object
+    properties:
+      - speed: speed
+      - lasts: seconds
+    rules:
+      - required: [speed, lasts]
+
   danger_request:
     description: The hunters, eyes and spiders around the player
     type: object
@@ -299,6 +322,13 @@ rules:
       && input.slots.filter(other, other < slot).all(other, output.slots.exists(kept, kept == other)))
     failure_message: The echo must ring the first 8 steps of the grid, in order
 
+  sweeps_the_whole_cave:
+    description: >-
+      At the threshold, ink spreads from the exit to the farthest surface in 2 seconds,
+      never slower than a sound, and it stays for an hour
+    rule: output.speed == math.greatest(720.0, input.farthest / 2.0) && output.lasts == 3600.0
+    failure_message: The last ink must reach the whole cave in 2 seconds and stay
+
   casts_rays_for_its_size:
     description: A sound casts 0.4 rays for each pixel of its radius, from 48 to 240, and its ink lasts 4 seconds
     rule: >-
@@ -363,6 +393,12 @@ operations:
     input: echo_request
     output:
       - echo_order: [rings_in_order]
+
+  sweep_cave:
+    description: Plan the ink that draws the whole cave when the wanderer reaches the threshold
+    input: sweep_request
+    output:
+      - sweep: [sweeps_the_whole_cave]
 
   plan_ink:
     description: Give how many rays a sound casts, and how long its ink lasts
