@@ -80,7 +80,7 @@ export const runChunk = (cursor: Cursor, roll: Roll): Piece => {
 export const pitChunk = (cursor: Cursor, roll: Roll): Piece => {
   const y = level(cursor.y + between(roll.seed, 1, -50, 70))
   const rise = Math.max(0, cursor.y - y)
-  const gap = Math.round(Math.min(between(roll.seed, 2, 60, 70 + 40 * roll.hard), 110 - rise * 0.6))
+  const gap = Math.round(Math.min(between(roll.seed, 2, 75, 90 + 40 * roll.hard), 130 - rise * 0.6))
   const w = Math.round(between(roll.seed, 3, 200, 320))
   return piece([spikes(cursor.x, gap, roll), ground({ x: cursor.x + gap, y, w }, roll)], {
     x: cursor.x + gap + w,
@@ -223,7 +223,7 @@ export const climbChunk = (cursor: Cursor, roll: Roll): Piece =>
 
 export const chasmChunk = (cursor: Cursor, roll: Roll): Piece => {
   const { y } = cursor
-  const gap = Math.round(between(roll.seed, 1, 170, 180))
+  const gap = Math.round(between(roll.seed, 1, 200, 212))
   const w = Math.round(between(roll.seed, 2, 220, 320))
   return piece([spikes(cursor.x, gap, roll), ground({ x: cursor.x + gap, y, w }, roll)], {
     x: cursor.x + gap + w,
