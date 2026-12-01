@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { chasmChunk, climbChunk, descendChunk, ledgeChunk, level, shaftChunk } from '../chunks'
+import { chasmChunk, climbChunk, descendChunk, ledgeChunk, level } from '../chunks'
+import { shaftChunk, towerChunk, wellChunk } from '../wall-chunks'
 import { tuning } from '../tuning'
 import { chunkCount, chunkKind, generateLevel, keyFor } from '../generator'
 import { between, mix, unit } from '../random'
@@ -40,10 +41,12 @@ describe('level heights', () => {
 describe('chunkKind', () => {
   const kinds = (depth: number) =>
     new Set(
-      seeds.flatMap((seed) => [0, 1, 2, 3, 4, 5].map((index) => chunkKind(seed, depth, index))),
+      seeds.flatMap((seed) =>
+        [0, 1, 2, 3, 4, 5, 6, 7].map((index) => chunkKind(seed, depth, index)),
+      ),
     )
 
-  it('keeps hunters and chime gauntlets out of the first depth', () => {
+  it('keeps hunters, chime gauntlets, towers and wells out of the first depth', () => {
     expect(kinds(1)).toStrictEqual(
       new Set([
         'run',
@@ -75,6 +78,8 @@ describe('chunkKind', () => {
         'chasm',
         'ledge',
         'shaft',
+        'tower',
+        'well',
       ]),
     )
   })
@@ -188,6 +193,25 @@ describe('flap chunks', () => {
     const flap = tuning.flapSpeed ** 2 / (2 * tuning.gravity)
     const { end } = shaftChunk({ x: 0, y: 900 }, roll)
     expect([900 - end.y, reach + flap < 270]).toStrictEqual([270, true])
+  })
+
+  it('become a descent when they start too high in the cave', () => {
+    const cursor = { x: 0, y: 420 }
+    expect(shaftChunk(cursor, roll)).toStrictEqual(descendChunk(cursor, roll))
+  })
+
+  it('raise a tower higher than a shaft', () => {
+    expect(900 - towerChunk({ x: 0, y: 900 }, roll).end.y).toBe(390)
+  })
+
+  it('put spikes under a well, and hang its pillar high enough to jump under', () => {
+    const [ledge, pit, pillar] = wellChunk({ x: 0, y: 900 }, roll).platforms
+    const head = 900 - reach - 30
+    expect([ledge?.mat, pit?.mat, (pillar?.y ?? 0) + (pillar?.h ?? 0) < head]).toStrictEqual([
+      'stone',
+      'hazard',
+      true,
+    ])
   })
 
   it('open a chasm wider than one jump can cross', () => {

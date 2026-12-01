@@ -100,7 +100,12 @@ When you reach its exit, the game goes back to the menu.
 The generator builds each cavern from chunks.
 The chunks are runs, spike pits, stepping stones, moss bridges and chime gauntlets.
 There are also floors with a rolling eye, and hunter corridors with moss catwalks.
-Chasms and high ledges need a flap, and tall shafts need wall jumps.
+Chasms and high ledges need a flap.
+
+Three kinds of climbs need wall jumps.
+A shaft is a cliff with a stone pillar that hangs near it, and you kick between them to the top.
+A tower is a taller shaft, from depth 3.
+A well is a shaft over a spike pit, from depth 2, thus a fall is fatal.
 Each gap and step stays in the limits of a jump.
 A test runs a bot through 144 generated caverns, and the bot must finish each one.
 

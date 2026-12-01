@@ -6,7 +6,6 @@ import {
   gauntletChunk,
   hunterChunk,
   ledgeChunk,
-  shaftChunk,
   mossChunk,
   pitChunk,
   runChunk,
@@ -17,6 +16,7 @@ import {
   type Roll,
 } from './chunks'
 import { mix, unit } from './random'
+import { shaftChunk, towerChunk, wellChunk } from './wall-chunks'
 import { bounds } from './stages'
 import type { Key, Level, ModeName, Platform } from './types'
 
@@ -33,6 +33,8 @@ export type ChunkKind =
   | 'chasm'
   | 'ledge'
   | 'shaft'
+  | 'tower'
+  | 'well'
 
 const height = 1300
 const start: Cursor = { x: 330, y: 600 }
@@ -50,6 +52,8 @@ const builders: Readonly<Record<ChunkKind, (cursor: Cursor, roll: Roll) => Piece
   chasm: chasmChunk,
   ledge: ledgeChunk,
   shaft: shaftChunk,
+  tower: towerChunk,
+  well: wellChunk,
 }
 
 const weightsFor = (depth: number, index: number): readonly (readonly [ChunkKind, number])[] => {
@@ -67,6 +71,8 @@ const weightsFor = (depth: number, index: number): readonly (readonly [ChunkKind
     ['chasm', index > 0 ? 1.2 : 0],
     ['ledge', index > 0 ? 1.2 : 0],
     ['shaft', index > 0 ? 1 : 0],
+    ['tower', depth >= 3 && index > 0 ? 0.8 : 0],
+    ['well', depth >= 2 && index > 0 ? 0.8 : 0],
   ]
 }
 
