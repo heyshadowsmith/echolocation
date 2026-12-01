@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import { createGame } from '../game'
 import { chordAt, echoNotes, onBeat, pitchOf, tonic } from '../music'
 import { rayCount } from '../sonar'
 import { tensionOf } from '../tension'
@@ -50,7 +49,7 @@ describe('the echoes contract', () => {
   })
 
   it('reports a wave that breaks the contract, and lets it go', () => {
-    const game = { ...createGame(quietRoom, 0), events: [] }
+    const game = { ...settled(quietRoom), events: [] }
     const wave = { x: 0, y: 0, radius: 0, born: 0, verb: 'tap' as const }
     const after = fadeWorld({ ...game, waves: [wave] }, 1 / 60)
     expect([eventKinds(after), after.waves]).toStrictEqual([['violation'], []])
