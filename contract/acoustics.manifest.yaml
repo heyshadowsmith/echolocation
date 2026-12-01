@@ -2,7 +2,7 @@ manifest:
   namespace: echolocation
   domain: acoustics
   description: How far each sound carries, and what a touch of a surface, a creature or the exit does to the wanderer
-  version: 0.5.0
+  version: 0.5.1
 
 definitions:
   verb:
@@ -58,6 +58,14 @@ definitions:
     type: string
     rules:
       - pattern: '^#[0-9A-F]{6}$'
+
+  base:
+    description: The radius in pixels of the softest sound of a kind
+    type: number
+
+  growth:
+    description: The pixels that the radius of a sound of a kind grows at its full force
+    type: number
 
   reflects:
     description: True when a sonar ray bounces off the material
@@ -183,45 +191,75 @@ definitions:
 
 rules:
   footstep_is_small:
-    description: A footstep has a sonar radius of 110 pixels
-    rule: input.verb != 'footstep' || output.radius == 110.0
-    failure_message: A footstep must have a radius of 110 pixels
+    description: >-
+      A footstep reaches its radius
+    parameters: [radius]
+    rule: >-
+      input.verb != 'footstep' || output.radius == radius
+    failure_message: A footstep must reach {radius} pixels
   landing_scales_with_the_fall:
-    description: A landing has a sonar radius from 140 to 330 pixels, which grows with the fall
-    rule: input.verb != 'landing' || output.radius == 140.0 + 190.0 * input.intensity
-    failure_message: A landing must have a radius from 140 to 330 pixels that grows with the fall
+    description: >-
+      A landing reaches its base radius, and grows with its force
+    parameters: [base, growth]
+    rule: >-
+      input.verb != 'landing' || output.radius == base + growth * input.intensity
+    failure_message: A landing must reach {base} pixels plus {growth} at its full force
   tap_is_tight:
-    description: A tap pulse has a sonar radius of 210 pixels
-    rule: input.verb != 'tap' || output.radius == 210.0
-    failure_message: A tap must have a radius of 210 pixels
+    description: >-
+      A tap reaches its radius
+    parameters: [radius]
+    rule: >-
+      input.verb != 'tap' || output.radius == radius
+    failure_message: A tap must reach {radius} pixels
   clap_scales_with_the_charge:
-    description: A charged clap has a sonar radius from 210 to 650 pixels, which grows with the charge
-    rule: input.verb != 'clap' || output.radius == 210.0 + 440.0 * input.intensity
-    failure_message: A clap must have a radius from 210 to 650 pixels that grows with the charge
+    description: >-
+      A clap reaches its base radius, and grows with its force
+    parameters: [base, growth]
+    rule: >-
+      input.verb != 'clap' || output.radius == base + growth * input.intensity
+    failure_message: A clap must reach {base} pixels plus {growth} at its full force
   pebble_scales_with_the_impact:
-    description: A pebble bounce has a sonar radius from 90 to 330 pixels, which grows with the impact
-    rule: input.verb != 'pebble' || output.radius == 90.0 + 240.0 * input.intensity
-    failure_message: A pebble must have a radius from 90 to 330 pixels that grows with the impact
+    description: >-
+      A pebble reaches its base radius, and grows with its force
+    parameters: [base, growth]
+    rule: >-
+      input.verb != 'pebble' || output.radius == base + growth * input.intensity
+    failure_message: A pebble must reach {base} pixels plus {growth} at its full force
   chime_pulse_is_steady:
-    description: A pulse of a Resonance Chime has a sonar radius of 360 pixels
-    rule: input.verb != 'chime' || output.radius == 360.0
-    failure_message: A chime pulse must have a radius of 360 pixels
+    description: >-
+      A chime reaches its radius
+    parameters: [radius]
+    rule: >-
+      input.verb != 'chime' || output.radius == radius
+    failure_message: A chime must reach {radius} pixels
   roll_is_a_rumble:
-    description: The clatter of a rolling eye has a sonar radius of 150 pixels
-    rule: input.verb != 'roll' || output.radius == 150.0
-    failure_message: A roll must have a radius of 150 pixels
+    description: >-
+      A roll reaches its radius
+    parameters: [radius]
+    rule: >-
+      input.verb != 'roll' || output.radius == radius
+    failure_message: A roll must reach {radius} pixels
   flap_is_a_flutter:
-    description: A flap of the wings in the air has a sonar radius of 180 pixels
-    rule: input.verb != 'flap' || output.radius == 180.0
-    failure_message: A flap must have a radius of 180 pixels
+    description: >-
+      A flap reaches its radius
+    parameters: [radius]
+    rule: >-
+      input.verb != 'flap' || output.radius == radius
+    failure_message: A flap must reach {radius} pixels
   cry_is_loud:
-    description: The death cry of a hunter or an eye that a pebble kills has a sonar radius of 480 pixels
-    rule: input.verb != 'cry' || output.radius == 480.0
-    failure_message: A death cry must have a radius of 480 pixels
+    description: >-
+      A cry reaches its radius
+    parameters: [radius]
+    rule: >-
+      input.verb != 'cry' || output.radius == radius
+    failure_message: A cry must reach {radius} pixels
   crack_is_a_warning:
-    description: The crack of a ledge before it collapses has a sonar radius of 160 pixels
-    rule: input.verb != 'crack' || output.radius == 160.0
-    failure_message: A crack must have a radius of 160 pixels
+    description: >-
+      A crack reaches its radius
+    parameters: [radius]
+    rule: >-
+      input.verb != 'crack' || output.radius == radius
+    failure_message: A crack must reach {radius} pixels
   carries:
     description: Velvet Moss does not absorb the sound
     rule: input.surface != 'moss' || !(input.verb in ['footstep', 'landing', 'pebble', 'roll'])
@@ -263,9 +301,12 @@ rules:
     rule: input.verb in ['clap', 'pebble']
     failure_message: Only a clap or a pebble strikes a chime
   rings_eight_seconds:
-    description: A struck chime sends pulses for 8 seconds
-    rule: output.duration == 8.0
-    failure_message: A chime must ring for 8 seconds
+    description: >-
+      A struck chime rings for its time
+    parameters: [duration]
+    rule: >-
+      output.duration == duration
+    failure_message: A struck chime must ring for {duration} seconds
   not_a_strike:
     description: The sound is not a charged clap or a pebble
     rule: "!(input.verb in ['clap', 'pebble'])"
@@ -297,25 +338,40 @@ rules:
     failure_message: The answer names another material
 
   stone_is_crisp_white:
-    description: Cavern Stone shows crisp white ink and reflects each ray
-    rule: input.material != 'stone' || (output.color == '#F5F5F5' && output.reflects)
-    failure_message: Stone must show white ink and reflect
+    description: >-
+      The ink of stone has its color
+    parameters: [color]
+    rule: >-
+      input.material != 'stone' || (output.color == color && output.reflects)
+    failure_message: The ink of stone must be {color}
   moss_is_muted_sage:
-    description: Velvet Moss shows muted sage ink and absorbs each ray
-    rule: input.material != 'moss' || (output.color == '#3A5A40' && !output.reflects)
-    failure_message: Moss must show sage ink and absorb
+    description: >-
+      The ink of moss has its color
+    parameters: [color]
+    rule: >-
+      input.material != 'moss' || (output.color == color && !output.reflects)
+    failure_message: The ink of moss must be {color}
   hazard_is_crimson:
-    description: Crimson hazards show vibrating crimson ink
-    rule: input.material != 'hazard' || output.color == '#FF2A4B'
-    failure_message: A hazard must show crimson ink
+    description: >-
+      The ink of hazard has its color
+    parameters: [color]
+    rule: >-
+      input.material != 'hazard' || output.color == color
+    failure_message: The ink of hazard must be {color}
   chime_is_cyan:
-    description: Resonance Chimes show electric cyan ink
-    rule: input.material != 'chime' || output.color == '#00F0FF'
-    failure_message: A chime must show cyan ink
+    description: >-
+      The ink of chime has its color
+    parameters: [color]
+    rule: >-
+      input.material != 'chime' || output.color == color
+    failure_message: The ink of chime must be {color}
   exit_is_gold:
-    description: The Exit Threshold shows warm gold ink
-    rule: input.material != 'exit' || output.color == '#FFD166'
-    failure_message: The exit must show gold ink
+    description: >-
+      The ink of exit has its color
+    parameters: [color]
+    rule: >-
+      input.material != 'exit' || output.color == color
+    failure_message: The ink of exit must be {color}
 
 operations:
   emit_sound:
@@ -324,16 +380,16 @@ operations:
     output:
       - ripple:
           - carries
-          - footstep_is_small
-          - landing_scales_with_the_fall
-          - tap_is_tight
-          - clap_scales_with_the_charge
-          - pebble_scales_with_the_impact
-          - chime_pulse_is_steady
-          - roll_is_a_rumble
-          - flap_is_a_flutter
-          - cry_is_loud
-          - crack_is_a_warning
+          - footstep_is_small: 110
+          - landing_scales_with_the_fall: { base: 140, growth: 190 }
+          - tap_is_tight: 210
+          - clap_scales_with_the_charge: { base: 210, growth: 440 }
+          - pebble_scales_with_the_impact: { base: 90, growth: 240 }
+          - chime_pulse_is_steady: 360
+          - roll_is_a_rumble: 150
+          - flap_is_a_flutter: 180
+          - cry_is_loud: 480
+          - crack_is_a_warning: 160
       - silence: [absorbed_by_moss, names_the_surface]
 
   hear_ripple:
@@ -347,7 +403,7 @@ operations:
     description: Decide if a sound strikes a Resonance Chime
     input: strike_request
     output:
-      - resonance: [struck_by_clap_or_pebble, rings_eight_seconds]
+      - resonance: [struck_by_clap_or_pebble, rings_eight_seconds: 8]
       - no_resonance: [not_a_strike, names_the_verb]
 
   resolve_contact:
@@ -363,8 +419,8 @@ operations:
     input: ink_request
     output:
       - ink:
-          - stone_is_crisp_white
-          - moss_is_muted_sage
-          - hazard_is_crimson
-          - chime_is_cyan
-          - exit_is_gold
+          - stone_is_crisp_white: '#F5F5F5'
+          - moss_is_muted_sage: '#3A5A40'
+          - hazard_is_crimson: '#FF2A4B'
+          - chime_is_cyan: '#00F0FF'
+          - exit_is_gold: '#FFD166'

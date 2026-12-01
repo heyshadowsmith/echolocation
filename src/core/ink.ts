@@ -1,5 +1,5 @@
 import { acoustics } from './acoustics'
-import { runOperation } from './contract/acoustics.generated'
+import { Arguments, runOperation } from './contract/acoustics.generated'
 import type { InkMaterial } from './types'
 
 export interface InkSignature {
@@ -7,7 +7,10 @@ export interface InkSignature {
   reflects: boolean
 }
 
-const fallback: InkSignature = { color: '#F5F5F5', reflects: true }
+const fallback: InkSignature = {
+  color: Arguments.outputs.ink_signature.ink.stone_is_crisp_white.color,
+  reflects: true,
+}
 
 export const inkSignatures = (
   materials: readonly InkMaterial[],

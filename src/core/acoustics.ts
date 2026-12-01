@@ -1,5 +1,6 @@
 import {
   answer,
+  Arguments,
   type ContactMaterial,
   type DomainCore,
   type Material,
@@ -10,47 +11,53 @@ const absorbedVerbs: ReadonlySet<Verb> = new Set(['footstep', 'landing', 'pebble
 const strikingVerbs: ReadonlySet<Verb> = new Set(['clap', 'pebble'])
 const lethal: ReadonlySet<ContactMaterial> = new Set(['hazard', 'hunter', 'eye', 'spider'])
 
+const ripple = Arguments.outputs.emit_sound.ripple
+const ink = Arguments.outputs.ink_signature.ink
+
+const grown = (size: { base: number; growth: number }, intensity: number): number =>
+  size.base + size.growth * intensity
+
 const radiusOf = (verb: Verb, intensity: number): number => {
   switch (verb) {
     case 'footstep': {
-      return 110
+      return ripple.footstep_is_small.radius
     }
     case 'landing': {
-      return 140 + 190 * intensity
+      return grown(ripple.landing_scales_with_the_fall, intensity)
     }
     case 'tap': {
-      return 210
+      return ripple.tap_is_tight.radius
     }
     case 'clap': {
-      return 210 + 440 * intensity
+      return grown(ripple.clap_scales_with_the_charge, intensity)
     }
     case 'pebble': {
-      return 90 + 240 * intensity
+      return grown(ripple.pebble_scales_with_the_impact, intensity)
     }
     case 'chime': {
-      return 360
+      return ripple.chime_pulse_is_steady.radius
     }
     case 'roll': {
-      return 150
+      return ripple.roll_is_a_rumble.radius
     }
     case 'flap': {
-      return 180
+      return ripple.flap_is_a_flutter.radius
     }
     case 'cry': {
-      return 480
+      return ripple.cry_is_loud.radius
     }
     case 'crack': {
-      return 160
+      return ripple.crack_is_a_warning.radius
     }
   }
 }
 
 const inks: Readonly<Record<Material, { color: string; reflects: boolean }>> = {
-  stone: { color: '#F5F5F5', reflects: true },
-  moss: { color: '#3A5A40', reflects: false },
-  hazard: { color: '#FF2A4B', reflects: true },
-  chime: { color: '#00F0FF', reflects: true },
-  exit: { color: '#FFD166', reflects: true },
+  stone: { color: ink.stone_is_crisp_white.color, reflects: true },
+  moss: { color: ink.moss_is_muted_sage.color, reflects: false },
+  hazard: { color: ink.hazard_is_crimson.color, reflects: true },
+  chime: { color: ink.chime_is_cyan.color, reflects: true },
+  exit: { color: ink.exit_is_gold.color, reflects: true },
 }
 
 const squaredDistance = (ax: number, ay: number, bx: number, by: number): number =>
@@ -69,7 +76,9 @@ export const acoustics = {
 
   strike_chime: ({ verb }) =>
     strikingVerbs.has(verb)
-      ? answer('resonance', { duration: 8 })
+      ? answer('resonance', {
+          duration: Arguments.outputs.strike_chime.resonance.rings_eight_seconds.duration,
+        })
       : answer('no_resonance', { verb }),
 
   resolve_contact: ({ material }) => {
