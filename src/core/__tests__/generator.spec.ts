@@ -107,18 +107,6 @@ describe('generateLevel', () => {
     expect(generateLevel(42, 3).name).toMatch(/^DEPTH 3 · THE [A-Z]+ [A-Z]+$/)
   })
 
-  it('gives a hint for what waits in the cavern', () => {
-    const hints = new Set(seeds.map((seed) => generateLevel(seed, 2).hint))
-    expect(hints).toStrictEqual(
-      new Set([
-        'Listen, then leap.',
-        'A chime hangs in the dark. Wake it.',
-        'Something listens here. Keep to the moss.',
-        'Something rolls in the dark. Jump it.',
-      ]),
-    )
-  })
-
   it('keeps each platform, chime and exit inside the cavern', () => {
     const outside = levels.filter(
       (cavern) =>

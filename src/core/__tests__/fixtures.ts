@@ -12,7 +12,6 @@ export const idle: Controls = {
 
 export const room: Level = {
   name: 'ROOM',
-  hint: 'A test room',
   width: 1000,
   height: 600,
   spawn: { x: 100, y: 470 },

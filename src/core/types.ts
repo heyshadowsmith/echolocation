@@ -49,7 +49,6 @@ export interface Key {
 
 export interface Level {
   name: string
-  hint: string
   width: number
   height: number
   spawn: Point

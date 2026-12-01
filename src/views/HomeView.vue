@@ -20,19 +20,6 @@ const deck = computed(() => playing.value && device.value.touch && device.value.
 const route = useRoute()
 const router = useRouter()
 
-const showHint = computed(() => view.value?.status === 'playing')
-
-const keyboardBasics =
-  'Tap Space to listen. Hold Space to clap. Press W to jump, and W again in the air to flap. Hold F to aim a pebble.'
-const touchBasics =
-  'Tap the sound pad to listen. Swipe up and hold to clap. Touch Jump, and touch it again in the air to flap. Pull back on the sound pad to aim a pebble.'
-
-const firstSteps = computed(() => view.value?.depth === 1)
-
-const hint = computed(() => {
-  if (!firstSteps.value) return view.value?.hint ?? ''
-  return device.value.touch ? touchBasics : keyboardBasics
-})
 const escaped = computed(() => view.value?.status === 'won')
 
 const title = computed(() => view.value?.name ?? '')
@@ -145,13 +132,6 @@ onBeforeUnmount(() => {
         </span>
         <span v-if="view.status === 'dead'" class="mt-3 text-[#FF2A4B]">The dark takes you</span>
         <span v-if="view.status === 'escaped'" class="mt-3 text-[#FFD166]">Threshold reached</span>
-        <span
-          v-if="showHint"
-          :key="view.name"
-          class="hint mt-3 max-w-md text-[#FFD166] normal-case"
-          :class="{ basics: firstSteps }"
-          >{{ hint }}</span
-        >
       </div>
 
       <button
@@ -205,24 +185,3 @@ onBeforeUnmount(() => {
     />
   </main>
 </template>
-
-<style scoped>
-.hint {
-  animation: fade 6s forwards;
-}
-
-.basics {
-  animation-duration: 12s;
-}
-
-@keyframes fade {
-  0%,
-  70% {
-    opacity: 1;
-  }
-
-  100% {
-    opacity: 0;
-  }
-}
-</style>

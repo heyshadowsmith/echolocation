@@ -103,16 +103,6 @@ const nouns = ['VAULT', 'THROAT', 'GALLERY', 'WELL', 'NAVE', 'WARREN', 'CHAMBER'
 const pickWord = (words: readonly string[], seed: number, salt: number): string =>
   words[Math.floor(unit(seed, salt) * words.length)] as string
 
-const hintFor = (pieces: readonly Piece[]): string => {
-  if (pieces.some((item) => item.enemies.length > 0))
-    return 'Something listens here. Keep to the moss.'
-  if (pieces.some((item) => item.eyes.some((eye) => eye.nest === true)))
-    return 'A heavy eye rolls here. Something moves inside it.'
-  if (pieces.some((item) => item.eyes.length > 0)) return 'Something rolls in the dark. Jump it.'
-  if (pieces.some((item) => item.chimes.length > 0)) return 'A chime hangs in the dark. Wake it.'
-  return 'Listen, then leap.'
-}
-
 const finale = (
   cursor: Cursor,
   seed: number,
@@ -148,7 +138,6 @@ export const generateLevel = (seed: number, depth: number): Level => {
   const [ledge, exit, width] = finale(cursor, levelSeed)
   return {
     name: `DEPTH ${depth} · THE ${pickWord(adjectives, levelSeed, 1)} ${pickWord(nouns, levelSeed, 2)}`,
-    hint: hintFor(pieces),
     width,
     height,
     spawn: { x: 80, y: start.y - 30 },

@@ -21,7 +21,6 @@ export interface SessionView {
   depth: number
   seed: number
   name: string
-  hint: string
   deaths: number
   status: Game['status'] | 'won'
   violations: number
@@ -59,7 +58,6 @@ const publish = (state: State, report: Report) => {
     depth: state.depth,
     seed: state.seed,
     name: state.game.level.name,
-    hint: state.game.level.hint,
     deaths: state.game.deaths,
     status: state.won ? 'won' : state.game.status,
     violations: state.violations,

@@ -58,16 +58,10 @@ describe('endless descent', () => {
     ]).toStrictEqual([true, { seed: '33', depth: '3' }])
   })
 
-  it('shows the basic controls as the hint at depth 1', async () => {
+  it('shows no hint text in the cave', async () => {
     const wrapper = await mountApp('/?seed=42')
     await wrapper.findAll('button')[0]?.trigger('click')
-    expect(wrapper.text()).toContain('Tap Space to listen. Hold Space to clap.')
-  })
-
-  it('shows the hint of the cavern deeper down', async () => {
-    const wrapper = await mountApp('/?seed=42&depth=3')
-    await wrapper.findAll('button')[0]?.trigger('click')
-    expect(wrapper.text()).not.toContain('Tap Space to listen.')
+    expect(wrapper.text()).not.toContain('Tap Space to listen')
   })
 
   it('starts at depth 1 when the depth in the address is not a depth', async () => {
