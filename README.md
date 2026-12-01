@@ -97,8 +97,9 @@ To play without the browser bar, select **Play fullscreen**, or add the game to 
 Select **Endless descent** to play caverns that the game makes from a seed.
 Each exit takes you one depth deeper, into a new cavern.
 Deeper caverns are longer, with wider gaps, more chime gauntlets and more hunters.
-The seed shows on the screen and in the address.
-To play a cavern again, or to give it to a friend, open the address with the same `?seed=`.
+The seed and the depth show on the screen and in the address, for example `?seed=33&depth=3`.
+The address changes each time that you go one depth deeper.
+To play a cavern again, or to give it to a friend, open the same address and select **Endless descent**.
 
 Select **Random cavern** to play one cavern from a new seed, at a random depth from 1 to 6.
 When you reach its exit, the game goes back to the menu.

@@ -48,6 +48,26 @@ describe('endless descent', () => {
     ]).toStrictEqual([true, true])
   })
 
+  it('starts at the depth in the address, and keeps the seed and the depth there', async () => {
+    const wrapper = await mountApp('/?seed=33&depth=3')
+    await wrapper.findAll('button')[0]?.trigger('click')
+    await flushPromises()
+    expect([
+      wrapper.text().includes('DEPTH 3 ·'),
+      wrapper.vm.$router.currentRoute.value.query,
+    ]).toStrictEqual([true, { seed: '33', depth: '3' }])
+  })
+
+  it('starts at depth 1 when the depth in the address is not a depth', async () => {
+    const wrapper = await mountApp('/?seed=33&depth=deep')
+    await wrapper.findAll('button')[0]?.trigger('click')
+    await flushPromises()
+    expect([
+      wrapper.text().includes('DEPTH 1 ·'),
+      wrapper.vm.$router.currentRoute.value.query,
+    ]).toStrictEqual([true, { seed: '33', depth: '1' }])
+  })
+
   it('starts a new cavern without a seed in the address', async () => {
     const wrapper = await mountApp()
     await wrapper.findAll('button')[0]?.trigger('click')

@@ -32,7 +32,7 @@ export interface Session {
   pause: () => void
   resume: () => void
   restart: () => void
-  descend: (seed: number) => void
+  descend: (seed: number, depth: number) => void
   explore: (seed: number, depth: number) => void
   dispose: () => void
 }
@@ -178,8 +178,8 @@ export const createSession = (canvas: HTMLCanvasElement, report: Report): Sessio
     explore: (seed, depth) => {
       launch({ mode: 'random', depth, seed })
     },
-    descend: (seed) => {
-      launch({ mode: 'descent', depth: 1, seed })
+    descend: (seed, depth) => {
+      launch({ mode: 'descent', depth, seed })
     },
     pause: () => {
       state.paused = true

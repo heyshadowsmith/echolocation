@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import MainMenu from '@/components/MainMenu.vue'
 import GameMenu from '@/components/GameMenu.vue'
 import TouchControls from '@/components/TouchControls.vue'
@@ -7,7 +7,7 @@ import TouchDeck from '@/components/TouchDeck.vue'
 import { useRoute, useRouter } from 'vue-router'
 import { canFullscreen, goFullscreen, watchDevice, type Device } from '@/game/device'
 import type { TouchAction } from '@/game/input'
-import { freshSeed, parseSeed } from '@/game/seed'
+import { freshSeed, parseDepth, parseSeed } from '@/game/seed'
 import { createSession, type Session, type SessionView } from '@/game/session'
 
 const canvas = ref<HTMLCanvasElement | null>(null)
@@ -33,10 +33,24 @@ const explore = () => {
 
 const descend = () => {
   const seed = parseSeed(route.query['seed']) ?? freshSeed()
+  const depth = parseDepth(route.query['depth']) ?? 1
   playing.value = true
-  session.value?.descend(seed)
-  void router.replace({ query: { seed: String(seed) } })
+  session.value?.descend(seed, depth)
 }
+
+const descentAddress = computed(() => {
+  const current = view.value
+  return playing.value && current?.mode === 'descent'
+    ? { seed: String(current.seed), depth: String(current.depth) }
+    : undefined
+})
+
+watch(
+  () => JSON.stringify(descentAddress.value ?? null),
+  () => {
+    if (descentAddress.value) void router.replace({ query: descentAddress.value })
+  },
+)
 
 const steer = (x: number, y: number) => {
   if (session.value) Object.assign(session.value.touch, { x, y })
