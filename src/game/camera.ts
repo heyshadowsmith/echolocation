@@ -32,7 +32,8 @@ export const cameraFor = (
     ? width / portraitWidth
     : Math.min(height / viewHeight, width / narrowestView)
   const lead = portrait ? portraitLookahead : lookahead
-  const focusX = game.player.x + game.player.w / 2 + game.player.facing * lead
+  const focusX =
+    game.player.x + game.player.w / 2 + game.player.facing * lead + game.player.vx * 0.3
   const focusY = game.player.y + game.player.h / 2 - lift
   const target = {
     x: span(focusX, width / scale, game.level.width),

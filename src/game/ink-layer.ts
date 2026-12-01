@@ -1,8 +1,9 @@
 import { inkOf } from '@/core/ink'
 import { inkLook, waveRings, type InkLook } from '@/core/ink-look'
 import { tuning } from '@/core/tuning'
-import type { Stroke, Wave } from '@/core/types'
+import type { Platform, Point, SoundVerb, Stroke, Wave } from '@/core/types'
 import type { Camera } from './camera'
+import { wavePath } from './wave-shape'
 
 type Context = CanvasRenderingContext2D
 
@@ -78,14 +79,56 @@ const drawCore = (context: Context, path: Path2D, look: InkLook) => {
   context.stroke(path)
 }
 
-const drawStroke = (context: Context, stroke: Stroke, time: number, lite: boolean) => {
-  const look = inkLook(stroke, time)
-  if (look === undefined) return
+const tints: Partial<Record<SoundVerb, string>> = {
+  clap: '#FFF0D2',
+  chime: '#C8FBFF',
+  landing: '#D4D4D8',
+  crack: '#D9D2C8',
+  flap: '#E6DDFF',
+  cry: '#FF9AA8',
+  roll: '#E9E4F2',
+}
+
+const colorOf = (stroke: Stroke): string =>
+  stroke.mat === 'stone' && stroke.verb !== undefined
+    ? (tints[stroke.verb] ?? inkOf('stone').color)
+    : inkOf(stroke.mat).color
+
+const bloomLength = 0.5
+
+const drawBloom = (context: Context, path: Path2D, look: InkLook, age: number) => {
+  if (age >= bloomLength) return
+  context.setLineDash([])
+  context.globalAlpha = (1 - age / bloomLength) ** 2 * 0.3 * look.alpha
+  context.lineWidth = look.width * 7
+  context.stroke(path)
+}
+
+const nearness = (stroke: Stroke, focus: Point): number => {
+  const gap = Math.hypot(
+    (stroke.x1 + stroke.x2) / 2 - focus.x,
+    (stroke.y1 + stroke.y2) / 2 - focus.y,
+  )
+  return Math.min(1, Math.max(0.35, 1 - (gap - 260) / 700))
+}
+
+interface InkView {
+  camera: Camera
+  lite: boolean
+  focus: Point
+}
+
+const drawStroke = (context: Context, stroke: Stroke, time: number, view: InkView) => {
+  const plain = inkLook(stroke, time)
+  if (plain === undefined) return
+  const near = nearness(stroke, view.focus)
+  const look = { ...plain, alpha: plain.alpha * near, width: plain.width * (0.7 + near * 0.3) }
   const segment = segmentOf(stroke, look)
   const path = line(segment)
-  const color = inkOf(stroke.mat).color
+  const color = colorOf(stroke)
   context.strokeStyle = color
-  if (!lite) drawGlow(context, path, look)
+  drawBloom(context, path, look, time - stroke.born)
+  if (!view.lite) drawGlow(context, path, look)
   drawCore(context, path, look)
   if (look.drip <= 0.5) return
   context.setLineDash([])
@@ -102,13 +145,13 @@ export const drawInk = (
   context: Context,
   strokes: readonly Stroke[],
   time: number,
-  view: { camera: Camera; lite: boolean },
+  view: InkView,
 ) => {
   context.save()
   context.globalCompositeOperation = 'lighter'
   context.lineCap = 'round'
   for (const stroke of strokes) {
-    if (inView(stroke, view.camera)) drawStroke(context, stroke, time, view.lite)
+    if (inView(stroke, view.camera)) drawStroke(context, stroke, time, view)
   }
   context.restore()
 }
@@ -126,32 +169,46 @@ const strength: Readonly<Record<Wave['verb'], number>> = {
   crack: 0.5,
 }
 
-const colorOf = (verb: Wave['verb']): string => {
+const waveColor = (verb: Wave['verb']): string => {
   if (verb === 'chime') return '0, 240, 255'
   return verb === 'cry' ? '255, 42, 75' : '245, 245, 245'
 }
 
-const band = (context: Context, wave: Wave, radius: number, alpha: number) => {
-  const color = colorOf(wave.verb)
+interface WaveFrame {
+  platforms: readonly Platform[]
+  rays: number
+}
+
+const band = (
+  context: Context,
+  wave: Wave,
+  ring: { radius: number; alpha: number },
+  frame: WaveFrame,
+) => {
+  const { radius, alpha } = ring
+  const color = waveColor(wave.verb)
   const inner = Math.max(0, radius - 18)
   const gradient = context.createRadialGradient(wave.x, wave.y, inner, wave.x, wave.y, radius + 2)
   gradient.addColorStop(0, `rgba(${color}, 0)`)
   gradient.addColorStop(0.85, `rgba(${color}, ${alpha})`)
   gradient.addColorStop(1, `rgba(${color}, 0)`)
-  const path = new Path2D()
-  path.arc(wave.x, wave.y, radius + 2, 0, Math.PI * 2)
   context.fillStyle = gradient
-  context.fill(path)
+  context.fill(wavePath(wave, radius + 2, frame))
 }
 
-export const drawWaves = (context: Context, waves: readonly Wave[], time: number) => {
+export const drawWaves = (
+  context: Context,
+  waves: readonly Wave[],
+  time: number,
+  frame: WaveFrame,
+) => {
   context.save()
   context.globalCompositeOperation = 'lighter'
   for (const wave of waves) {
     const age = time - wave.born
     const power = strength[wave.verb]
     for (const ring of waveRings(age * tuning.waveSpeed, wave.radius)) {
-      band(context, wave, ring.radius, ring.alpha * 0.32 * power)
+      band(context, wave, { radius: ring.radius, alpha: ring.alpha * 0.32 * power }, frame)
     }
     if (age < 0.12) {
       const burst = new Path2D()

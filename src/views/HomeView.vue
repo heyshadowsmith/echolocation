@@ -24,6 +24,16 @@ const escaped = computed(() => view.value?.status === 'won')
 
 const title = computed(() => view.value?.name ?? '')
 
+const card = ref<{ name: string; key: number }>()
+
+watch(
+  () => (playing.value ? view.value?.name : undefined),
+  (name, before) => {
+    if (name === undefined || name === before) return
+    card.value = { name, key: (card.value?.key ?? 0) + 1 }
+  },
+)
+
 const explore = () => {
   const seed = freshSeed()
   playing.value = true
@@ -134,6 +144,15 @@ onBeforeUnmount(() => {
         <span v-if="view.status === 'escaped'" class="mt-3 text-[#FFD166]">Threshold reached</span>
       </div>
 
+      <div
+        v-if="card && playing"
+        :key="card.key"
+        class="card pointer-events-none absolute inset-0 flex items-center justify-center px-6 text-center text-2xl tracking-[0.3em] text-[#F5F5F5] uppercase sm:text-4xl"
+        aria-hidden="true"
+      >
+        {{ card.name }}
+      </div>
+
       <button
         v-if="playing && !escaped && !paused"
         ref="menuButton"
@@ -185,3 +204,33 @@ onBeforeUnmount(() => {
     />
   </main>
 </template>
+
+<style scoped>
+.card {
+  animation: card 2.6s ease-in-out forwards;
+  background: rgb(5 5 5 / 0.9);
+}
+
+@keyframes card {
+  0% {
+    opacity: 1;
+    color: rgb(245 245 245 / 0);
+  }
+
+  25%,
+  55% {
+    opacity: 1;
+    color: rgb(245 245 245 / 1);
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card {
+    animation-duration: 0.01s;
+  }
+}
+</style>

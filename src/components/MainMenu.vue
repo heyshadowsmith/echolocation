@@ -20,7 +20,7 @@ const item =
 </script>
 
 <template>
-  <section class="absolute inset-0 overflow-y-auto bg-[#050505]">
+  <section class="absolute inset-0 overflow-y-auto bg-[#050505]/75">
     <div
       class="mx-auto flex min-h-full max-w-3xl flex-col justify-center gap-12 px-6 pt-[max(3rem,env(safe-area-inset-top))] pb-[max(3rem,env(safe-area-inset-bottom))] portrait:justify-between portrait:gap-8"
     >

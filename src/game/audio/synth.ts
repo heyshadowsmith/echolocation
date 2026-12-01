@@ -4,7 +4,7 @@ import type { Game, Point } from '@/core/types'
 import { createAmbience, type Ambience } from './ambience'
 import { createChimes, type Chimes } from './chimes'
 import { playEvent } from './foley'
-import { beat, marimba, useKey } from './instruments'
+import { beat, felt, glass, marimba, useKey } from './instruments'
 import { createMixer, placeAt, type Mixer } from './mixer'
 import { createScore, type Score } from './score'
 
@@ -12,6 +12,7 @@ export interface Synth {
   resume: () => void
   suspend: () => void
   frame: (game: Game) => void
+  arrive: () => void
 }
 
 interface AudioWindow {
@@ -75,6 +76,14 @@ export const createSynth = (): Synth => {
         }
       }
       if (engine.mixer.context.state !== 'running') void engine.mixer.context.resume()
+    },
+    arrive: () => {
+      if (engine === undefined) return
+      const { mixer } = engine
+      const out = placeAt(mixer, { pan: 0, level: 1, wet: 0.9 })
+      const at = beat(mixer)
+      felt(mixer, out, { at, degree: 0, peak: 0.16 })
+      for (const degree of [7, 11]) glass(mixer, out, { at, degree, peak: 0.08 })
     },
     suspend: () => {
       if (engine !== undefined) void engine.mixer.context.suspend()

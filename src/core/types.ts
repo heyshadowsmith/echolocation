@@ -111,6 +111,7 @@ export interface Stroke {
   seed: number
   nx: number
   ny: number
+  verb?: SoundVerb
 }
 
 type HunterMode = 'patrol' | 'charge' | 'search'

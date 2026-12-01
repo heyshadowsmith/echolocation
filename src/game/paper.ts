@@ -34,9 +34,14 @@ export const createPaper = (): Paper => {
       }
       context.save()
       if (grain !== null) {
-        context.globalAlpha = 0.03
+        const flicker = Math.floor(performance.now() / 83)
+        const shiftX = Math.floor(noise(flicker) * grainSize)
+        const shiftY = Math.floor(noise(flicker + 0.5) * grainSize)
+        context.globalAlpha = 0.035
         context.fillStyle = grain
-        context.fillRect(0, 0, width, height)
+        context.translate(-shiftX, -shiftY)
+        context.fillRect(shiftX, shiftY, width, height)
+        context.translate(shiftX, shiftY)
       }
       const radius = Math.hypot(width, height) / 2
       const vignette = context.createRadialGradient(

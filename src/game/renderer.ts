@@ -6,6 +6,9 @@ import type { Anim } from './animator'
 import type { Camera } from './camera'
 import { drawInk, drawWaves } from './ink-layer'
 import { createPaper } from './paper'
+import { depthTint, drawDust, drawFog } from './atmosphere'
+import type { Effects } from './effects'
+import { drawReveal, drawStains, drawTrails } from './effects-draw'
 import { drawEye } from './sprites/eye'
 import { drawHunter } from './sprites/hunter'
 import { drawPlayer } from './sprites/player'
@@ -14,7 +17,6 @@ import { drawSpider } from './sprites/spider'
 
 type Context = CanvasRenderingContext2D
 
-const voidColor = '#050505'
 const compassPeriod = 2.4
 const paper = createPaper()
 
@@ -91,14 +93,17 @@ export interface Frame {
   camera: Camera
   anim: Anim
   lite: boolean
+  fx: Effects
+  depth: number
 }
 
 export const render = (context: Context, game: Game, frame: Frame) => {
   const { camera } = frame
   context.setTransform(1, 0, 0, 1, 0, 0)
   context.globalAlpha = 1
-  context.fillStyle = voidColor
+  context.fillStyle = depthTint(frame.depth)
   context.fillRect(0, 0, camera.width, camera.height)
+  drawFog(context, camera, game.waves, game.time)
   context.setTransform(
     camera.scale,
     0,
@@ -108,8 +113,15 @@ export const render = (context: Context, game: Game, frame: Frame) => {
     -camera.y * camera.scale,
   )
   context.lineCap = 'round'
-  drawWaves(context, game.waves, game.time)
-  drawInk(context, game.strokes, game.time, { camera, lite: frame.lite })
+  drawDust(context, frame, game.waves, game.time)
+  drawStains(context, frame.fx, game.time)
+  drawWaves(context, game.waves, game.time, {
+    platforms: game.level.platforms,
+    rays: frame.lite ? 28 : 56,
+  })
+  const focus = { x: game.player.x + game.player.w / 2, y: game.player.y + game.player.h / 2 }
+  drawInk(context, game.strokes, game.time, { camera, lite: frame.lite, focus })
+  drawReveal(context, frame.fx, game)
   drawExit(context, game)
   drawChimes(context, game)
   for (const hunter of game.hunters) drawHunterOf(context, hunter, game.time)
@@ -117,6 +129,7 @@ export const render = (context: Context, game: Game, frame: Frame) => {
   for (const spider of game.spiders) drawSpider(context, spider)
   drawRemains(context, frame.anim.remains, game.time)
   drawRubble(context, { rubble: frame.anim.rubble, ledges: game.ledges, time: game.time })
+  drawTrails(context, frame.fx, game)
   drawPebbles(context, game)
   drawAim(context, game)
   drawPlayer(context, game, frame.anim, inkOf('stone').color)

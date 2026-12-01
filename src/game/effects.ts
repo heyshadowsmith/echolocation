@@ -1,0 +1,173 @@
+import { noise } from '@/core/geometry'
+import type { Game, GameEvent, Platform, Stroke } from '@/core/types'
+
+interface Drop {
+  x: number
+  y: number
+  vy: number
+  floor: number
+  landed: number
+}
+
+interface Spark {
+  x: number
+  y: number
+  vx: number
+  vy: number
+  born: number
+}
+
+interface Arc {
+  x: number
+  y: number
+  side: number
+  born: number
+}
+
+interface Stain {
+  x1: number
+  y1: number
+  x2: number
+  y2: number
+  count: number
+  last: number
+}
+
+export interface Effects {
+  drops: Drop[]
+  sparks: Spark[]
+  arcs: Arc[]
+  stains: Map<string, Stain>
+  seen: WeakSet<Stroke>
+  reveal: number
+  shake: number
+  nextDrop: number
+  count: number
+  lastTime: number
+}
+
+export const createEffects = (): Effects => ({
+  drops: [],
+  sparks: [],
+  arcs: [],
+  stains: new Map(),
+  seen: new WeakSet(),
+  reveal: -99,
+  shake: 0,
+  nextDrop: 1,
+  count: 0,
+  lastTime: 0,
+})
+
+const sparkLife = 0.9
+const arcLife = 0.5
+const ringLife = 0.6
+const stainLife = 40
+const stainLimit = 600
+
+const random = (fx: Effects): number => {
+  fx.count += 1
+  return noise(fx.count * 7.31)
+}
+
+const solidsAt = (platforms: readonly Platform[], x: number): readonly Platform[] =>
+  platforms.filter((item) => item.mat !== 'hazard' && item.x <= x && item.x + item.w >= x)
+
+const spawnDrop = (fx: Effects, game: Game) => {
+  const x = game.player.x + (random(fx) - 0.5) * 640
+  const column = solidsAt(game.level.platforms, x)
+  const ceilings = column.filter((item) => item.y + item.h <= game.player.y)
+  if (ceilings.length === 0) return
+  const ceiling = Math.max(...ceilings.map((item) => item.y + item.h))
+  const floors = column.filter((item) => item.y > ceiling + 20)
+  if (floors.length === 0) return
+  const floor = Math.min(...floors.map((item) => item.y))
+  fx.drops.push({ x, y: ceiling, vy: 0, floor, landed: -1 })
+}
+
+const burst = (fx: Effects, game: Game) => {
+  const { player } = game
+  for (let index = 0; index < 9; index += 1) {
+    const angle = Math.PI * (0.15 + random(fx) * 0.7)
+    const speed = 50 + random(fx) * 110
+    fx.sparks.push({
+      x: player.x + player.w / 2 + (random(fx) - 0.5) * 16,
+      y: player.y + player.h / 2,
+      vx: Math.cos(angle) * speed * (random(fx) < 0.5 ? -1 : 1),
+      vy: Math.sin(angle) * speed,
+      born: game.time,
+    })
+  }
+}
+
+const loud = (event: GameEvent): number => {
+  if (event.kind === 'death') return 6
+  if (event.kind === 'collapse' || event.kind === 'slain') return 4
+  if (event.kind === 'sound' && event.radius >= 400) return 3
+  return 0
+}
+
+const remember = (fx: Effects, game: Game, event: GameEvent) => {
+  const { player } = game
+  if (event.kind === 'flap') burst(fx, game)
+  if (event.kind === 'kick') {
+    const side = player.vx > 0 ? -1 : 1
+    const x = side === 1 ? player.x + player.w : player.x
+    fx.arcs.push({ x, y: player.y + player.h / 2, side, born: game.time })
+  }
+  if (event.kind === 'escape') fx.reveal = game.time
+  fx.shake = Math.max(fx.shake, loud(event))
+}
+
+const stainStrokes = (fx: Effects, strokes: readonly Stroke[]) => {
+  for (const stroke of strokes) {
+    if (fx.seen.has(stroke)) continue
+    fx.seen.add(stroke)
+    const key = `${Math.round((stroke.x1 + stroke.x2) / 40)}:${Math.round((stroke.y1 + stroke.y2) / 40)}`
+    const old = fx.stains.get(key)
+    fx.stains.set(key, { ...stroke, count: (old?.count ?? 0) + 1, last: stroke.born })
+  }
+  if (fx.stains.size <= stainLimit) return
+  const oldest = [...fx.stains].sort((a, b) => a[1].last - b[1].last)
+  for (const [key] of oldest.slice(0, fx.stains.size - stainLimit)) fx.stains.delete(key)
+}
+
+const fall = (fx: Effects, game: Game, dt: number) => {
+  for (const drop of fx.drops) {
+    if (drop.landed >= 0) continue
+    drop.vy += 1800 * dt
+    drop.y += drop.vy * dt
+    if (drop.y >= drop.floor) {
+      drop.y = drop.floor
+      drop.landed = game.time
+    }
+  }
+  fx.drops = fx.drops.filter((drop) => drop.landed < 0 || game.time - drop.landed < ringLife)
+}
+
+const drift = (fx: Effects, game: Game, dt: number) => {
+  for (const spark of fx.sparks) {
+    spark.vy += 160 * dt
+    spark.vx *= 1 - 2 * dt
+    spark.x += spark.vx * dt
+    spark.y += spark.vy * dt
+  }
+  fx.sparks = fx.sparks.filter((spark) => game.time - spark.born < sparkLife)
+  fx.arcs = fx.arcs.filter((arc) => game.time - arc.born < arcLife)
+}
+
+export const stepEffects = (fx: Effects, game: Game, dt: number) => {
+  if (game.time < fx.lastTime) Object.assign(fx, createEffects())
+  for (const event of game.events) remember(fx, game, event)
+  stainStrokes(fx, game.strokes)
+  if (game.time > fx.nextDrop) {
+    spawnDrop(fx, game)
+    fx.nextDrop = game.time + 0.8 + random(fx) * 1.6
+  }
+  fall(fx, game, dt)
+  drift(fx, game, dt)
+  fx.shake *= Math.exp(-7 * dt)
+  fx.lastTime = game.time
+}
+
+export const effectTimes = { sparkLife, arcLife, ringLife, stainLife }

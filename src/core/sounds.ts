@@ -88,7 +88,10 @@ const ripple = (game: Game, sound: Sound, radius: number): Game => {
           ...spiderAlerts(game, sound, radius),
           ...chimeStrikes(game, sound, radius),
         ]
-  const painted = sonarStrokes(game.level.platforms, emission)
+  const painted = sonarStrokes(game.level.platforms, emission).map((stroke) => ({
+    ...stroke,
+    verb: sound.verb,
+  }))
   const notes = echoNotes(painted, game.time, game.level.key)
   const event: GameEvent = {
     kind: 'sound',

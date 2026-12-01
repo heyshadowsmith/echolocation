@@ -128,6 +128,10 @@ Its rules apply: read `AGENTS.md` before you change code.
   One function, `stepGame`, moves the game forward 1/60 of a second.
 - `src/game/` is the shell: the loop with a fixed time step, the canvas renderer, the input and the Web Audio synthesizer.
   The game has no image or sound file.
+- `src/game/effects.ts`, `src/game/atmosphere.ts` and `src/game/wave-shape.ts` add the atmosphere.
+  Ink blooms when it is wet, takes the color of the sound that painted it, and fades with distance.
+  Waves stop at walls, dust and water drops catch each wave, and loud sounds show far rock in the fog.
+  The cave grows bluer and then more violet as you go deeper.
 - `src/game/sprites/` draws the characters in ink lines.
   The player is a wanderer with long ears and the wings of a moth.
   The Acoustophobe is an eyeless creature with large ears, a spined back and four thin legs.
