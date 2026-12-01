@@ -8,6 +8,7 @@ import type { Box, Eye, EyeSpot, Game, Platform, Sound, SoundSurface } from './t
 const sizes = Arguments.definitions.eye_roll.sized_by_kind
 const roll = Arguments.outputs.roll_eye.rolled
 export const nestRadius = sizes.nest_radius
+export const eyeRadius = sizes.eye_radius
 
 export interface EyeStep {
   eye: Eye
@@ -18,7 +19,7 @@ export interface EyeStep {
 export const createEye = (spot: EyeSpot): Eye => ({
   ...spot,
   kind: spot.nest === true ? 'nest' : 'eye',
-  radius: spot.nest === true ? nestRadius : sizes.eye_radius,
+  radius: spot.nest === true ? nestRadius : eyeRadius,
   speed: spot.nest === true ? roll.rolls_at_its_speed.nest_pace : 1,
   dir: 1,
   spin: 0,

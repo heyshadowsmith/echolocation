@@ -1,5 +1,14 @@
-import { answer, type ChunkKind, type DomainCore } from './contract/cavern/cavern.generated'
-import { tuning } from './tuning'
+import {
+  answer,
+  Arguments,
+  type ChunkKind,
+  type DomainCore,
+} from './contract/cavern/cavern.generated'
+
+const { outputs } = Arguments
+const { early, deep } = outputs.choose_chunk.chunk.opens_gently
+const count = outputs.count_chunks.chunk_count.grows_with_depth
+const ledge = outputs.crumble_ledge.ledge.ledge_moves_on
 
 const weightsFor = (depth: number, index: number): readonly (readonly [ChunkKind, number])[] => {
   const hard = Math.min(1, depth / 5)
@@ -9,17 +18,17 @@ const weightsFor = (depth: number, index: number): readonly (readonly [ChunkKind
     ['pit', 3],
     ['stones', 2 + hard * 2],
     ['moss', 1.5],
-    ['gauntlet', depth >= 2 ? 1 + hard : 0],
-    ['hunter', depth >= 2 && later ? 1 + depth * 0.3 : 0],
+    ['gauntlet', depth >= early ? 1 + hard : 0],
+    ['hunter', depth >= early && later ? 1 + depth * 0.3 : 0],
     ['eye', later ? 1.4 : 0],
     ['descend', 2.4],
     ['climb', 1.2],
     ['chasm', later ? 1.2 : 0],
     ['ledge', later ? 1.2 : 0],
     ['shaft', later ? 1 : 0],
-    ['tower', depth >= 3 && later ? 0.8 : 0],
-    ['well', depth >= 2 && later ? 0.8 : 0],
-    ['crumble', depth >= 2 ? 1 : 0],
+    ['tower', depth >= deep && later ? 0.8 : 0],
+    ['well', depth >= early && later ? 0.8 : 0],
+    ['crumble', depth >= early ? 1 : 0],
   ]
 }
 
@@ -48,7 +57,8 @@ export const cavern = {
   choose_chunk: ({ depth, index, pick }) =>
     answer('chunk', { kind: pickFrom(weightsFor(depth, index), pick) }),
 
-  count_chunks: ({ depth }) => answer('chunk_count', { chunks: Math.min(12, 4 + depth) }),
+  count_chunks: ({ depth }) =>
+    answer('chunk_count', { chunks: Math.min(count.most, count.first + depth) }),
 
   key_of_depth: ({ depth, pick }) =>
     answer('cavern_key', {
@@ -65,7 +75,7 @@ export const cavern = {
         return answer('ledge', {
           ...quiet,
           state: 'cracking',
-          timer: tuning.crumbleDelay,
+          timer: ledge.crack_time,
           cracked: true,
         })
       }
@@ -79,7 +89,7 @@ export const cavern = {
         return answer('ledge', {
           ...quiet,
           state: 'fallen',
-          timer: tuning.crumbleRespawn,
+          timer: ledge.return_time,
           collapsed: true,
         })
       }

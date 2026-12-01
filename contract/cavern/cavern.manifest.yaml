@@ -2,7 +2,7 @@ manifest:
   namespace: echolocation
   domain: cavern
   description: How a cavern is built from chunks, the key of each depth, the checks of each piece, and crumbling ledges
-  version: 0.1.0
+  version: 0.1.1
 
 definitions:
   depth:
@@ -49,6 +49,30 @@ definitions:
     rules:
       - exclusiveMinimum: 0
       - maximum: 0.25
+
+  early:
+    description: The depth from which hunters, chime gauntlets, wells and crumbling bridges come
+    type: integer
+
+  deep:
+    description: The depth from which towers come
+    type: integer
+
+  most:
+    description: The most chunks of a cavern
+    type: integer
+
+  first:
+    description: The chunks of a cavern more than its depth
+    type: integer
+
+  crack_time:
+    description: The time in seconds from the crack of a ledge to its fall
+    type: number
+
+  return_time:
+    description: The time in seconds from the fall of a ledge to its return
+    type: number
 
   flag:
     description: A yes or no
@@ -194,18 +218,19 @@ rules:
 
   opens_gently:
     description: >-
-      The first chunk of a cavern is never a hunter, an eye, a chasm, a ledge, a shaft, a tower or a well.
-      Hunters, chime gauntlets, wells and crumbling bridges start at depth 2, and towers at depth 3
+      The first chunk of a cavern is never a hunter, an eye, a chasm, a ledge, a shaft, a tower or a well. Hunters, chime gauntlets, wells and crumbling bridges start at an early depth, and towers deeper
+    parameters: [early, deep]
     rule: >-
-      !(input.index == 0 && output.kind in ['hunter', 'eye', 'chasm', 'ledge', 'shaft', 'tower', 'well'])
-      && !(input.depth < 2 && output.kind in ['hunter', 'gauntlet', 'well', 'crumble'])
-      && !(input.depth < 3 && output.kind == 'tower')
+      !(input.index == 0 && output.kind in ['hunter', 'eye', 'chasm', 'ledge', 'shaft', 'tower', 'well']) && !(input.depth < early && output.kind in ['hunter', 'gauntlet', 'well', 'crumble']) && !(input.depth < deep && output.kind == 'tower')
     failure_message: This kind of chunk cannot come at this depth or place
 
   grows_with_depth:
-    description: A cavern has 4 chunks more than its depth, up to 12
-    rule: output.chunks == math.least(12, 4 + input.depth)
-    failure_message: A cavern must have 4 more chunks than its depth, up to 12
+    description: >-
+      A cavern has some chunks more than its depth, up to its most
+    parameters: [most, first]
+    rule: >-
+      output.chunks == math.least(most, first + input.depth)
+    failure_message: A cavern must have {first} more chunks than its depth, up to {most}
 
   drops_a_semitone_each_depth:
     description: Each depth drops the key one semitone, and the mode is minor, Dorian or Phrygian
@@ -247,33 +272,25 @@ rules:
     failure_message: A creature or a chime is in the wrong chunk or too shallow
 
   ledge_moves_on:
-    description: A ledge cracks, stays, trembles, collapses, stays down or comes back, by its state
+    description: >-
+      A ledge cracks, stays, trembles, collapses, stays down or comes back, by its state
+    parameters: [crack_time, return_time]
     rule: >-
-      (input.state == 'whole' && input.standing)
-      ? (output.state == 'cracking' && output.timer == 0.55 && output.cracked && !output.collapsed && !output.restored)
-      : ((input.state == 'whole')
-      ? (output.state == 'whole' && !output.cracked && !output.collapsed && !output.restored)
-      : ((input.state == 'cracking')
-      ? ((input.timer - input.dt > 0.0)
-      ? (output.state == 'cracking' && output.timer == input.timer - input.dt && !output.cracked && !output.collapsed && !output.restored)
-      : (output.state == 'fallen' && output.timer == 3.5 && output.collapsed && !output.cracked && !output.restored))
-      : ((input.timer - input.dt > 0.0 || input.blocked)
-      ? (output.state == 'fallen' && output.timer == input.timer - input.dt && !output.cracked && !output.collapsed && !output.restored)
-      : (output.state == 'whole' && output.timer == 0.0 && output.restored && !output.cracked && !output.collapsed))))
-    failure_message: A ledge must crack under the player, fall 0.55 seconds later, and come back 3.5 seconds after that
+      (input.state == 'whole' && input.standing) ? (output.state == 'cracking' && output.timer == crack_time && output.cracked && !output.collapsed && !output.restored) : ((input.state == 'whole') ? (output.state == 'whole' && !output.cracked && !output.collapsed && !output.restored) : ((input.state == 'cracking') ? ((input.timer - input.dt > 0.0) ? (output.state == 'cracking' && output.timer == input.timer - input.dt && !output.cracked && !output.collapsed && !output.restored) : (output.state == 'fallen' && output.timer == return_time && output.collapsed && !output.cracked && !output.restored)) : ((input.timer - input.dt > 0.0 || input.blocked) ? (output.state == 'fallen' && output.timer == input.timer - input.dt && !output.cracked && !output.collapsed && !output.restored) : (output.state == 'whole' && output.timer == 0.0 && output.restored && !output.cracked && !output.collapsed))))
+    failure_message: A ledge must crack under the player, fall {crack_time} seconds later, and come back {return_time} seconds after that
 
 operations:
   choose_chunk:
     description: Choose the kind of a chunk for its depth and its place in the cavern
     input: chunk_request
     output:
-      - chunk: [opens_gently]
+      - chunk: [opens_gently: { early: 2, deep: 3 }]
 
   count_chunks:
     description: Give the number of chunks of a cavern at a depth
     input: count_request
     output:
-      - chunk_count: [grows_with_depth]
+      - chunk_count: [grows_with_depth: { most: 12, first: 4 }]
 
   key_of_depth:
     description: Give the key of a cavern at a depth
@@ -291,4 +308,4 @@ operations:
     description: Move a crumbling ledge on by one step
     input: ledge_request
     output:
-      - ledge: [ledge_moves_on]
+      - ledge: [ledge_moves_on: { crack_time: 0.55, return_time: 3.5 }]

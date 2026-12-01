@@ -1,4 +1,4 @@
-import { nestRadius } from './eyes'
+import { eyeRadius, nestRadius } from './eyes'
 import { clamp } from './geometry'
 import { between, unit } from './random'
 import type {
@@ -211,7 +211,7 @@ export const eyeChunk = (cursor: Cursor, roll: Roll): Piece => {
   const nest = roll.hard >= 0.6 && unit(roll.seed, 8) < 0.5
   const eye: EyeSpot = {
     x: cursor.x + Math.round(w / 2),
-    y: y - (nest ? nestRadius : 12),
+    y: y - (nest ? nestRadius : eyeRadius),
     minX: cursor.x + 10,
     maxX: cursor.x + w - 10,
     ...(nest ? { nest: true as const } : {}),
