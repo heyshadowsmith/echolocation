@@ -295,7 +295,7 @@ For each fact of urn-forge, read `node_modules/urn-forge/AGENTS.md`.
 `urn-forge.config.ts` lists the domains.
 Each domain has a manifest, scenarios, a core, a shell and a generated harness.
 The manifest of a domain is `contracts/<domain>/<domain>.manifest.yaml`, and its scenarios are in `contracts/<domain>/features/`.
-The generated harness is `src/core/contract/<domain>.generated.ts`, or the same name in `src/core/contract/<domain>/`.
+The generated harness is `src/core/contracts/<domain>/<domain>.generated.ts`.
 
 | Domain    | Manifest                                      | Core                    | What it decides                                                                                |
 | --------- | --------------------------------------------- | ----------------------- | ---------------------------------------------------------------------------------------------- |

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { Arguments } from '../contract/creatures/creatures.generated'
+import { Arguments } from '../contracts/creatures/creatures.generated'
 
 const { outputs, definitions } = Arguments
 

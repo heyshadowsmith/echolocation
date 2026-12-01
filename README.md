@@ -177,7 +177,7 @@ A broken rule shows as a contract violation on the screen.
 Run these commands to check the contract:
 
 ```bash
-pnpm contract:compile  # write each src/core/contract/<domain>.generated.ts again
+pnpm contract:compile  # write each src/core/contracts/<domain>/<domain>.generated.ts again
 pnpm check:contract    # urn-forge verify: gates 1 to 4
 pnpm test:contract     # urn-forge test: the scenarios
 ```

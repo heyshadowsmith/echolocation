@@ -1,4 +1,4 @@
-import { answer, Arguments, type DomainCore } from './contract/creatures/creatures.generated'
+import { answer, Arguments, type DomainCore } from './contracts/creatures/creatures.generated'
 
 const { outputs } = Arguments
 const hunter = {

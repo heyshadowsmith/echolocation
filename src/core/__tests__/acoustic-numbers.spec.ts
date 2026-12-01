@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { Arguments as acoustics } from '../contract/acoustics.generated'
-import { Arguments as echoes } from '../contract/echoes/echoes.generated'
+import { Arguments as acoustics } from '../contracts/acoustics/acoustics.generated'
+import { Arguments as echoes } from '../contracts/echoes/echoes.generated'
 
 describe('the numbers that two contracts share', () => {
   it('lights the ridges over the range of the radius of a clap', () => {

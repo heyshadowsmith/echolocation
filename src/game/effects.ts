@@ -1,4 +1,4 @@
-import { runOperation } from '@/core/contract/echoes/echoes.generated'
+import { runOperation } from '@/core/contracts/echoes/echoes.generated'
 import { echoes } from '@/core/echoes'
 import { noise } from '@/core/geometry'
 import type { Game, GameEvent, Platform, Stroke } from '@/core/types'

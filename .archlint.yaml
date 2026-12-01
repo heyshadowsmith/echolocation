@@ -1,7 +1,7 @@
 ignore:
   - '**/node_modules/**'
   - '**/dist/**'
-  - 'src/core/contract/**'
+  - 'src/core/contracts/**'
 
 aliases:
   '@/*': 'src/*'

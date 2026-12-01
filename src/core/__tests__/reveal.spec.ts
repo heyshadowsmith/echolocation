@@ -1,4 +1,4 @@
-import { Arguments } from '../contract/echoes/echoes.generated'
+import { Arguments } from '../contracts/echoes/echoes.generated'
 import { revealTime } from '../acts'
 import { describe, expect, it } from 'vitest'
 import { revealCave } from '../reveal'

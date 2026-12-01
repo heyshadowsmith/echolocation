@@ -1,4 +1,4 @@
-import { answer, Arguments, type DomainCore } from './contract/controls/controls.generated'
+import { answer, Arguments, type DomainCore } from './contracts/controls/controls.generated'
 
 const { outputs } = Arguments
 const moveThreshold = outputs.read_gesture.gesture.reads_the_touch.distance

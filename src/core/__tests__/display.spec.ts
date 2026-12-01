@@ -2,7 +2,7 @@ import { waveSpeed } from '../sonar'
 import { revealTime } from '../acts'
 import { describe, expect, it } from 'vitest'
 import { chargeShare, exitShare, runShare, shownShare, waveFront } from '../display'
-import { Arguments } from '../contract/movement/movement.generated'
+import { Arguments } from '../contracts/movement/movement.generated'
 
 const moves = {
   jumpSpeed: Arguments.outputs.take_off.jump.jump_is_full.rise,

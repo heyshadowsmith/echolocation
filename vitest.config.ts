@@ -15,7 +15,7 @@ export default mergeConfig(
         provider: 'v8',
         include: ['src/core/**/*.{ts,mts,tsx}'],
         exclude: [
-          'src/core/contract/**',
+          'src/core/contracts/**',
           'src/core/**/__tests__/**',
           'src/core/**/*.{test,spec}.{ts,mts,tsx}',
         ],

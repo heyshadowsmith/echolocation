@@ -15,5 +15,5 @@
       }
     ]
   },
-  "ignorePatterns": ["src/core/contract/**"]
+  "ignorePatterns": ["src/core/contracts/**"]
 }

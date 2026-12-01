@@ -4,7 +4,7 @@ import {
   Arguments,
   runOperation,
   type OperationResult,
-} from './contract/movement/movement.generated'
+} from './contracts/movement/movement.generated'
 import { faultOf, type Judged } from './faults'
 import { movement } from './movement'
 import { kickSound, moveBody, wallBeside, type Wall } from './walls'

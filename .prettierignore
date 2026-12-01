@@ -1,4 +1,4 @@
 pnpm-lock.yaml
 .claude/skills/
-src/core/contract/
+src/core/contracts/
 vendor/

@@ -1,4 +1,4 @@
-import { answer, Arguments, type DomainCore } from './contract/actions/actions.generated'
+import { answer, Arguments, type DomainCore } from './contracts/actions/actions.generated'
 
 const { outputs } = Arguments
 const clap = outputs.voice.clap.claps_on_a_long_press

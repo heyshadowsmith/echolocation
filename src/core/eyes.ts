@@ -1,4 +1,4 @@
-import { Arguments, runOperation } from './contract/creatures/creatures.generated'
+import { Arguments, runOperation } from './contracts/creatures/creatures.generated'
 import { revealAfter, revealTime } from './acts'
 import { creatures } from './creatures'
 import { faultOf } from './faults'

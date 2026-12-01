@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { chasmChunk, climbChunk, descendChunk, ledgeChunk, level } from '../chunks'
 import { shaftChunk, towerChunk, wellChunk } from '../wall-chunks'
-import { Arguments } from '../contract/movement/movement.generated'
+import { Arguments } from '../contracts/movement/movement.generated'
 
 const moves = {
   jumpSpeed: Arguments.outputs.take_off.jump.jump_is_full.rise,

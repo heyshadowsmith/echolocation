@@ -16,13 +16,13 @@ import {
   type Roll,
 } from './chunks'
 import { cavern } from './cavern'
-import { runOperation as runCavern, type ChunkKind } from './contract/cavern/cavern.generated'
+import { runOperation as runCavern, type ChunkKind } from './contracts/cavern/cavern.generated'
 import { faultOf, type Judged } from './faults'
 import { mix, unit } from './random'
 import { crumbleChunk, shaftChunk, towerChunk, wellChunk } from './wall-chunks'
 import type { Key, Level, Platform } from './types'
 
-export type { ChunkKind } from './contract/cavern/cavern.generated'
+export type { ChunkKind } from './contracts/cavern/cavern.generated'
 
 const height = 1300
 

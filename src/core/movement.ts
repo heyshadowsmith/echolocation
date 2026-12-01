@@ -1,4 +1,4 @@
-import { answer, Arguments, type DomainCore } from './contract/movement/movement.generated'
+import { answer, Arguments, type DomainCore } from './contracts/movement/movement.generated'
 
 const { outputs, operations } = Arguments
 const kick = outputs.take_off.wall_kick.kick_goes_up_and_away

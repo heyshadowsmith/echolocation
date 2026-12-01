@@ -3,7 +3,7 @@ import {
   Arguments,
   type ChunkKind,
   type DomainCore,
-} from './contract/cavern/cavern.generated'
+} from './contracts/cavern/cavern.generated'
 
 const { outputs } = Arguments
 const { early, deep } = outputs.choose_chunk.chunk.opens_gently

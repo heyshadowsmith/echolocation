@@ -1,4 +1,4 @@
-import { runOperation } from './contract/movement/movement.generated'
+import { runOperation } from './contracts/movement/movement.generated'
 import { faultOf, type Judged } from './faults'
 import { overlaps } from './geometry'
 import { movement } from './movement'

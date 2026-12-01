@@ -1,6 +1,6 @@
 import { overlaps } from './geometry'
 import { cavern } from './cavern'
-import { runOperation } from './contract/cavern/cavern.generated'
+import { runOperation } from './contracts/cavern/cavern.generated'
 import { faultOf } from './faults'
 import type { Game, GameEvent, Ledge, Level, Platform, Player, Sound } from './types'
 

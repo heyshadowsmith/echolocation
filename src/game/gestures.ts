@@ -1,5 +1,5 @@
 import { controls } from '@/core/controls'
-import { runOperation } from '@/core/contract/controls/controls.generated'
+import { runOperation } from '@/core/contracts/controls/controls.generated'
 
 export type Gesture = 'pending' | 'pulse' | 'aim'
 

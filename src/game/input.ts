@@ -1,5 +1,5 @@
 import { controls as rules } from '@/core/controls'
-import { runOperation, type OperationResult } from '@/core/contract/controls/controls.generated'
+import { runOperation, type OperationResult } from '@/core/contracts/controls/controls.generated'
 import type { Controls, Point } from '@/core/types'
 
 export type TouchAction = 'jump' | 'pulse' | 'pebble'

@@ -1,5 +1,5 @@
 import { revealTime } from './acts'
-import { Arguments, runOperation } from './contract/echoes/echoes.generated'
+import { Arguments, runOperation } from './contracts/echoes/echoes.generated'
 import { echoes } from './echoes'
 import { faultOf, violationsOf } from './faults'
 import { distance, noise } from './geometry'

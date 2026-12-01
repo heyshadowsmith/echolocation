@@ -1,5 +1,5 @@
 import { castRay, distance, noise, reflect, type RayHit } from './geometry'
-import { Arguments, runOperation } from './contract/echoes/echoes.generated'
+import { Arguments, runOperation } from './contracts/echoes/echoes.generated'
 import { echoes } from './echoes'
 import { faultOf, type Judged } from './faults'
 import { inkOf } from './ink'

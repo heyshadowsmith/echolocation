@@ -192,7 +192,7 @@ export default [
     '**/coverage/**',
     '.husky/_/**',
     'pnpm-lock.yaml',
-    'src/core/contract/**',
+    'src/core/contracts/**',
     'vendor/**',
   ]),
   ...codeConfigs,

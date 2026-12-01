@@ -24,7 +24,7 @@ const reachable = [
 ]
 
 const ruleImport = {
-  regex: String.raw`^@/core/(?!(${reachable.join('|')})$|contract/)|(^|/)\.\./core/`,
+  regex: String.raw`^@/core/(?!(${reachable.join('|')})$|contracts/)|(^|/)\.\./core/`,
   message:
     'The shell reaches game rules only through a contract. Put the rule in a manifest under contracts/, ' +
     'its code in the core of that domain, and call it with runOperation.',

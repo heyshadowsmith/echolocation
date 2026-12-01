@@ -1,4 +1,4 @@
-import { runOperation, type OperationResult } from './contract/creatures/creatures.generated'
+import { runOperation, type OperationResult } from './contracts/creatures/creatures.generated'
 import { revealAfter, revealTime } from './acts'
 import { creatures } from './creatures'
 import { faultOf, type Judged } from './faults'

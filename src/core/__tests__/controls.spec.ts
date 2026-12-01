@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { runOperation } from '../contract/controls/controls.generated'
+import { runOperation } from '../contracts/controls/controls.generated'
 import { controls } from '../controls'
 
 const keys = { left: false, right: false, up: false, down: false }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { dropPebble } from '../acts'
-import { runOperation } from '../contract/creatures/creatures.generated'
+import { runOperation } from '../contracts/creatures/creatures.generated'
 import { creatures } from '../creatures'
 import { joinGaps, keptStrokes } from '../sonar'
 

@@ -1,7 +1,7 @@
 import { exitGlowTime } from './world'
 import { waveSpeed } from './sonar'
 import { fullVoice, revealTime } from './acts'
-import { Arguments } from './contract/movement/movement.generated'
+import { Arguments } from './contracts/movement/movement.generated'
 
 export const shownShare = (revealed: number): number => revealed / revealTime
 

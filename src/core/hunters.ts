@@ -3,7 +3,7 @@ import {
   Arguments,
   runOperation,
   type OperationResult,
-} from './contract/creatures/creatures.generated'
+} from './contracts/creatures/creatures.generated'
 import { revealAfter, revealTime } from './acts'
 import { creatures } from './creatures'
 import { faultOf, type Judged } from './faults'

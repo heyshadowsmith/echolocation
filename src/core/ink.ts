@@ -1,5 +1,5 @@
 import { acoustics } from './acoustics'
-import { Arguments, runOperation } from './contract/acoustics.generated'
+import { Arguments, runOperation } from './contracts/acoustics/acoustics.generated'
 import type { InkMaterial } from './types'
 
 export interface InkSignature {

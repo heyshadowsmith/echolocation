@@ -1,6 +1,6 @@
 import { acoustics } from './acoustics'
-import { runOperation, type ContactMaterial } from './contract/acoustics.generated'
-import { runOperation as runCreatures } from './contract/creatures/creatures.generated'
+import { runOperation, type ContactMaterial } from './contracts/acoustics/acoustics.generated'
+import { runOperation as runCreatures } from './contracts/creatures/creatures.generated'
 import { creatures } from './creatures'
 import { eyeBox } from './eyes'
 import { faultOf, violationsOf, type Judged } from './faults'

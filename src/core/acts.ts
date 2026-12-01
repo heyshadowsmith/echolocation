@@ -1,5 +1,5 @@
 import { actions } from './actions'
-import { Arguments, runOperation } from './contract/actions/actions.generated'
+import { Arguments, runOperation } from './contracts/actions/actions.generated'
 import { faultOf, type Judged } from './faults'
 import type { Point } from './types'
 

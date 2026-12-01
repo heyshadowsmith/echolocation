@@ -1,4 +1,4 @@
-import { answer, Arguments, type DomainCore } from './contract/echoes/echoes.generated'
+import { answer, Arguments, type DomainCore } from './contracts/echoes/echoes.generated'
 
 const { outputs } = Arguments
 const modes = outputs.place_note.note.follows_the_scale.scales

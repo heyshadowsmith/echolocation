@@ -1,4 +1,4 @@
-import { Arguments, runOperation } from './contract/echoes/echoes.generated'
+import { Arguments, runOperation } from './contracts/echoes/echoes.generated'
 import { echoes } from './echoes'
 import { faultOf, violationsOf, type Judged } from './faults'
 import { centerOf } from './geometry'

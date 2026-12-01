@@ -5,21 +5,21 @@ export default defineConfig({
   domains: [
     {
       manifest: 'contracts/acoustics/acoustics.manifest.yaml',
-      out: 'src/core/contract',
+      out: 'src/core/contracts/acoustics',
       core: 'src/core/acoustics.ts',
       shell: ['src/core/contacts.ts', 'src/core/ink.ts', 'src/core/sounds.ts'],
       features: 'contracts/acoustics/features',
     },
     {
       manifest: 'contracts/movement/movement.manifest.yaml',
-      out: 'src/core/contract/movement',
+      out: 'src/core/contracts/movement',
       core: 'src/core/movement.ts',
       shell: ['src/core/display.ts', 'src/core/player.ts', 'src/core/walls.ts'],
       features: 'contracts/movement/features',
     },
     {
       manifest: 'contracts/creatures/creatures.manifest.yaml',
-      out: 'src/core/contract/creatures',
+      out: 'src/core/contracts/creatures',
       core: 'src/core/creatures.ts',
       shell: [
         'src/core/contacts.ts',
@@ -32,21 +32,21 @@ export default defineConfig({
     },
     {
       manifest: 'contracts/actions/actions.manifest.yaml',
-      out: 'src/core/contract/actions',
+      out: 'src/core/contracts/actions',
       core: 'src/core/actions.ts',
       shell: ['src/core/acts.ts'],
       features: 'contracts/actions/features',
     },
     {
       manifest: 'contracts/cavern/cavern.manifest.yaml',
-      out: 'src/core/contract/cavern',
+      out: 'src/core/contracts/cavern',
       core: 'src/core/cavern.ts',
       shell: ['src/core/generator.ts', 'src/core/ledges.ts'],
       features: 'contracts/cavern/features',
     },
     {
       manifest: 'contracts/echoes/echoes.manifest.yaml',
-      out: 'src/core/contract/echoes',
+      out: 'src/core/contracts/echoes',
       core: 'src/core/echoes.ts',
       shell: [
         'src/core/music.ts',
@@ -61,7 +61,7 @@ export default defineConfig({
     },
     {
       manifest: 'contracts/controls/controls.manifest.yaml',
-      out: 'src/core/contract/controls',
+      out: 'src/core/contracts/controls',
       core: 'src/core/controls.ts',
       shell: ['src/game/gestures.ts', 'src/game/input.ts', 'src/game/session.ts'],
       features: 'contracts/controls/features',
