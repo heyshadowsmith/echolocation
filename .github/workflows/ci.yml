@@ -73,7 +73,9 @@ jobs:
 
   contract:
     name: Contract against main
-    if: github.event_name == 'pull_request'
+    if: >-
+      github.event_name == 'pull_request'
+      || github.event.before != '0000000000000000000000000000000000000000'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -93,7 +95,7 @@ jobs:
 
       - name: Check that the contract is not weaker than on main
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: pnpm check:contract --base "$BASE_SHA"
 
   commit-messages:

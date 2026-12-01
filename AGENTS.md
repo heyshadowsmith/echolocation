@@ -343,7 +343,7 @@ Do not add a module to the list to get past the error.
 
 Run `pnpm check:contract` and `pnpm test:contract` before you commit.
 CI runs both.
-On a pull request, CI also runs `urn-forge verify --base` against the base commit.
+CI also runs `urn-forge verify --base` against the base commit of a pull request, or against the previous commit of a push to main.
 It fails if a rule, an output or a scenario is removed or made weaker.
 A weaker contract needs a new `version` in the manifest.
 Only a person decides a new version, thus stop and ask.
