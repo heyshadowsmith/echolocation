@@ -4,7 +4,6 @@ export const tuning = {
   pebbleGravity: 1400,
   crumbleDelay: 0.55,
   crumbleRespawn: 3.5,
-  restartDelay: 1.2,
   maxStrokes: 5000,
   strokeGap: 48,
 } as const

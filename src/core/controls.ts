@@ -1,14 +1,13 @@
-import { answer, type DomainCore } from './contract/controls/controls.generated'
+import { answer, Arguments, type DomainCore } from './contract/controls/controls.generated'
 
-const moveThreshold = 16
-const pullReach = 70
-const aimReach = 0.2
-const moveReach = 0.35
-const lingerTime = 2.5
-const dragReach = 0.3
-const slowDeath = 0.4
-const slowPace = 0.3
-const restartDelay = 1.2
+const { outputs } = Arguments
+const moveThreshold = outputs.read_gesture.gesture.reads_the_touch.distance
+const pullReach = outputs.pull_aim.aim.aims_away_from_the_pull.distance
+const { aim_reach: aimReach, move_reach: moveReach } = outputs.pad_aim.aim.aims_with_the_pad
+const lingerTime = outputs.leave_threshold.leave.leaves_on_a_new_press.seconds
+const dragReach = outputs.steer_pad.steering.steers_with_keys_or_the_pad.reach
+const { seconds: slowDeath, slow: slowPace } = outputs.pace_time.pace.slows_the_moment_of_death
+const restartDelay = outputs.return_from_death.respawn.comes_back_after_a_death.seconds
 
 const readTouch = (gesture: 'pending' | 'pulse' | 'aim', dx: number, dy: number) => {
   if (gesture !== 'pending' || Math.hypot(dx, dy) < moveThreshold) return gesture
