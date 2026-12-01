@@ -114,6 +114,7 @@ export const soundsToShare = (game: Game): Judged<readonly Sound[]> =>
 
 export const worldOf = (game: Game, seq: number): WorldSnapshot => ({
   seq,
+  level: game.level.name,
   hunters: game.hunters,
   eyes: game.eyes,
   spiders: game.spiders,
@@ -130,7 +131,11 @@ const platformsWith = (game: Game, ledges: readonly Ledge[]): readonly Platform[
 }
 
 export const takeWorld = (game: Game, snapshot: WorldSnapshot, last: number): Judged<Game> => {
-  const result = runOperation(party, 'accept_world', { last, seq: snapshot.seq })
+  const result = runOperation(party, 'accept_world', {
+    last,
+    seq: snapshot.seq,
+    same_level: snapshot.level === game.level.name,
+  })
   if (!result.ok) return { value: game, faults: [faultOf('accept_world', result.failures)] }
   if (result.output === 'stale') return { value: game, faults: [] }
   const ledges = game.ledges.map((ledge, index) => ({ ...ledge, ...snapshot.ledges[index] }))

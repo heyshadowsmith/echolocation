@@ -163,6 +163,19 @@ Its rules apply: read `AGENTS.md` before you change code.
   When the hunter stops its search, the chord resolves into a soft C minor chord.
 - `src/views/HomeView.vue` shows the canvas, the menu, the display and the touch controls.
 
+## Play together
+
+Two devices can play one cavern together.
+One person selects **Play together**, then **Host a game**, and shares the room code or the link.
+The other person opens the link, or selects **Play together** and types the code.
+
+The devices connect directly with WebRTC, through [PeerJS](https://peerjs.com).
+They find each other through the free public PeerJS server.
+The host runs the creatures, the ledges and the chimes, and sends a snapshot to the guest 20 times a second.
+Each device runs its own wanderer and sends its pose and its sounds to the other device.
+
+To test on one computer, run a local PeerJS server and build with `VITE_PEER_HOST` and `VITE_PEER_PORT`.
+
 ## The contracts
 
 [urn-forge](https://github.com/heyshadowsmith/urn-forge) checks the rules of the design in seven domains.

@@ -56,31 +56,32 @@ Feature: Share what happens, and end a level together
       |       |
     Then the value is rejected by "required" of "hold"
 
-  Scenario: The guest takes a newer snapshot
+  Scenario: The guest takes a newer snapshot of its level
     When I run "accept_world" with:
-      | last | seq |
-      | 4    | 5   |
+      | last | seq | same_level |
+      | 4    | 5   | true       |
     Then the output is "newer":
       | last |
       | 5    |
 
-  Scenario Outline: The guest leaves a snapshot that came late
+  Scenario Outline: The guest leaves a snapshot that came late, or one of another level
     When I run "accept_world" with:
-      | last | seq   |
-      | 4    | <seq> |
+      | last | seq   | same_level   |
+      | 4    | <seq> | <same_level> |
     Then the output is "stale":
       | last |
       | 4    |
 
     Examples:
-      | seq |
-      | 4   |
-      | 3   |
+      | seq | same_level |
+      | 4   | true       |
+      | 3   | true       |
+      | 9   | false      |
 
   Scenario: A snapshot number is never negative
     When I run "accept_world" with:
-      | last | seq |
-      | 0    | -1  |
+      | last | seq | same_level |
+      | 0    | -1  | true       |
     Then the input is rejected by "minimum" of "sequence"
 
   Scenario: A world request needs both numbers

@@ -144,8 +144,9 @@ describe('snapshots', () => {
     expect([
       takeWorld(guest, snapshot, 2).value.hunters,
       takeWorld(guest, snapshot, 3).value === guest,
+      takeWorld(guest, { ...snapshot, level: 'ELSEWHERE' }, 2).value === guest,
       takeWorld(guest, { ...snapshot, seq: -1 }, 0).faults.length,
-    ]).toStrictEqual([[], true, 1])
+    ]).toStrictEqual([[], true, true, 1])
   })
 
   it('removes a fallen ledge from the floors of the guest, and brings it back', () => {

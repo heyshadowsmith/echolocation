@@ -192,6 +192,7 @@ describe('the message schema', () => {
         kind: 'world',
         world: {
           seq: 1,
+          level: 'DEPTH 1',
           hunters: [],
           eyes: [],
           spiders: [],

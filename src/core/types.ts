@@ -242,6 +242,7 @@ interface Party {
 
 export interface WorldSnapshot {
   seq: number
+  level: string
   hunters: readonly Hunter[]
   eyes: readonly Eye[]
   spiders: readonly Spider[]

@@ -131,7 +131,7 @@ export const createParty = (
   events: PartyEvents,
 ): Party => {
   const inbox: PartyMessage[] = []
-  const clock: Clock = { pose: 0, world: 0, seq: 0, last: -1, present: false }
+  const clock: Clock = { pose: 0, world: 0, seq: 0, last: 0, present: false }
   const hello = (start: LevelStart | undefined): PartyMessage =>
     start === undefined
       ? { kind: 'hello', version: protocolVersion }

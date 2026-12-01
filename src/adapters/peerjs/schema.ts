@@ -113,6 +113,7 @@ const message = v.variant('kind', [
     kind: v.literal('world'),
     world: v.object({
       seq: finite,
+      level: v.string(),
       hunters: v.array(hunter),
       eyes: v.array(eye),
       spiders: v.array(spider),

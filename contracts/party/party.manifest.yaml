@@ -157,13 +157,14 @@ definitions:
       - required: [since]
 
   world_request:
-    description: The number of the last snapshot that the guest took, and of a new one
+    description: The number of the last snapshot that the guest took, the number of a new one, and if the new one is of the level that the guest plays
     type: object
     properties:
       - last: sequence
       - seq: sequence
+      - same_level: flag
     rules:
-      - required: [last, seq]
+      - required: [last, seq, same_level]
 
   newer:
     description: The guest takes the snapshot
@@ -299,13 +300,13 @@ rules:
     failure_message: Nothing must be shared before its time
 
   takes_the_newer_snapshot:
-    description: The guest takes a snapshot newer than the last one that it took
-    rule: input.seq > input.last && output.last == input.seq
-    failure_message: The guest must take a newer snapshot
+    description: The guest takes a snapshot of its level that is newer than the last one that it took
+    rule: input.same_level && input.seq > input.last && output.last == input.seq
+    failure_message: The guest must take a newer snapshot of its level
   keeps_what_it_has:
-    description: The guest leaves an old snapshot, which came late
-    rule: input.seq <= input.last && output.last == input.last
-    failure_message: The guest must not take an old snapshot
+    description: The guest leaves an old snapshot, which came late, or a snapshot of another level
+    rule: '!(input.same_level && input.seq > input.last) && output.last == input.last'
+    failure_message: The guest must not take an old snapshot or a snapshot of another level
 
   is_still_here:
     description: A partner is here while its messages come

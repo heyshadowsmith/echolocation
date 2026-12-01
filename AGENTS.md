@@ -306,6 +306,10 @@ The generated harness is `src/core/contracts/<domain>/<domain>.generated.ts`.
 | cavern    | `contracts/cavern/cavern.manifest.yaml`       | `src/core/cavern.ts`    | Chunks, the key of each depth, the checks of each piece and crumbling ledges                   |
 | echoes    | `contracts/echoes/echoes.manifest.yaml`       | `src/core/echoes.ts`    | Music, ink, danger, the exit glow, waves, the glow of the ridges and the view at the threshold |
 | controls  | `contracts/controls/controls.manifest.yaml`   | `src/core/controls.ts`  | Touches, aims, keys, steering, the pace of a death, respawns and leaving the threshold         |
+| party     | `contracts/party/party.manifest.yaml`         | `src/core/party.ts`     | Rooms, roles, what two devices share and when, a lost partner and the end of a level together  |
+
+`src/core/together.ts` applies the poses, sounds, throws and snapshots of the partner to a game, through the party contract.
+The PeerJS adapter in `src/adapters/peerjs/` sends the messages between the two devices.
 
 Put a new rule in the domain that it is about.
 Make a new domain only if no domain fits.

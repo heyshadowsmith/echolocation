@@ -26,8 +26,8 @@ export const party = {
   pace_share: ({ kind, since }) =>
     since >= everyOf(kind) ? answer('send', { since: 0 }) : answer('hold', { since }),
 
-  accept_world: ({ last, seq }) =>
-    seq > last ? answer('newer', { last: seq }) : answer('stale', { last }),
+  accept_world: ({ last, seq, same_level }) =>
+    same_level && seq > last ? answer('newer', { last: seq }) : answer('stale', { last }),
 
   hear_partner: ({ silent_for }) =>
     silent_for < silence ? answer('present', { silent_for }) : answer('lost', { silent_for }),
