@@ -133,6 +133,7 @@ export interface Pebble extends Point {
   vy: number
   bounces: number
   age: number
+  partner?: boolean
 }
 
 export type EyeKind = 'eye' | 'nest' | 'hatchling'
@@ -180,6 +181,7 @@ export type GameEvent =
       y: number
       radius: number
       notes: readonly EchoNote[]
+      source: Sound
     }
   | { kind: 'silenced'; verb: SoundVerb; x: number; y: number }
   | { kind: 'alert'; x: number; y: number; hunter: Point }
@@ -196,7 +198,7 @@ export type GameEvent =
   | { kind: 'escape' }
   | { kind: 'violation'; message: string }
 
-type Status = 'playing' | 'dead' | 'escaped'
+type Status = 'playing' | 'dead' | 'escaped' | 'home'
 
 export type Creature = 'hunter' | 'eye' | 'spider'
 
@@ -204,6 +206,47 @@ export interface Sound extends Point {
   verb: SoundVerb
   surface: SoundSurface
   intensity: number
+  heard?: boolean
+}
+
+export interface PartnerPose extends Pick<
+  Player,
+  | 'x'
+  | 'y'
+  | 'vx'
+  | 'vy'
+  | 'facing'
+  | 'grounded'
+  | 'cling'
+  | 'aiming'
+  | 'aim'
+  | 'charging'
+  | 'charge'
+> {
+  alive: boolean
+  home: boolean
+}
+
+export interface Partner {
+  pose: PartnerPose
+  revealed: number
+  silentFor: number
+  present: boolean
+}
+
+interface Party {
+  hosting: boolean
+  runsWorld: boolean
+  partner: Partner | undefined
+}
+
+export interface WorldSnapshot {
+  seq: number
+  hunters: readonly Hunter[]
+  eyes: readonly Eye[]
+  spiders: readonly Spider[]
+  chimes: readonly Chime[]
+  ledges: readonly Pick<Ledge, 'state' | 'timer'>[]
 }
 
 export interface Game {
@@ -224,4 +267,19 @@ export interface Game {
   pending: readonly Pending[]
   exitLit: number
   events: readonly GameEvent[]
+  party?: Party
 }
+
+export interface LevelStart {
+  seed: number
+  depth: number
+  mode: 'descent' | 'random'
+}
+
+export type PartyMessage =
+  | { kind: 'hello'; version: number; start?: LevelStart }
+  | { kind: 'pose'; pose: PartnerPose }
+  | { kind: 'sounds'; sounds: readonly Sound[] }
+  | { kind: 'throw'; pebble: Pebble }
+  | { kind: 'world'; world: WorldSnapshot }
+  | { kind: 'advance'; depth: number; won: boolean }

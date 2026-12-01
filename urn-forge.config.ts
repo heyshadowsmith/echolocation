@@ -66,5 +66,12 @@ export default defineConfig({
       shell: ['src/game/gestures.ts', 'src/game/input.ts', 'src/game/session.ts'],
       features: 'contracts/controls/features',
     },
+    {
+      manifest: 'contracts/party/party.manifest.yaml',
+      out: 'src/core/contracts/party',
+      core: 'src/core/party.ts',
+      shell: ['src/core/together.ts', 'src/game/party.ts'],
+      features: 'contracts/party/features',
+    },
   ],
 })

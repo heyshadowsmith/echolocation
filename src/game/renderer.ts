@@ -12,6 +12,7 @@ import { drawReveal, drawStains, drawTrails } from './effects-draw'
 import { drawEye } from './sprites/eye'
 import { drawHunter } from './sprites/hunter'
 import { drawPlayer } from './sprites/player'
+import { partnerBody } from '@/core/together'
 import { drawRemains, drawRubble } from './sprites/remains'
 import { drawSpider } from './sprites/spider'
 
@@ -89,9 +90,19 @@ const drawPebbles = (context: Context, game: Game) => {
   for (const pebble of game.pebbles) context.fillRect(pebble.x - 2, pebble.y - 2, 4, 4)
 }
 
+const partnerInk = '#BFE3FF'
+
+const drawPartner = (context: Context, game: Game, anim: Anim) => {
+  const partner = partnerBody(game)
+  if (partner === undefined || partner.shown <= 0) return
+  const view = { ...game, player: partner.body, status: 'playing' as const }
+  drawPlayer(context, view, anim, { color: partnerInk, strength: partner.shown })
+}
+
 export interface Frame {
   camera: Camera
   anim: Anim
+  partnerAnim: Anim
   lite: boolean
   fx: Effects
   depth: number
@@ -139,7 +150,10 @@ export const render = (context: Context, game: Game, frame: Frame) => {
   drawTrails(context, frame.fx, game)
   drawPebbles(context, game)
   drawAim(context, game)
-  drawPlayer(context, game, frame.anim, inkOf('stone').color)
+  drawPartner(context, game, frame.partnerAnim)
+  if (game.status !== 'home') {
+    drawPlayer(context, game, frame.anim, { color: inkOf('stone').color, strength: 1 })
+  }
   context.setTransform(1, 0, 0, 1, 0, 0)
   context.globalAlpha = 1
   paper.draw(context, camera.width, camera.height)

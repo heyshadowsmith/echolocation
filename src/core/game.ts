@@ -10,7 +10,7 @@ import { emitSound } from './sounds'
 import type { Controls, Game, Level } from './types'
 
 import { actPebbles, actPlayer } from './player-turn'
-import { actChimes, actEyes, actLedges, actPending, actWorld } from './world-turn'
+import { arrived, togetherTurn, worldTurn } from './world-turn'
 export const createGame = (level: Level, deaths: number): Game =>
   emitSound(
     {
@@ -37,9 +37,12 @@ export const createGame = (level: Level, deaths: number): Game =>
 
 export const stepGame = (game: Game, controls: Controls, dt: number): Game => {
   const fresh: Game = { ...game, time: game.time + dt, events: [] }
-  if (game.status !== 'playing') return { ...fresh, statusTime: game.statusTime + dt }
+  if (game.status !== 'playing') {
+    const waited = { ...fresh, statusTime: game.statusTime + dt }
+    return game.party === undefined ? waited : togetherTurn(waited, dt)
+  }
   const played = actPebbles(actPlayer(fresh, controls, dt), dt)
-  const acted = actLedges(actEyes(actChimes(played, dt), dt), dt)
-  const resolved = resolveContacts(actWorld(actPending(acted), dt))
+  const resolved = resolveContacts(worldTurn(played, dt))
+  if (game.party !== undefined) return togetherTurn(arrived(resolved), dt)
   return resolved.status === 'escaped' ? revealCave(resolved) : resolved
 }

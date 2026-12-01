@@ -12,6 +12,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   descend: []
   explore: []
+  together: []
   fullscreen: []
 }>()
 
@@ -47,6 +48,12 @@ const item =
             <li>
               <Button :class="item" @click="emit('explore')">Random cavern</Button>
               <p class="pt-1 pb-2 text-xs text-white/40">A new cave each time.</p>
+            </li>
+            <li>
+              <Button :class="[item, 'text-[#BFE3FF]']" @click="emit('together')">
+                Play together
+              </Button>
+              <p class="pt-1 pb-2 text-xs text-white/40">One cavern, two devices.</p>
             </li>
           </ul>
         </nav>

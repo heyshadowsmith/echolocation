@@ -2,6 +2,7 @@ import { overlaps } from './geometry'
 import { cavern } from './cavern'
 import { runOperation } from './contracts/cavern/cavern.generated'
 import { faultOf } from './faults'
+import { bodyOfPose } from './player'
 import type { Game, GameEvent, Ledge, Level, Platform, Player, Sound } from './types'
 
 export const createLedges = (level: Level): readonly Ledge[] =>
@@ -11,6 +12,15 @@ export const createLedges = (level: Level): readonly Ledge[] =>
 
 const standingOn = (player: Player, platform: Platform): boolean =>
   player.grounded && overlaps({ x: player.x, y: player.y + player.h, w: player.w, h: 2 }, platform)
+
+const bodiesOf = (game: Game): readonly Player[] => {
+  const partner = game.party?.partner
+  const pose = partner?.present === true ? partner.pose : undefined
+  return [
+    ...(game.status === 'playing' ? [game.player] : []),
+    ...(pose !== undefined && pose.alive && !pose.home ? [bodyOfPose(pose)] : []),
+  ]
+}
 
 const crackOf = (platform: Platform): Sound => ({
   x: platform.x + platform.w / 2,
@@ -54,8 +64,8 @@ const stepLedge = (state: Crumbling, ledge: Ledge, dt: number): Crumbling => {
   const { platform } = ledge
   const result = runOperation(cavern, 'crumble_ledge', {
     state: ledge.state,
-    standing: standingOn(state.game.player, platform),
-    blocked: overlaps(state.game.player, platform),
+    standing: bodiesOf(state.game).some((body) => standingOn(body, platform)),
+    blocked: bodiesOf(state.game).some((body) => overlaps(body, platform)),
     timer: ledge.timer,
     dt,
   })

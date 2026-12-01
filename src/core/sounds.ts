@@ -99,6 +99,7 @@ const ripple = (game: Game, sound: Sound, radius: number): Game => {
     y: sound.y,
     radius,
     notes,
+    source: sound,
   }
   return {
     ...game,

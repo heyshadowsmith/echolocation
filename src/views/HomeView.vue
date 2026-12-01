@@ -4,6 +4,8 @@ import MainMenu from '@/components/MainMenu.vue'
 import GameMenu from '@/components/GameMenu.vue'
 import TouchControls from '@/components/TouchControls.vue'
 import TouchDeck from '@/components/TouchDeck.vue'
+import PartyPanel from '@/components/PartyPanel.vue'
+import { usePartyRoom } from '@/game/use-party'
 import { useRoute, useRouter } from 'vue-router'
 import { canFullscreen, goFullscreen, watchDevice, type Device } from '@/game/device'
 import type { TouchAction } from '@/game/input'
@@ -22,9 +24,31 @@ const router = useRouter()
 
 const escaped = computed(() => view.value?.status === 'won')
 
+const partying = ref(false)
+const party = usePartyRoom(session, () => {
+  partying.value = false
+  playing.value = true
+})
+const partnerWord = computed(() => (party.partner.value === 'lost' ? 'lost' : 'here'))
+const partyLine = computed(() =>
+  party.state.value === 'playing'
+    ? `Room ${party.room.value ?? ''} · Partner ${partnerWord.value}`
+    : undefined,
+)
+
+const closeParty = () => {
+  partying.value = false
+  party.leave()
+}
+
 const title = computed(() => view.value?.name ?? '')
 
 const card = ref<{ name: string; key: number }>()
+
+watch(party.partner, (state) => {
+  if (state !== 'lost' || !playing.value) return
+  card.value = { name: 'Your partner is lost in the dark', key: (card.value?.key ?? 0) + 1 }
+})
 
 watch(
   () => (playing.value ? view.value?.name : undefined),
@@ -98,6 +122,7 @@ const resume = () => {
 const toMenu = () => {
   paused.value = false
   playing.value = false
+  party.leave()
 }
 
 const proceed = () => {
@@ -125,6 +150,11 @@ onMounted(() => {
     device.value = next
   }, pause)
   addEventListener('keydown', pauseKey)
+  const invited = route.query['room']
+  if (typeof invited === 'string') {
+    partying.value = true
+    party.joinRoom(invited)
+  }
   if (canvas.value === null) return
   session.value = createSession(canvas.value, (next) => {
     view.value = next
@@ -173,6 +203,14 @@ onBeforeUnmount(() => {
         <span>{{ moment.text }}</span>
       </div>
 
+      <p
+        v-if="playing && view?.status === 'home'"
+        class="pointer-events-none absolute inset-x-0 bottom-0 pb-[max(2.5rem,env(safe-area-inset-bottom))] text-center text-xs tracking-[0.3em] text-[#FFD166] uppercase"
+        role="status"
+      >
+        Waiting for your partner at the threshold
+      </p>
+
       <button
         v-if="playing && view?.status === 'escaped' && !paused"
         type="button"
@@ -218,7 +256,19 @@ onBeforeUnmount(() => {
       :fullscreen="device.touch && canFullscreen()"
       @descend="descend"
       @explore="explore"
+      @together="partying = true"
       @fullscreen="goFullscreen"
+    />
+
+    <PartyPanel
+      v-if="partying"
+      :state="party.state.value"
+      :room="party.room.value"
+      :error="party.error.value"
+      :code="typeof route.query['room'] === 'string' ? route.query['room'] : undefined"
+      @host="party.hostRoom"
+      @join="party.joinRoom"
+      @close="closeParty"
     />
 
     <GameMenu
@@ -228,6 +278,7 @@ onBeforeUnmount(() => {
       :seed="view?.seed ?? 0"
       :touch="device.touch"
       :fullscreen="device.touch && canFullscreen()"
+      :party="partyLine"
       @resume="resume"
       @restart="restart"
       @menu="toMenu"
