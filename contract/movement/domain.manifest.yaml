@@ -160,6 +160,95 @@ definitions:
     rules:
       - required: [fall_speed]
 
+  axis:
+    description: The direction of a move, across or up and down
+    type: string
+    rules:
+      - enum: [x, y]
+
+  position:
+    description: A place along an axis, in pixels
+    type: number
+
+  length:
+    description: A size along an axis, in pixels
+    type: number
+    rules:
+      - exclusiveMinimum: 0
+
+  surface:
+    description: What a wall is made of, for the sound of a kick
+    type: string
+    rules:
+      - enum: [stone, moss]
+
+  side_wall:
+    description: What is right beside one side of the wanderer
+    type: string
+    rules:
+      - enum: [none, stone, moss]
+
+  collide_request:
+    description: A body that moved along one axis into a solid, and the solid along that axis
+    type: object
+    properties:
+      - axis: axis
+      - position: position
+      - size: length
+      - speed: velocity
+      - solid_start: position
+      - solid_size: length
+    rules:
+      - required: [axis, position, size, speed, solid_start, solid_size]
+      - overlaps_the_solid
+
+  blocked_ahead:
+    description: Where a body moving forward or down stops, and if it now stands on the solid
+    type: object
+    properties:
+      - position: position
+      - speed: velocity
+      - landed: flag
+    rules:
+      - required: [position, speed, landed]
+
+  blocked_behind:
+    description: Where a body moving back or up stops, and it never stands on the solid
+    type: object
+    properties:
+      - position: position
+      - speed: velocity
+      - landed: flag
+    rules:
+      - required: [position, speed, landed]
+
+  wall_request:
+    description: If the wanderer stands, and what touches each side of it
+    type: object
+    properties:
+      - grounded: flag
+      - right: side_wall
+      - left: side_wall
+    rules:
+      - required: [grounded, right, left]
+
+  wall:
+    description: The side of a wall that the wanderer touches, and what it is made of
+    type: object
+    properties:
+      - side: side
+      - surface: surface
+    rules:
+      - required: [side, surface]
+
+  no_wall:
+    description: No wall can be gripped or kicked
+    type: object
+    properties:
+      - side: side
+    rules:
+      - required: [side]
+
   steer_request:
     description: The run of the wanderer in one step
     type: object
@@ -206,6 +295,35 @@ definitions:
       - required: [fall_speed]
 
 rules:
+  overlaps_the_solid:
+    description: A body only collides with a solid that it is inside of along the axis
+    rule: self.position < self.solid_start + self.solid_size && self.position + self.size > self.solid_start
+    failure_message: The body must be inside the solid to collide with it
+
+  stops_before_the_solid:
+    description: A body that moves forward or down stops just before the solid, and lands on it if it falls
+    rule: >-
+      input.speed > 0.0 && output.position == input.solid_start - input.size
+      && output.speed == 0.0 && output.landed == (input.axis == 'y')
+    failure_message: A body moving forward or down must stop just before the solid
+  stops_after_the_solid:
+    description: A body that moves back or up, or stands still, is pushed out just after the solid and does not land
+    rule: >-
+      input.speed <= 0.0 && output.position == input.solid_start + input.solid_size
+      && output.speed == 0.0 && !output.landed
+    failure_message: A body moving back or up must stop just after the solid
+
+  finds_the_wall:
+    description: In the air, a wall on the right counts first, and else a wall on the left
+    rule: >-
+      !input.grounded && (input.right != 'none'
+      ? (output.side == 1 && output.surface == input.right)
+      : (input.left != 'none' && output.side == -1 && output.surface == input.left))
+    failure_message: The wall must be the one beside the wanderer, the right side first
+  finds_no_wall:
+    description: On the ground, or with nothing beside it, the wanderer has no wall
+    rule: (input.grounded || (input.right == 'none' && input.left == 'none')) && output.side == 0
+    failure_message: Only a standing wanderer, or one with nothing beside it, has no wall
   jumps_from_footing:
     description: A jump starts when a press is in the buffer while the wanderer stands, or stood a moment ago
     rule: input.buffer > 0.0 && input.coyote > 0.0
@@ -347,3 +465,17 @@ operations:
     input: fall_request
     output:
       - falling: [falls_with_gravity]
+
+  collide:
+    description: Stop a body that moved into a solid along one axis
+    input: collide_request
+    output:
+      - blocked_ahead: [stops_before_the_solid]
+      - blocked_behind: [stops_after_the_solid]
+
+  find_wall:
+    description: Find the wall that the wanderer can grip or kick from
+    input: wall_request
+    output:
+      - wall: [finds_the_wall]
+      - no_wall: [finds_no_wall]

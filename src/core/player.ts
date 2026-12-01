@@ -1,10 +1,9 @@
-import { overlaps } from './geometry'
 import { playerSize, tuning } from './tuning'
-import type { Controls, Platform, Player, Point, Sound, SoundSurface } from './types'
+import type { Controls, Platform, Player, Point, Sound } from './types'
 import { runOperation, type OperationResult } from './contract/movement/domain.generated'
 import { faultOf, type Judged } from './faults'
 import { movement } from './movement'
-import { kickSound, wallBeside, type Wall } from './walls'
+import { kickSound, moveBody, wallBeside, type Wall } from './walls'
 
 export interface PlayerStep {
   player: Player
@@ -38,9 +37,6 @@ export const createPlayer = (spawn: Point): Player => ({
   cooldown: 0,
 })
 
-export const surfaceOf = (platform: Platform): SoundSurface =>
-  platform.mat === 'moss' ? 'moss' : 'stone'
-
 const solidsOf = (platforms: readonly Platform[]): readonly Platform[] =>
   platforms.filter((platform) => platform.mat !== 'hazard')
 
@@ -48,35 +44,6 @@ const facingOf = (player: Player, vx: number): 1 | -1 => {
   if (vx > 1) return 1
   return vx < -1 ? -1 : player.facing
 }
-
-const moveX = (player: Player, solids: readonly Platform[], dt: number): Player =>
-  solids.reduce<Player>(
-    (body, solid) => {
-      if (!overlaps(body, solid)) return body
-      return {
-        ...body,
-        x: body.vx > 0 ? solid.x - body.w : solid.x + solid.w,
-        vx: 0,
-      }
-    },
-    { ...player, x: player.x + player.vx * dt },
-  )
-
-const moveY = (player: Player, solids: readonly Platform[], dt: number): Player =>
-  solids.reduce<Player>(
-    (body, solid) => {
-      if (!overlaps(body, solid)) return body
-      const falling = body.vy > 0
-      return {
-        ...body,
-        y: falling ? solid.y - body.h : solid.y + solid.h,
-        vy: 0,
-        grounded: body.grounded || falling,
-        ground: falling ? surfaceOf(solid) : body.ground,
-      }
-    },
-    { ...player, y: player.y + player.vy * dt, grounded: false, ground: 'air' },
-  )
 
 const steerOf = (player: Player, controls: Controls, dt: number): Judged<number> => {
   const result = runOperation(movement, 'steer', {
@@ -212,7 +179,8 @@ export const stepPlayer = (
   dt: number,
 ): PlayerStep => {
   const solids = solidsOf(platforms)
-  const wall = wallBeside(player, solids)
+  const walled = wallBeside(player, solids)
+  const wall = walled.value
   const run = steerOf(player, controls, dt)
   const steered = {
     ...player,
@@ -227,7 +195,8 @@ export const stepPlayer = (
     ? { value: gravity.value, faults: [] }
     : gripOf(gravity.value, controls, wall)
   const falling = gripped.value
-  const travelled = moveY(moveX(falling, solids, dt), solids, dt)
+  const body = moveBody(falling, solids, dt)
+  const travelled = body.value
   const moved = travelled.grounded ? { ...travelled, cling: 0 as const } : travelled
   const flapped = jumped.value.flapped && !player.flapped
   const landed = landing(falling, moved)
@@ -242,10 +211,12 @@ export const stepPlayer = (
     flapped,
     kicked,
     faults: [
+      ...walled.faults,
       ...run.faults,
       ...jumped.faults,
       ...gravity.faults,
       ...gripped.faults,
+      ...body.faults,
       ...landed.faults,
     ],
   }

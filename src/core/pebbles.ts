@@ -2,7 +2,7 @@ import { bounceOff, retires, throwAlong } from './acts'
 import type { Judged } from './faults'
 import { overlaps } from './geometry'
 import { pebbleSize, tuning } from './tuning'
-import { surfaceOf } from './player'
+import { surfaceOf } from './walls'
 import type { Box, Chime, Platform, Pebble, Player, Point, Sound } from './types'
 
 export interface PebbleStep {

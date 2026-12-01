@@ -54,4 +54,17 @@ export const movement = {
 
   fall: ({ fall_speed, dt }) =>
     answer('falling', { fall_speed: Math.min(tuning.maxFall, fall_speed + tuning.gravity * dt) }),
+
+  collide: ({ axis, size, speed, solid_start, solid_size }) =>
+    speed > 0
+      ? answer('blocked_ahead', { position: solid_start - size, speed: 0, landed: axis === 'y' })
+      : answer('blocked_behind', { position: solid_start + solid_size, speed: 0, landed: false }),
+
+  find_wall: ({ grounded, right, left }) => {
+    if (grounded) return answer('no_wall', { side: 0 })
+    if (right !== 'none') return answer('wall', { side: 1, surface: right })
+    return left === 'none'
+      ? answer('no_wall', { side: 0 })
+      : answer('wall', { side: -1, surface: left })
+  },
 } satisfies DomainCore
