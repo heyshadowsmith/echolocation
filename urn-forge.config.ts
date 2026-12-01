@@ -10,5 +10,11 @@ export default defineConfig({
       core: 'src/core/acoustics.ts',
       features: 'contract/features',
     },
+    {
+      manifest: 'contract/movement/domain.manifest.yaml',
+      out: 'src/core/contract/movement',
+      core: 'src/core/movement.ts',
+      features: 'contract/movement/features',
+    },
   ],
 })

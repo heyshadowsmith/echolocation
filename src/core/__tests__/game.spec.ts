@@ -28,6 +28,11 @@ describe('stepGame', () => {
     expect([next.statusTime, next.player.x]).toStrictEqual([0.5, dead.player.x])
   })
 
+  it('reports a move that breaks the movement contract as a violation', () => {
+    const kinds = eventKinds(stepGame(settled(quietRoom), idle, 0))
+    expect(kinds.filter((kind) => kind === 'violation')).toStrictEqual(['violation', 'violation'])
+  })
+
   it('sends a tap pulse for a short press', () => {
     const game = press(settled(quietRoom), { ...idle, pulse: true }, 3)
     expect(soundsOf(game).map((event) => event.radius)).toStrictEqual([210])

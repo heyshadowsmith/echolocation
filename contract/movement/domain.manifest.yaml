@@ -1,0 +1,349 @@
+manifest:
+  namespace: echolocation
+  domain: movement
+  version: 0.1.0
+
+definitions:
+  seconds:
+    description: A time in seconds
+    type: number
+    rules:
+      - minimum: 0
+
+  step:
+    description: The length of one step of the game in seconds
+    type: number
+    rules:
+      - exclusiveMinimum: 0
+      - maximum: 0.25
+
+  velocity:
+    description: A speed in pixels per second, which is negative upward or to the left
+    type: number
+
+  side:
+    description: The side of a wall, or the direction of a push, from -1 for the left to 1 for the right, or 0 for none
+    type: integer
+    rules:
+      - minimum: -1
+      - maximum: 1
+
+  flag:
+    description: A yes or no
+    type: boolean
+
+  loudness:
+    description: The force of a landing, from 0 to 1
+    type: number
+    rules:
+      - minimum: 0
+      - maximum: 1
+
+  take_off_request:
+    description: The state of the wanderer when the jump key may start a jump, a wall kick or a flap
+    type: object
+    properties:
+      - grounded: flag
+      - buffer: seconds
+      - coyote: seconds
+      - pressed: flag
+      - flapped: flag
+      - wall: side
+      - clinging: flag
+      - fall_speed: velocity
+    rules:
+      - required: [grounded, buffer, coyote, pressed, flapped, wall, clinging, fall_speed]
+
+  jump:
+    description: A jump from the ground
+    type: object
+    properties:
+      - rise: velocity
+    rules:
+      - required: [rise]
+
+  wall_kick:
+    description: A kick up and away from a wall
+    type: object
+    properties:
+      - rise: velocity
+      - push: velocity
+      - lock: seconds
+    rules:
+      - required: [rise, push, lock]
+
+  flap:
+    description: A beat of the wings in the air
+    type: object
+    properties:
+      - rise: velocity
+    rules:
+      - required: [rise]
+
+  no_take_off:
+    description: Nothing starts, and the fall goes on
+    type: object
+    properties:
+      - fall_speed: velocity
+    rules:
+      - required: [fall_speed]
+
+  cut_request:
+    description: The rise of the wanderer when the jump key may be up
+    type: object
+    properties:
+      - held: flag
+      - rise_speed: velocity
+      - flapped: flag
+    rules:
+      - required: [held, rise_speed, flapped]
+
+  speed_change:
+    description: The factor that the vertical speed is multiplied by
+    type: object
+    properties:
+      - factor: velocity
+    rules:
+      - required: [factor]
+
+  grip_request:
+    description: The wanderer beside a wall in the air
+    type: object
+    properties:
+      - wall: side
+      - pushing: side
+      - grounded: flag
+      - fall_speed: velocity
+      - clinging: flag
+    rules:
+      - required: [wall, pushing, grounded, fall_speed, clinging]
+
+  cling:
+    description: The wanderer clings to the wall and slides down it
+    type: object
+    properties:
+      - slide: velocity
+      - wall: side
+    rules:
+      - required: [slide, wall]
+
+  let_go:
+    description: The wanderer does not hold the wall
+    type: object
+    properties:
+      - fall_speed: velocity
+    rules:
+      - required: [fall_speed]
+
+  landing_request:
+    description: The fall speed of the wanderer and if it touched the ground in this step
+    type: object
+    properties:
+      - landed: flag
+      - fall_speed: velocity
+    rules:
+      - required: [landed, fall_speed]
+
+  thud:
+    description: A landing that makes a sound
+    type: object
+    properties:
+      - intensity: loudness
+    rules:
+      - required: [intensity]
+
+  soft_landing:
+    description: No landing sound
+    type: object
+    properties:
+      - fall_speed: velocity
+    rules:
+      - required: [fall_speed]
+
+  steer_request:
+    description: The run of the wanderer in one step
+    type: object
+    properties:
+      - direction: side
+      - grounded: flag
+      - speed: velocity
+      - locked: flag
+      - dt: step
+    rules:
+      - required: [direction, grounded, speed, locked, dt]
+
+  run:
+    description: The new run speed
+    type: object
+    properties:
+      - speed: velocity
+    rules:
+      - required: [speed]
+
+  locked_run:
+    description: The run speed stays as it is while a wall kick holds its course
+    type: object
+    properties:
+      - speed: velocity
+    rules:
+      - required: [speed]
+
+  fall_request:
+    description: The vertical speed of the wanderer in one step
+    type: object
+    properties:
+      - fall_speed: velocity
+      - dt: step
+    rules:
+      - required: [fall_speed, dt]
+
+  falling:
+    description: The new vertical speed
+    type: object
+    properties:
+      - fall_speed: velocity
+    rules:
+      - required: [fall_speed]
+
+rules:
+  jumps_from_footing:
+    description: A jump starts when a press is in the buffer while the wanderer stands, or stood a moment ago
+    rule: input.buffer > 0.0 && input.coyote > 0.0
+    failure_message: A jump needs a buffered press and footing
+  jump_is_full:
+    description: A jump rises at 700 pixels per second
+    rule: output.rise == -700.0
+    failure_message: A jump must rise at 700 pixels per second
+  kicks_from_a_wall:
+    description: A fresh press kicks off a wall beside the wanderer in the air, while it clings or falls faster than 100 pixels per second
+    rule: >-
+      input.pressed && !(input.buffer > 0.0 && input.coyote > 0.0) && !input.grounded
+      && input.wall != 0 && (input.clinging || input.fall_speed > 100.0)
+    failure_message: A wall kick needs a press against a wall while the wanderer clings or falls
+  kick_goes_up_and_away:
+    description: A kick rises at 620, pushes 270 away from the wall, and holds its course for 0.2 seconds
+    rule: output.rise == -620.0 && output.push == -270.0 * double(input.wall) && output.lock == 0.2
+    failure_message: A wall kick must rise at 620 and push 270 away from the wall for 0.2 seconds
+  flaps_once_in_the_air:
+    description: A fresh press in the air beats the wings, once in each time in the air, when no jump or kick starts
+    rule: >-
+      input.pressed && !(input.buffer > 0.0 && input.coyote > 0.0) && !input.grounded && !input.flapped
+      && !(input.wall != 0 && (input.clinging || input.fall_speed > 100.0))
+    failure_message: A flap needs a press in the air with the flap still unused
+  flap_is_a_small_hop:
+    description: A flap rises at 540 pixels per second
+    rule: output.rise == -540.0
+    failure_message: A flap must rise at 540 pixels per second
+  starts_nothing:
+    description: No jump, kick or flap can start
+    rule: >-
+      !(input.buffer > 0.0 && input.coyote > 0.0)
+      && !(input.pressed && !input.grounded && ((input.wall != 0 && (input.clinging || input.fall_speed > 100.0)) || !input.flapped))
+    failure_message: A jump, a kick or a flap must start
+  keeps_the_fall:
+    description: The answer keeps the vertical speed
+    rule: output.fall_speed == input.fall_speed
+    failure_message: The vertical speed must not change
+
+  cuts_or_keeps:
+    description: A release while rising, not on a flap, cuts the rise to 45 percent, and else the rise stays
+    rule: >-
+      (!input.held && input.rise_speed < 0.0 && !input.flapped)
+      ? output.factor == 0.45 : output.factor == 1.0
+    failure_message: The rise must be cut to 45 percent only on a release while rising
+
+  grips_the_wall:
+    description: The wanderer clings when it pushes into a wall beside it in the air, falls, and clings already or falls faster than 100
+    rule: >-
+      input.wall != 0 && input.pushing == input.wall && !input.grounded && input.fall_speed > 0.0
+      && (input.clinging || input.fall_speed > 100.0)
+    failure_message: A cling needs a push into a wall while the wanderer falls
+  slides_slowly:
+    description: A cling slides down at 60 pixels per second or slower, on the wall it holds
+    rule: output.slide == math.least(input.fall_speed, 60.0) && output.wall == input.wall
+    failure_message: A cling must slide at 60 pixels per second or slower
+  does_not_grip:
+    description: The wanderer does not cling
+    rule: >-
+      !(input.wall != 0 && input.pushing == input.wall && !input.grounded && input.fall_speed > 0.0
+      && (input.clinging || input.fall_speed > 100.0))
+    failure_message: The wanderer must cling to this wall
+
+  lands_hard:
+    description: A landing faster than 200 pixels per second makes a sound
+    rule: input.landed && input.fall_speed > 200.0
+    failure_message: Only a landing faster than 200 makes a sound
+  grows_with_the_fall:
+    description: The force grows from 0 at 200 pixels per second to 1 at 1300
+    rule: output.intensity == math.least(1.0, (input.fall_speed - 200.0) / 1100.0)
+    failure_message: The force must grow from 200 to 1300 pixels per second
+  lands_softly:
+    description: A slow landing, or no landing, makes no sound
+    rule: '!(input.landed && input.fall_speed > 200.0) && output.fall_speed == input.fall_speed'
+    failure_message: A landing faster than 200 must make a sound
+
+  holds_the_course:
+    description: While a wall kick holds its course, the run speed does not change
+    rule: input.locked && output.speed == input.speed
+    failure_message: A locked run must keep its speed
+  accelerates_toward_the_target:
+    description: >-
+      Without a lock, the run speed moves toward 230 pixels per second in the direction of the keys,
+      by 2600 per second on the ground and 1500 in the air, and does not pass the target
+    rule: >-
+      !input.locked
+      && cel.bind(target, double(input.direction) * 230.0,
+      cel.bind(change, (input.grounded ? 2600.0 : 1500.0) * input.dt,
+      math.abs(output.speed - input.speed) <= change + 0.000001
+      && math.abs(output.speed - target) <= math.abs(input.speed - target) + 0.000001
+      && (output.speed == target || math.abs(output.speed - input.speed) >= change - 0.000001)))
+    failure_message: The run speed must move toward the target by the acceleration of the step
+
+  falls_with_gravity:
+    description: Gravity adds 2100 pixels per second in each second, up to a fall of 1300 pixels per second
+    rule: output.fall_speed == math.least(1300.0, input.fall_speed + 2100.0 * input.dt)
+    failure_message: The fall must grow by 2100 per second, up to 1300
+
+operations:
+  take_off:
+    description: Decide if a press of the jump key starts a jump, a wall kick, a flap or nothing
+    input: take_off_request
+    output:
+      - jump: [jumps_from_footing, jump_is_full]
+      - wall_kick: [kicks_from_a_wall, kick_goes_up_and_away]
+      - flap: [flaps_once_in_the_air, flap_is_a_small_hop]
+      - no_take_off: [starts_nothing, keeps_the_fall]
+
+  cut_jump:
+    description: Decide if a release of the jump key cuts the rise
+    input: cut_request
+    output:
+      - speed_change: []
+    rules: [cuts_or_keeps]
+
+  grip_wall:
+    description: Decide if the wanderer clings to a wall, and how fast it slides
+    input: grip_request
+    output:
+      - cling: [grips_the_wall, slides_slowly]
+      - let_go: [does_not_grip, keeps_the_fall]
+
+  land:
+    description: Decide if a landing makes a sound, and how loud
+    input: landing_request
+    output:
+      - thud: [lands_hard, grows_with_the_fall]
+      - soft_landing: [lands_softly]
+
+  steer:
+    description: Give the run speed of the wanderer after one step
+    input: steer_request
+    output:
+      - locked_run: [holds_the_course]
+      - run: [accelerates_toward_the_target]
+
+  fall:
+    description: Give the vertical speed of the wanderer after one step of gravity
+    input: fall_request
+    output:
+      - falling: [falls_with_gravity]

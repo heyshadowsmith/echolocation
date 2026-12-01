@@ -74,6 +74,7 @@ const actPlayer = (game: Game, controls: Controls, dt: number): Game => {
     ...(step.jumped ? [{ kind: 'jump' } as const] : []),
     ...(step.flapped ? [{ kind: 'flap' } as const] : []),
     ...(step.kicked ? [{ kind: 'kick' } as const] : []),
+    ...step.faults.map((message) => ({ kind: 'violation', message }) as const),
     ...(throwing ? [{ kind: 'throw' } as const] : []),
   ]
   const moved = {

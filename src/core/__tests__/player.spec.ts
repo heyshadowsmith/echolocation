@@ -220,3 +220,12 @@ describe('stepPlayer', () => {
     expect(high[0]?.intensity).toBeGreaterThan(0.3)
   })
 })
+
+describe('the movement contract', () => {
+  it('reports each decision that breaks the contract, and keeps the wanderer still', () => {
+    const lost = { ...standing(), vy: NaN, buffer: NaN }
+    const step = stepPlayer(lost, { ...right, jump: true }, [floor, wall], 0)
+    const operations = step.faults.map((fault) => fault.split(':', 1)[0])
+    expect(operations).toStrictEqual(['steer', 'cut_jump', 'take_off', 'fall', 'grip_wall', 'land'])
+  })
+})
