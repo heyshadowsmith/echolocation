@@ -54,6 +54,21 @@ const dust = (context: Context, game: Game, anim: Anim) => {
   context.stroke(path)
 }
 
+const grit = (context: Context, game: Game) => {
+  const { player } = game
+  if (player.cling === 0) return
+  const x = player.cling === 1 ? player.x + player.w : player.x
+  const path = new Path2D()
+  for (const index of [0, 1, 2, 3]) {
+    const age = (game.time * 1.7 + index / 4) % 1
+    const y = player.y + 6 + age * 26
+    path.moveTo(x - player.cling * (1 + index), y)
+    path.lineTo(x - player.cling * (1 + index), y + 1.5)
+  }
+  context.globalAlpha = 0.55
+  context.stroke(path)
+}
+
 const drips = (context: Context, seconds: number) => {
   const path = new Path2D()
   for (const [index, x] of [-4, -1, 2, 5].entries()) {
@@ -77,10 +92,11 @@ export const drawPlayer = (context: Context, game: Game, anim: Anim, color: stri
   context.lineCap = 'round'
   context.globalAlpha = alpha
   dust(context, game, anim)
+  grit(context, game)
   context.globalAlpha = alpha
   context.translate(player.x + player.w / 2, player.y + player.h)
   context.scale(
-    player.facing * (1 + pose.squash - pose.stretch * 0.5),
+    (player.cling === 0 ? player.facing : player.cling) * (1 + pose.squash - pose.stretch * 0.5),
     1 - pose.squash + pose.stretch,
   )
   context.translate(0, -15)

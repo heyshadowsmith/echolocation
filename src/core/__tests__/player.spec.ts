@@ -157,7 +157,20 @@ describe('stepPlayer', () => {
   it('slides slowly down a wall that it pushes into', () => {
     const air = { ...createPlayer({ x: 282, y: 300 }), vy: 600 }
     const run = play(air, [floor, wall], repeat(right, 5))
-    expect(run.player.vy).toBe(200)
+    expect([run.player.vy, run.player.cling]).toStrictEqual([60, 1])
+  })
+
+  it('kicks from a slow cling, and lets go of a wall when it stops pushing', () => {
+    const air = { ...createPlayer({ x: 282, y: 300 }), vy: 600 }
+    const clinging = play(air, [floor, wall], repeat(right, 10)).player
+    const kicked = stepPlayer(clinging, { ...right, jump: true }, [floor, wall], 1 / 60)
+    const released = stepPlayer(clinging, idle, [floor, wall], 1 / 60).player
+    expect([kicked.kicked, released.cling]).toStrictEqual([true, 0])
+  })
+
+  it('stops clinging when it lands', () => {
+    const air = { ...createPlayer({ x: 282, y: 440 }), vy: 600 }
+    expect(play(air, [floor, wall], repeat(right, 90)).player.cling).toBe(0)
   })
 
   it('kicks up and away from a wall while it falls, with a tap on the wall', () => {

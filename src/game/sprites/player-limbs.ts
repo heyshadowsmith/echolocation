@@ -17,7 +17,21 @@ export const jointsOf = (pose: Pose): Joints => {
   }
 }
 
+const clingLegs = (path: Path2D, pose: Pose, joints: Joints) => {
+  const sway = Math.sin(pose.time * 6) * 0.8
+  path.moveTo(joints.hip.x, joints.hip.y)
+  path.lineTo(6, joints.hip.y + 1)
+  path.lineTo(8.5, joints.hip.y + 7 + sway)
+  path.moveTo(joints.hip.x, joints.hip.y)
+  path.lineTo(2.5, joints.hip.y + 6)
+  path.lineTo(1 - sway, joints.hip.y + 12)
+}
+
 export const legs = (path: Path2D, pose: Pose, joints: Joints) => {
+  if (pose.cling) {
+    clingLegs(path, pose, joints)
+    return
+  }
   for (const side of [1, -1]) {
     const swing = pose.stride * side
     const stance = (1 - pose.speed) * side * 2.2
@@ -101,8 +115,20 @@ const atHead = (path: Path2D, shoulder: Point, joints: Joints, pose: Pose) => {
   limb(path, shoulder, { x: shoulder.x + 3, y: shoulder.y }, { x: head.x + 3.5, y: head.y + 3 })
 }
 
+const grip = (path: Path2D, shoulder: Point, pose: Pose) => {
+  const shift = Math.sin(pose.time * 8)
+  for (const side of [1, -1]) {
+    const hand = { x: 8.6, y: shoulder.y - 1 + side * 2.5 + side * shift * 1.2 }
+    limb(path, shoulder, { x: shoulder.x + 2 - side, y: hand.y + 3 }, hand)
+  }
+}
+
 export const arms = (path: Path2D, pose: Pose, joints: Joints, player: Player) => {
   const shoulder = { x: joints.neck.x, y: joints.neck.y + 2 }
+  if (pose.arms === 'cling') {
+    grip(path, shoulder, pose)
+    return
+  }
   if (pose.arms === 'charge' || pose.arms === 'ears' || pose.arms === 'flinch') {
     atHead(path, shoulder, joints, pose)
     return

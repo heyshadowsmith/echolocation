@@ -75,6 +75,7 @@ export interface Player extends Box {
   jumpHeld: boolean
   flapped: boolean
   lock: number
+  cling: -1 | 0 | 1
   aiming: boolean
   aim: Point
   cooldown: number

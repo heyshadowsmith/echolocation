@@ -6,7 +6,7 @@ export const tuning = {
   airAccel: 1500,
   jumpSpeed: 700,
   flapSpeed: 540,
-  wallSlideSpeed: 200,
+  wallSlideSpeed: 60,
   wallKickSpeed: 620,
   wallKickPush: 270,
   wallKickLock: 0.2,

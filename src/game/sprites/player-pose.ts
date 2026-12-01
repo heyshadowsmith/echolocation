@@ -14,6 +14,7 @@ type ArmMode =
   | 'flinch'
   | 'balance'
   | 'stretch'
+  | 'cling'
 
 export interface Pose {
   time: number
@@ -31,6 +32,7 @@ export interface Pose {
   look: number
   sneak: boolean
   beat: number
+  cling: boolean
   arms: ArmMode
 }
 
@@ -59,10 +61,16 @@ const atEdge = (game: Game): boolean => {
   )
 }
 
-const armsOf = (game: Game, anim: Anim): ArmMode => {
-  const { player } = game
+const heldArms = (player: Player): ArmMode | undefined => {
   if (player.aiming) return 'aim'
   if (player.charging) return 'charge'
+  return player.cling === 0 ? undefined : 'cling'
+}
+
+const armsOf = (game: Game, anim: Anim): ArmMode => {
+  const { player } = game
+  const held = heldArms(player)
+  if (held !== undefined) return held
   if (fresh(game, anim.throw, 0.3) > 0) return 'throw'
   if (fresh(game, anim.clap, 0.3) > 0) return 'clap'
   if (fresh(game, anim.flinch, 0.5) > 0) return 'flinch'
@@ -112,7 +120,11 @@ export const poseOf = (game: Game, anim: Anim): Pose => {
     bob: Math.abs(stride) * 1.4 + idleBob(anim, game.time),
     grounded: player.grounded,
     crouch: crouchOf(game, anim, player),
-    lean: speed * 0.18 - fresh(game, anim.skid, 0.25) * 0.35 - fresh(game, anim.clap, 0.3) * 0.2,
+    lean:
+      (player.cling === 0 ? 0 : 0.12) +
+      speed * 0.18 -
+      fresh(game, anim.skid, 0.25) * 0.35 -
+      fresh(game, anim.clap, 0.3) * 0.2,
     tilt: anim.idle > 2 && cycle > 3.6 && cycle < 4.4 ? 0.35 : 0,
     spin: spinOf(game, anim),
     tuck: anim.flip.value > 0 ? Math.sin(Math.min(1, since(game, anim.flip) / 0.5) * Math.PI) : 0,
@@ -121,6 +133,7 @@ export const poseOf = (game: Game, anim: Anim): Pose => {
     look: lookOf(anim, game),
     sneak,
     beat: fresh(game, anim.flap, 0.4),
+    cling: player.cling !== 0,
     arms: armsOf(game, anim),
   }
 }

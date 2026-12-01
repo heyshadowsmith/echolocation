@@ -28,6 +28,7 @@ export const createPlayer = (spawn: Point): Player => ({
   jumpHeld: false,
   flapped: false,
   lock: 0,
+  cling: 0,
   aiming: false,
   aim: { x: 1, y: -0.75 },
   cooldown: 0,
@@ -143,7 +144,8 @@ export const stepPlayer = (
   const kicked = jumped.lock > steered.lock
   const gravity = { ...jumped, vy: Math.min(tuning.maxFall, jumped.vy + tuning.gravity * dt) }
   const falling = kicked ? gravity : slideDown(gravity, controls, wall)
-  const moved = moveY(moveX(falling, solids, dt), solids, dt)
+  const travelled = moveY(moveX(falling, solids, dt), solids, dt)
+  const moved = travelled.grounded ? { ...travelled, cling: 0 as const } : travelled
   const flapped = jumped.flapped && !player.flapped
   return {
     player: moved,

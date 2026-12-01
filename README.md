@@ -35,7 +35,8 @@ The flap always gives its full hop, even if you release the button quickly.
 It makes a soft flutter that paints the cave near you, and a hunter can hear it.
 When you land, you can flap again.
 
-Push into a wall in the air to slide slowly down it.
+Push into a wall in the air to cling to it.
+The wanderer grips the wall with both hands, braces one foot on it, and slides down very slowly.
 Jump while you slide down a wall to kick up and away from it.
 Each kick gives the flap back, thus you can climb between two walls.
 A kick taps the wall and sends a small sonar wave, but a kick off Velvet Moss is silent.

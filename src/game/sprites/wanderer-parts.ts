@@ -27,7 +27,8 @@ const ears = (path: Path2D, pose: Pose, joints: Joints) => {
 
 const wings = (path: Path2D, pose: Pose, joints: Joints) => {
   const { neck } = joints
-  const drift = pose.grounded ? Math.sin(pose.time * 2) * 0.6 : Math.sin(pose.time * 18) * 3
+  const folded = pose.grounded || pose.cling
+  const drift = folded ? Math.sin(pose.time * 2) * 0.6 : Math.sin(pose.time * 18) * 3
   const stroke = Math.cos((1 - pose.beat) * Math.PI) * 11 * Math.min(1, pose.beat * 3)
   const flap = pose.beat > 0 ? stroke : drift
   const reach = 11 + pose.beat * 5

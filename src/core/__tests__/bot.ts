@@ -41,7 +41,7 @@ const needsKick = (game: Game): boolean => {
   const tall = (x: number) =>
     solidAt(game, x, player.y + player.h / 2) && solidAt(game, x, player.y - 40)
   const beside = tall(player.x + player.w + 2) || tall(player.x - 3)
-  return !player.grounded && player.vy > 120 && beside
+  return !player.grounded && (player.cling !== 0 || player.vy > 120) && beside
 }
 
 const needsJump = (game: Game, ahead: number): boolean => {
