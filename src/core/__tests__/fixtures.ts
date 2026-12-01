@@ -28,6 +28,7 @@ export const room: Level = {
   chimes: [{ x: 300, y: 200, radius: 16 }],
   enemies: [{ x: 800, y: 460, minX: 740, maxX: 960 }],
   eyes: [],
+  spiders: [],
   key: { root: 0, mode: 'minor' },
   exit: { x: 900, y: 415, w: 44, h: 85 },
 }

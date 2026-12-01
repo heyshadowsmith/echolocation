@@ -1,4 +1,4 @@
-import type { Game, GameEvent } from '@/core/types'
+import type { Creature, Game, GameEvent } from '@/core/types'
 
 export interface Moment {
   at: number
@@ -8,11 +8,20 @@ export interface Moment {
 export interface Remains {
   x: number
   y: number
-  creature: 'hunter' | 'eye'
+  creature: Creature
   at: number
 }
 
 export const remainsLife = 1.6
+
+export interface Rubble {
+  x: number
+  y: number
+  w: number
+  at: number
+}
+
+export const rubbleLife = 1.2
 
 export interface Anim {
   idle: number
@@ -25,6 +34,7 @@ export interface Anim {
   flinch: Moment
   flap: Moment
   remains: readonly Remains[]
+  rubble: readonly Rubble[]
   lastVx: number
   lastTime: number
 }
@@ -42,6 +52,7 @@ export const createAnim = (): Anim => ({
   flinch: never,
   flap: never,
   remains: [],
+  rubble: [],
   lastVx: 0,
   lastTime: 0,
 })
@@ -52,6 +63,9 @@ const remember = (anim: Anim, event: GameEvent, game: Game) => {
   if (event.kind === 'throw') anim.throw = { at, value: 1 }
   if (event.kind === 'flap') anim.flap = { at, value: 1 }
   if (event.kind === 'kick') anim.flip = { at, value: 1 }
+  if (event.kind === 'collapse') {
+    anim.rubble = [...anim.rubble, { x: event.x, y: event.y, w: event.w, at }]
+  }
   if (event.kind === 'slain') {
     anim.remains = [...anim.remains, { x: event.x, y: event.y, creature: event.creature, at }]
   }
@@ -79,6 +93,7 @@ export const stepAnim = (anim: Anim, game: Game, dt: number) => {
   if (braking) anim.skid = { at: game.time, value: 1 }
   if (player.grounded && game.time - anim.flip.at > 0.1) anim.flip = never
   anim.remains = anim.remains.filter((item) => game.time - item.at < remainsLife)
+  anim.rubble = anim.rubble.filter((item) => game.time - item.at < rubbleLife)
   anim.lastVx = player.vx
   anim.lastTime = game.time
 }

@@ -16,7 +16,7 @@ import {
   type Roll,
 } from './chunks'
 import { mix, unit } from './random'
-import { shaftChunk, towerChunk, wellChunk } from './wall-chunks'
+import { crumbleChunk, shaftChunk, towerChunk, wellChunk } from './wall-chunks'
 import { bounds } from './stages'
 import type { Key, Level, ModeName, Platform } from './types'
 
@@ -35,6 +35,7 @@ export type ChunkKind =
   | 'shaft'
   | 'tower'
   | 'well'
+  | 'crumble'
 
 const height = 1300
 const start: Cursor = { x: 330, y: 600 }
@@ -54,6 +55,7 @@ const builders: Readonly<Record<ChunkKind, (cursor: Cursor, roll: Roll) => Piece
   shaft: shaftChunk,
   tower: towerChunk,
   well: wellChunk,
+  crumble: crumbleChunk,
 }
 
 const weightsFor = (depth: number, index: number): readonly (readonly [ChunkKind, number])[] => {
@@ -73,6 +75,7 @@ const weightsFor = (depth: number, index: number): readonly (readonly [ChunkKind
     ['shaft', index > 0 ? 1 : 0],
     ['tower', depth >= 3 && index > 0 ? 0.8 : 0],
     ['well', depth >= 2 && index > 0 ? 0.8 : 0],
+    ['crumble', depth >= 2 ? 1 : 0],
   ]
 }
 
@@ -151,6 +154,7 @@ export const generateLevel = (seed: number, depth: number): Level => {
     chimes: pieces.flatMap((item) => item.chimes),
     enemies: pieces.flatMap((item) => item.enemies),
     eyes: pieces.flatMap((item) => item.eyes),
+    spiders: pieces.flatMap((item) => item.spiders),
     key: keyFor(levelSeed, depth),
     exit,
   }

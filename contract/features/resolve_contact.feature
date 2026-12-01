@@ -21,6 +21,14 @@ Feature: Resolve a contact of the player
       | cause |
       | eye   |
 
+  Scenario: A wall spider kills the player
+    When I run "resolve_contact" with:
+      | material |
+      | spider   |
+    Then the output is "perished":
+      | cause  |
+      | spider |
+
   Scenario: The Exit Threshold lets the player leave
     When I run "resolve_contact" with:
       | material |

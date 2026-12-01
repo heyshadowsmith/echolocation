@@ -1,6 +1,8 @@
 import {
   descendChunk,
   ground,
+  landing,
+  type Pads,
   highest,
   level,
   piece,
@@ -9,8 +11,8 @@ import {
   type Piece,
   type Roll,
 } from './chunks'
-import { between } from './random'
-import type { Platform } from './types'
+import { between, unit } from './random'
+import type { Platform, SpiderSpot } from './types'
 
 interface Climb {
   rise: number
@@ -43,7 +45,12 @@ const climb = (cursor: Cursor, roll: Roll, shape: Climb): Piece => {
         spikes(cursor.x + run, cliff - cursor.x - run, roll),
       ]
     : [ground({ x: cursor.x, y, w: cliff - cursor.x }, roll)]
-  return piece([...floor, pillar, ground({ x: cliff, y: top, w }, roll)], { x: cliff + w, y: top })
+  const lurking = roll.hard >= 0.6 && unit(roll.seed, 7) < 0.6
+  const spider: SpiderSpot = { x: cliff, y: top + 40, side: -1, minY: top + 15, maxY: y - 12 }
+  return {
+    ...piece([...floor, pillar, ground({ x: cliff, y: top, w }, roll)], { x: cliff + w, y: top }),
+    spiders: lurking ? [spider] : [],
+  }
 }
 
 export const shaftChunk = (cursor: Cursor, roll: Roll): Piece =>
@@ -54,3 +61,18 @@ export const towerChunk = (cursor: Cursor, roll: Roll): Piece =>
 
 export const wellChunk = (cursor: Cursor, roll: Roll): Piece =>
   climb(cursor, roll, { rise: 270, floor: 'spikes' })
+
+const shaky = (cursor: Cursor, roll: Roll): Pads =>
+  Array.from({ length: unit(roll.seed, 9) < 0.5 ? 4 : 5 }).reduce<Pads>(
+    (state, _, index) => {
+      const gap = Math.round(between(roll.seed, 10 + index, 70, 90))
+      const y = level(state.end.y + between(roll.seed, 20 + index, -30, 15))
+      const w = Math.round(between(roll.seed, 30 + index, 85, 100))
+      const ledge: Platform = { x: state.end.x + gap, y, w, h: 18, mat: 'stone', crumble: true }
+      return { pads: [...state.pads, ledge], end: { x: ledge.x + w, y } }
+    },
+    { pads: [], end: cursor },
+  )
+
+export const crumbleChunk = (cursor: Cursor, roll: Roll): Piece =>
+  landing(cursor, shaky(cursor, roll), roll)

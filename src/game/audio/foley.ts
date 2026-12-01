@@ -3,7 +3,7 @@ import { grid } from '@/core/music'
 import type { GameEvent, Point } from '@/core/types'
 import { placeAt, placementOf, type Mixer } from './mixer'
 import { playFanfare } from './fanfare'
-import { playCry } from './cries'
+import { crackle, playWorld } from './rocks'
 import { beat, bowed, felt, marimba, playNote } from './instruments'
 import { burst, tone } from './voices'
 
@@ -91,6 +91,7 @@ const wetness: Readonly<Record<SoundEvent['verb'], number>> = {
   roll: 0.4,
   flap: 0.6,
   cry: 1,
+  crack: 0.5,
 }
 
 const echoLevel: Readonly<Record<SoundEvent['verb'], number>> = {
@@ -103,6 +104,7 @@ const echoLevel: Readonly<Record<SoundEvent['verb'], number>> = {
   roll: 0,
   flap: 0.08,
   cry: 0.2,
+  crack: 0.1,
 }
 
 const echoes = (mixer: Mixer, out: AudioNode, event: SoundEvent) => {
@@ -151,6 +153,10 @@ const playSound = (mixer: Mixer, event: SoundEvent, listener: Point) => {
       flutter(mixer, out, vary)
       return
     }
+    case 'crack': {
+      crackle(mixer, out, vary)
+      return
+    }
     case 'cry':
   }
 }
@@ -188,6 +194,18 @@ const death = (mixer: Mixer) => {
   for (const degree of [-5, -3, -1]) felt(mixer, out, { at, degree, peak: 0.22 })
 }
 
+const ending = (mixer: Mixer, kind: 'death' | 'escape') => {
+  if (kind === 'death') death(mixer)
+  else playFanfare(mixer)
+}
+
+const swish = (
+  mixer: Mixer,
+  sound: { frequency: number; length: number; peak: number; wet: number },
+) => {
+  burst(mixer, near(mixer, sound.wet), { filter: 'bandpass', ...sound })
+}
+
 export const playEvent = (mixer: Mixer, event: GameEvent, listener: Point) => {
   switch (event.kind) {
     case 'sound': {
@@ -212,38 +230,24 @@ export const playEvent = (mixer: Mixer, event: GameEvent, listener: Point) => {
       return
     }
     case 'jump': {
-      burst(mixer, near(mixer, 0.1), {
-        filter: 'bandpass',
-        frequency: 700,
-        length: 0.12,
-        peak: 0.12,
-      })
+      swish(mixer, { frequency: 700, length: 0.12, peak: 0.12, wet: 0.1 })
       return
     }
     case 'throw': {
-      burst(mixer, near(mixer, 0.2), {
-        filter: 'bandpass',
-        frequency: 1500,
-        length: 0.09,
-        peak: 0.18,
-      })
+      swish(mixer, { frequency: 1500, length: 0.09, peak: 0.18, wet: 0.2 })
       return
     }
-    case 'slain': {
-      playCry(mixer, event, listener)
+    case 'slain':
+    case 'collapse':
+    case 'skitter': {
+      playWorld(mixer, event, listener)
       return
     }
-    case 'death': {
-      death(mixer)
-      return
-    }
+    case 'death':
     case 'escape': {
-      playFanfare(mixer)
+      ending(mixer, event.kind)
       return
     }
-    case 'flap':
-    case 'kick':
-    case 'resonance':
-    case 'violation':
+    default:
   }
 }

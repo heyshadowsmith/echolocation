@@ -123,6 +123,7 @@ const strength: Readonly<Record<Wave['verb'], number>> = {
   roll: 0.4,
   flap: 0.45,
   cry: 1,
+  crack: 0.5,
 }
 
 const colorOf = (verb: Wave['verb']): string => {

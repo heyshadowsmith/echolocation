@@ -1,7 +1,7 @@
 export type PlatformMaterial = 'stone' | 'moss' | 'hazard'
 export type InkMaterial = PlatformMaterial | 'chime' | 'exit'
 export type SoundVerb =
-  'footstep' | 'landing' | 'tap' | 'clap' | 'pebble' | 'chime' | 'roll' | 'flap' | 'cry'
+  'footstep' | 'landing' | 'tap' | 'clap' | 'pebble' | 'chime' | 'roll' | 'flap' | 'cry' | 'crack'
 export type SoundSurface = 'stone' | 'moss' | 'air'
 
 export interface Point {
@@ -16,6 +16,7 @@ export interface Box extends Point {
 
 export interface Platform extends Box {
   mat: PlatformMaterial
+  crumble?: true
 }
 
 export interface ChimeSpot extends Point {
@@ -30,6 +31,12 @@ export interface HunterSpot extends Point {
 export interface EyeSpot extends Point {
   minX: number
   maxX: number
+}
+
+export interface SpiderSpot extends Point {
+  side: -1 | 1
+  minY: number
+  maxY: number
 }
 
 export type ModeName = 'minor' | 'dorian' | 'phrygian' | 'lydian' | 'wholetone'
@@ -49,6 +56,7 @@ export interface Level {
   chimes: readonly ChimeSpot[]
   enemies: readonly HunterSpot[]
   eyes: readonly EyeSpot[]
+  spiders: readonly SpiderSpot[]
   key: Key
   exit: Box
 }
@@ -132,6 +140,20 @@ export interface Eye extends EyeSpot {
   revealed: number
 }
 
+export interface Spider extends SpiderSpot {
+  dir: 1 | -1
+  mode: 'crawl' | 'rush' | 'wait'
+  targetY: number
+  timer: number
+  revealed: number
+}
+
+export interface Ledge {
+  platform: Platform
+  state: 'whole' | 'cracking' | 'fallen'
+  timer: number
+}
+
 export interface Chime extends ChimeSpot {
   remaining: number
   pulseTimer: number
@@ -141,6 +163,7 @@ export interface Chime extends ChimeSpot {
 export type Pending =
   | { kind: 'alert'; at: number; hunter: number; target: Point }
   | { kind: 'strike'; at: number; chime: number; verb: SoundVerb }
+  | { kind: 'skitter'; at: number; spider: number; target: Point }
 
 export type GameEvent =
   | {
@@ -159,12 +182,16 @@ export type GameEvent =
   | { kind: 'flap' }
   | { kind: 'kick' }
   | { kind: 'throw' }
-  | { kind: 'slain'; creature: 'hunter' | 'eye'; x: number; y: number }
+  | { kind: 'slain'; creature: Creature; x: number; y: number }
+  | { kind: 'skitter'; x: number; y: number }
+  | { kind: 'collapse'; x: number; y: number; w: number }
   | { kind: 'death'; cause: string }
   | { kind: 'escape' }
   | { kind: 'violation'; message: string }
 
 type Status = 'playing' | 'dead' | 'escaped'
+
+export type Creature = 'hunter' | 'eye' | 'spider'
 
 export interface Sound extends Point {
   verb: SoundVerb
@@ -181,6 +208,8 @@ export interface Game {
   player: Player
   hunters: readonly Hunter[]
   eyes: readonly Eye[]
+  spiders: readonly Spider[]
+  ledges: readonly Ledge[]
   pebbles: readonly Pebble[]
   chimes: readonly Chime[]
   waves: readonly Wave[]

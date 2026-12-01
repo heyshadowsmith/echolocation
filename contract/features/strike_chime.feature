@@ -30,6 +30,7 @@ Feature: Strike a Resonance Chime
       | roll     |
       | flap     |
       | cry      |
+      | crack    |
 
   Scenario: A strike request needs a verb
     When I run "strike_chime" with:

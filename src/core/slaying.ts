@@ -1,10 +1,11 @@
 import { eyeBox } from './eyes'
 import { centerOf, overlaps } from './geometry'
 import { pebbleBox } from './pebbles'
-import type { Game, GameEvent, Pebble, Pending, Point, Sound } from './types'
+import { spiderBox, spiderCenter } from './spiders'
+import type { Creature, Game, GameEvent, Pebble, Pending, Point, Sound } from './types'
 
 interface Kill {
-  creature: 'hunter' | 'eye'
+  creature: Creature
   index: number
   at: Point
 }
@@ -21,7 +22,12 @@ const victimOf = (game: Game, pebble: Pebble): Kill | undefined => {
   if (found !== undefined) return { creature: 'hunter', index: hunter, at: centerOf(found) }
   const eye = game.eyes.findIndex((target) => overlaps(box, eyeBox(target)))
   const rolling = game.eyes[eye]
-  return rolling === undefined ? undefined : { creature: 'eye', index: eye, at: rolling }
+  if (rolling !== undefined) return { creature: 'eye', index: eye, at: rolling }
+  const spider = game.spiders.findIndex((target) => overlaps(box, spiderBox(target)))
+  const crawling = game.spiders[spider]
+  return crawling === undefined
+    ? undefined
+    : { creature: 'spider', index: spider, at: spiderCenter(crawling) }
 }
 
 const forget = (pending: readonly Pending[], index: number): readonly Pending[] =>
@@ -31,14 +37,34 @@ const forget = (pending: readonly Pending[], index: number): readonly Pending[] 
     return [item.hunter > index ? { ...item, hunter: item.hunter - 1 } : item]
   })
 
-const remove = (game: Game, kill: Kill): Game =>
-  kill.creature === 'hunter'
-    ? {
+const forgetSpider = (pending: readonly Pending[], index: number): readonly Pending[] =>
+  pending.flatMap<Pending>((item) => {
+    if (item.kind !== 'skitter') return [item]
+    if (item.spider === index) return []
+    return [item.spider > index ? { ...item, spider: item.spider - 1 } : item]
+  })
+
+const remove = (game: Game, kill: Kill): Game => {
+  switch (kill.creature) {
+    case 'hunter': {
+      return {
         ...game,
         hunters: game.hunters.filter((_, at) => at !== kill.index),
         pending: forget(game.pending, kill.index),
       }
-    : { ...game, eyes: game.eyes.filter((_, at) => at !== kill.index) }
+    }
+    case 'eye': {
+      return { ...game, eyes: game.eyes.filter((_, at) => at !== kill.index) }
+    }
+    case 'spider': {
+      return {
+        ...game,
+        spiders: game.spiders.filter((_, at) => at !== kill.index),
+        pending: forgetSpider(game.pending, kill.index),
+      }
+    }
+  }
+}
 
 const cryOf = (kill: Kill): Sound => ({ ...kill.at, verb: 'cry', surface: 'air', intensity: 1 })
 

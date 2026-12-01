@@ -2,10 +2,12 @@ import { resolveContacts } from './contacts'
 import { createEye, stepEye } from './eyes'
 import { centerOf } from './geometry'
 import { alertHunter, createHunter, stepHunter, touchedByWave } from './hunters'
+import { createLedges, stepLedges } from './ledges'
 import { stepPebble } from './pebbles'
 import { createPlayer, stepPlayer } from './player'
 import { strikeCreatures } from './slaying'
 import { inkLife } from './sonar'
+import { alertSpider, createSpider, spiderCenter, stepSpider } from './spiders'
 import { emitSound, emitSounds, strikeChime } from './sounds'
 import { cooledDown, steeringOf, stepAim } from './throwing'
 import { tuning } from './tuning'
@@ -22,6 +24,8 @@ export const createGame = (level: Level, deaths: number): Game =>
       player: createPlayer(level.spawn),
       hunters: level.enemies.map((spot) => createHunter(spot)),
       eyes: level.eyes.map((spot) => createEye(spot)),
+      spiders: level.spiders.map((spot) => createSpider(spot)),
+      ledges: createLedges(level),
       pebbles: [],
       chimes: level.chimes.map((spot) => ({ ...spot, remaining: 0, pulseTimer: 0, revealed: 0 })),
       waves: [],
@@ -127,8 +131,22 @@ const actEyes = (game: Game, dt: number): Game => {
   )
 }
 
+const skitter = (game: Game, item: Extract<Pending, { kind: 'skitter' }>): Game => {
+  const heard = game.spiders[item.spider]
+  if (heard === undefined) return game
+  const event: GameEvent = { kind: 'skitter', ...spiderCenter(heard) }
+  return {
+    ...game,
+    spiders: game.spiders.map((spider, index) =>
+      index === item.spider ? alertSpider(spider, item.target) : spider,
+    ),
+    events: [...game.events, event],
+  }
+}
+
 const settle = (game: Game, item: Pending): Game => {
   if (item.kind === 'strike') return strikeChime(game, item.chime, item.verb)
+  if (item.kind === 'skitter') return skitter(game, item)
   const heard = game.hunters[item.hunter]
   const hunter = heard === undefined ? item.target : centerOf(heard)
   const event: GameEvent = { kind: 'alert', x: item.target.x, y: item.target.y, hunter }
@@ -160,8 +178,14 @@ const actHunters = (game: Game, dt: number): Game => {
   }
 }
 
+const actLedges = (game: Game, dt: number): Game => {
+  const step = stepLedges(game, dt)
+  return emitSounds(step.game, step.sounds)
+}
+
 const actWorld = (game: Game, dt: number): Game => ({
   ...actHunters(game, dt),
+  spiders: game.spiders.map((spider) => stepSpider(spider, game.waves, game.time, dt)),
   exitLit: touchedByWave(
     centerOf(game.level.exit),
     game.waves.filter((wave) => wave.verb !== 'chime'),
@@ -179,6 +203,7 @@ const actWorld = (game: Game, dt: number): Game => ({
 export const stepGame = (game: Game, controls: Controls, dt: number): Game => {
   const fresh: Game = { ...game, time: game.time + dt, events: [] }
   if (game.status !== 'playing') return { ...fresh, statusTime: game.statusTime + dt }
-  const acted = actEyes(actChimes(actPebbles(actPlayer(fresh, controls, dt), dt), dt), dt)
+  const played = actPebbles(actPlayer(fresh, controls, dt), dt)
+  const acted = actLedges(actEyes(actChimes(played, dt), dt), dt)
   return resolveContacts(actWorld(actPending(acted), dt))
 }

@@ -9,7 +9,8 @@ import { createPaper } from './paper'
 import { drawEye } from './sprites/eye'
 import { drawHunter } from './sprites/hunter'
 import { drawPlayer } from './sprites/player'
-import { drawRemains } from './sprites/remains'
+import { drawRemains, drawRubble } from './sprites/remains'
+import { drawSpider } from './sprites/spider'
 
 type Context = CanvasRenderingContext2D
 
@@ -113,7 +114,9 @@ export const render = (context: Context, game: Game, frame: Frame) => {
   drawChimes(context, game)
   for (const hunter of game.hunters) drawHunterOf(context, hunter, game.time)
   for (const eye of game.eyes) drawEye(context, eye)
+  for (const spider of game.spiders) drawSpider(context, spider)
   drawRemains(context, frame.anim.remains, game.time)
+  drawRubble(context, { rubble: frame.anim.rubble, ledges: game.ledges, time: game.time })
   drawPebbles(context, game)
   drawAim(context, game)
   drawPlayer(context, game, frame.anim, inkOf('stone').color)

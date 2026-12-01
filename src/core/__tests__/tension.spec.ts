@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createEye } from '../eyes'
+import { createSpider } from '../spiders'
 import { tensionOf } from '../tension'
 import type { Game } from '../types'
 import { quietRoom, room, settled } from './fixtures'
@@ -13,6 +14,13 @@ const withHunterMode = (game: Game, mode: 'charge' | 'search'): Game => ({
 })
 
 describe('tensionOf', () => {
+  it('rises near a spider, and rises high while a spider rushes', () => {
+    const spider = createSpider({ x: 140, y: 470, side: -1, minY: 300, maxY: 480 })
+    const near = { ...calm, spiders: [spider] }
+    const rushing = { ...calm, spiders: [{ ...spider, mode: 'rush' as const }] }
+    expect([tensionOf(near) > 0, tensionOf(rushing)]).toStrictEqual([true, 0.8])
+  })
+
   it('is calm with nothing around', () => {
     expect(tensionOf(calm)).toBe(0)
   })

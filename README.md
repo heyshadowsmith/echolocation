@@ -55,6 +55,14 @@ A rolling eye clatters as it rolls along its floor, and each clatter lights the 
 The eye does not see you or hear you, but if it touches you, you die.
 On Velvet Moss its clatter stops, thus it rolls in the dark.
 
+A wall spider clings to the face of a cliff in the deeper climbs, and it crawls slowly up and down.
+It is blind, but it hears like a hunter: when a sound reaches it, it rushes along its wall to the height of that sound.
+If you touch a spider, you die, thus watch for it before you cling or kick.
+
+Some stone ledges crumble.
+When you land on one, it cracks with a small sound that paints it, and it falls a moment later.
+After a few seconds, it comes back.
+
 A pebble is also your only weapon.
 If a pebble hits a hunter or a rolling eye, the creature dies.
 Its death makes a loud cry with a sonar radius of 480 px, and the cave flashes crimson.
@@ -106,6 +114,9 @@ Three kinds of climbs need wall jumps.
 A shaft is a cliff with a stone pillar that hangs near it, and you kick between them to the top.
 A tower is a taller shaft, from depth 3.
 A well is a shaft over a spike pit, from depth 2, thus a fall is fatal.
+
+From depth 3, a spider can guard the cliff of a climb.
+From depth 2, bridges of crumbling ledges cross spike pits, and some stepping stones crumble too.
 Each gap and step stays in the limits of a jump, a flap or a wall kick.
 A test runs a bot through 144 generated caverns, and the bot must finish each one.
 

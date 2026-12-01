@@ -10,7 +10,7 @@ import { finishes, settle } from './bot'
 const seeds = Array.from({ length: 24 }, (_, index) => mix(2026, index))
 const depths = [1, 2, 3, 4, 6, 8]
 const levels = seeds.flatMap((seed) => depths.map((depth) => generateLevel(seed, depth)))
-const withoutHunters = (cavern: Level): Level => ({ ...cavern, enemies: [], eyes: [] })
+const withoutHunters = (cavern: Level): Level => ({ ...cavern, enemies: [], eyes: [], spiders: [] })
 
 describe('random', () => {
   it('gives the same number for the same seed and salt', () => {
@@ -46,7 +46,7 @@ describe('chunkKind', () => {
       ),
     )
 
-  it('keeps hunters, chime gauntlets, towers and wells out of the first depth', () => {
+  it('keeps hunters, chime gauntlets, towers, wells and crumbling bridges out of the first depth', () => {
     expect(kinds(1)).toStrictEqual(
       new Set([
         'run',
@@ -80,6 +80,7 @@ describe('chunkKind', () => {
         'shaft',
         'tower',
         'well',
+        'crumble',
       ]),
     )
   })
@@ -154,6 +155,18 @@ describe('generateLevel', () => {
       ),
     )
     expect(stranded).toStrictEqual([])
+  })
+
+  it('hangs each spider on the face of a stone cliff, deeper down', () => {
+    const spiders = levels.flatMap((cavern) =>
+      cavern.spiders.map((spider) => ({ spider, platforms: cavern.platforms })),
+    )
+    const loose = spiders.filter(({ spider, platforms }) =>
+      platforms.every(
+        (item) => !(item.x === spider.x && item.y <= spider.minY && item.y + item.h >= spider.maxY),
+      ),
+    )
+    expect([spiders.length > 0, loose]).toStrictEqual([true, []])
   })
 
   it('starts the player on solid ground', () => {

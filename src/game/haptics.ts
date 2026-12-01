@@ -18,6 +18,9 @@ const patternOf = (event: GameEvent): Pattern => {
     case 'kick': {
       return [7]
     }
+    case 'collapse': {
+      return [25]
+    }
     case 'slain': {
       return [30, 30, 50]
     }

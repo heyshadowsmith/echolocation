@@ -1,4 +1,5 @@
 import { centerOf, distance } from './geometry'
+import { spiderCenter } from './spiders'
 import type { Game } from './types'
 
 const hunterReach = 320
@@ -13,5 +14,10 @@ export const tensionOf = (game: Game): number => {
     return Math.max(0, 0.35 * (1 - gap / hunterReach))
   })
   const eyes = game.eyes.map((eye) => Math.max(0, 0.5 * (1 - distance(eye, center) / eyeReach)))
-  return Math.max(0, ...hunters, ...eyes)
+  const spiders = game.spiders.map((spider) =>
+    spider.mode === 'rush'
+      ? 0.8
+      : Math.max(0, 0.5 * (1 - distance(spiderCenter(spider), center) / eyeReach)),
+  )
+  return Math.max(0, ...hunters, ...eyes, ...spiders)
 }

@@ -3,6 +3,7 @@ import { runOperation } from './contract/domain.generated'
 import { centerOf, distance } from './geometry'
 import { echoNotes } from './music'
 import { sonarStrokes } from './sonar'
+import { spiderCenter } from './spiders'
 import { tuning } from './tuning'
 import type { Game, GameEvent, Pending, Point, Sound, SoundVerb } from './types'
 
@@ -17,23 +18,47 @@ const violation = (
 const arrival = (game: Game, origin: Point, target: Point): number =>
   game.time + distance(origin, target) / tuning.waveSpeed
 
-const hunterAlerts = (game: Game, sound: Sound, radius: number): readonly (Pending | GameEvent)[] =>
-  game.hunters.flatMap<Pending | GameEvent>((hunter, index) => {
-    const center = centerOf(hunter)
-    const result = runOperation(acoustics, 'hear_ripple', {
-      hunter_x: center.x,
-      hunter_y: center.y,
-      origin_x: sound.x,
-      origin_y: sound.y,
-      player_x: game.player.x,
-      player_y: game.player.y,
-      radius,
-    })
-    if (!result.ok) return [violation('hear_ripple', result.failures)]
-    if (result.output === 'unheard') return []
-    const target = { x: result.value.target_x, y: result.value.target_y }
-    return [{ kind: 'alert', at: arrival(game, sound, center), hunter: index, target } as const]
+interface Ear {
+  center: Point
+  alarm: (at: number, target: Point) => Pending
+}
+
+const listen = (
+  game: Game,
+  sound: Sound,
+  radius: number,
+  ear: Ear,
+): readonly (Pending | GameEvent)[] => {
+  const result = runOperation(acoustics, 'hear_ripple', {
+    hunter_x: ear.center.x,
+    hunter_y: ear.center.y,
+    origin_x: sound.x,
+    origin_y: sound.y,
+    player_x: game.player.x,
+    player_y: game.player.y,
+    radius,
   })
+  if (!result.ok) return [violation('hear_ripple', result.failures)]
+  if (result.output === 'unheard') return []
+  const target = { x: result.value.target_x, y: result.value.target_y }
+  return [ear.alarm(arrival(game, sound, ear.center), target)]
+}
+
+const hunterAlerts = (game: Game, sound: Sound, radius: number): readonly (Pending | GameEvent)[] =>
+  game.hunters.flatMap((hunter, index) =>
+    listen(game, sound, radius, {
+      center: centerOf(hunter),
+      alarm: (at, target) => ({ kind: 'alert', at, hunter: index, target }),
+    }),
+  )
+
+const spiderAlerts = (game: Game, sound: Sound, radius: number): readonly (Pending | GameEvent)[] =>
+  game.spiders.flatMap((spider, index) =>
+    listen(game, sound, radius, {
+      center: spiderCenter(spider),
+      alarm: (at, target) => ({ kind: 'skitter', at, spider: index, target }),
+    }),
+  )
 
 const chimeStrikes = (game: Game, sound: Sound, radius: number): readonly Pending[] =>
   game.chimes.flatMap((chime, index) =>
@@ -58,7 +83,11 @@ const ripple = (game: Game, sound: Sound, radius: number): Game => {
   const reactions =
     sound.verb === 'roll'
       ? []
-      : [...hunterAlerts(game, sound, radius), ...chimeStrikes(game, sound, radius)]
+      : [
+          ...hunterAlerts(game, sound, radius),
+          ...spiderAlerts(game, sound, radius),
+          ...chimeStrikes(game, sound, radius),
+        ]
   const painted = sonarStrokes(game.level.platforms, emission)
   const notes = echoNotes(painted, game.time, game.level.key)
   const event: GameEvent = {

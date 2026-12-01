@@ -1,6 +1,13 @@
 import { clamp } from './geometry'
 import { between, unit } from './random'
-import type { ChimeSpot, EyeSpot, HunterSpot, Platform, PlatformMaterial } from './types'
+import type {
+  ChimeSpot,
+  EyeSpot,
+  HunterSpot,
+  Platform,
+  PlatformMaterial,
+  SpiderSpot,
+} from './types'
 
 export interface Cursor {
   x: number
@@ -18,6 +25,7 @@ export interface Piece {
   chimes: readonly ChimeSpot[]
   enemies: readonly HunterSpot[]
   eyes: readonly EyeSpot[]
+  spiders: readonly SpiderSpot[]
   end: Cursor
 }
 
@@ -54,6 +62,7 @@ export const piece = (platforms: readonly Platform[], end: Cursor): Piece => ({
   chimes: [],
   enemies: [],
   eyes: [],
+  spiders: [],
   end,
 })
 
@@ -88,7 +97,7 @@ export const pitChunk = (cursor: Cursor, roll: Roll): Piece => {
   })
 }
 
-interface Pads {
+export interface Pads {
   pads: readonly Platform[]
   end: Cursor
 }
@@ -99,13 +108,21 @@ const padsAcross = (cursor: Cursor, roll: Roll, count: number): Pads =>
       const gap = between(roll.seed, 10 + index, 55, 70 + 15 * roll.hard)
       const y = level(state.end.y + between(roll.seed, 20 + index, -45, 35))
       const w = Math.round(between(roll.seed, 30 + index, 80, 110))
-      const pad: Platform = { x: Math.round(state.end.x + gap), y, w, h: 18, mat: 'stone' }
+      const shaky = unit(roll.seed, 90 + index) < roll.hard * 0.5
+      const pad: Platform = {
+        x: Math.round(state.end.x + gap),
+        y,
+        w,
+        h: 18,
+        mat: 'stone',
+        ...(shaky ? { crumble: true as const } : {}),
+      }
       return { pads: [...state.pads, pad], end: { x: pad.x + w, y } }
     },
     { pads: [], end: cursor },
   )
 
-const landing = (cursor: Cursor, pads: Pads, roll: Roll): Piece => {
+export const landing = (cursor: Cursor, pads: Pads, roll: Roll): Piece => {
   const gap = Math.round(between(roll.seed, 40, 60, 85))
   const y = level(pads.end.y + between(roll.seed, 41, -40, 50))
   const w = Math.round(between(roll.seed, 42, 200, 300))
@@ -172,6 +189,7 @@ export const hunterChunk = (cursor: Cursor, roll: Roll): Piece => {
     chimes: [],
     enemies: [hunter],
     eyes: [],
+    spiders: [],
     end: { x: corridor + w + 70, y },
   }
 }
@@ -196,6 +214,7 @@ export const eyeChunk = (cursor: Cursor, roll: Roll): Piece => {
     chimes: [],
     enemies: [],
     eyes: [eye],
+    spiders: [],
     end: { x: cursor.x + w, y },
   }
 }
