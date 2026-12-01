@@ -122,7 +122,7 @@ describe('pause', () => {
   it('pauses and resumes a stage', async () => {
     const wrapper = await mountApp()
     await wrapper.findAll('button')[0]?.trigger('click')
-    await wrapper.get('[aria-label="Pause"]').trigger('click')
+    await wrapper.get('[aria-label="Menu"]').trigger('click')
     const paused = wrapper.text().includes('Paused')
     await wrapper
       .findAll('button')
@@ -141,13 +141,38 @@ describe('pause', () => {
     Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true })
   })
 
+  it('restarts the level from the menu, and keeps playing', async () => {
+    const wrapper = await mountApp()
+    await wrapper.findAll('button')[0]?.trigger('click')
+    await wrapper.get('[aria-label="Menu"]').trigger('click')
+    await wrapper
+      .findAll('button')
+      .find((button) => button.text() === 'Restart')
+      ?.trigger('click')
+    expect([wrapper.text().includes('Paused'), wrapper.text()]).toStrictEqual([
+      false,
+      expect.stringContaining('Stage 01 · THE HOLLOW'),
+    ])
+  })
+
+  it('shows the controls in the menu', async () => {
+    const wrapper = await mountApp()
+    await wrapper.findAll('button')[0]?.trigger('click')
+    await wrapper.get('[aria-label="Menu"]').trigger('click')
+    await wrapper
+      .findAll('button')
+      .find((button) => button.text() === 'Controls')
+      ?.trigger('click')
+    expect(wrapper.text()).toContain('hold Space, then release')
+  })
+
   it('goes back to the menu from the pause screen', async () => {
     const wrapper = await mountApp()
     await wrapper.findAll('button')[0]?.trigger('click')
-    await wrapper.get('[aria-label="Pause"]').trigger('click')
+    await wrapper.get('[aria-label="Menu"]').trigger('click')
     await wrapper
       .findAll('button')
-      .find((button) => button.text() === 'Menu')
+      .find((button) => button.text() === 'Main menu')
       ?.trigger('click')
     expect(wrapper.find('h1').text()).toBe('ECHOLOCATION')
   })

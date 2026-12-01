@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
 import MainMenu from '@/components/MainMenu.vue'
-import PauseScreen from '@/components/PauseScreen.vue'
+import GameMenu from '@/components/GameMenu.vue'
 import TouchControls from '@/components/TouchControls.vue'
 import TouchDeck from '@/components/TouchDeck.vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -86,12 +86,21 @@ const pause = () => {
 const resume = () => {
   paused.value = false
   session.value?.resume()
+  menuButton.value?.focus()
 }
 
 const toMenu = () => {
   paused.value = false
   playing.value = false
 }
+
+const restart = () => {
+  paused.value = false
+  session.value?.restart()
+  session.value?.resume()
+}
+
+const menuButton = ref<HTMLButtonElement | null>(null)
 
 const pauseKey = (event: KeyboardEvent) => {
   if (event.code !== 'Escape' && event.code !== 'KeyP') return
@@ -147,12 +156,22 @@ onBeforeUnmount(() => {
 
       <button
         v-if="playing && !escaped && !paused"
+        ref="menuButton"
         type="button"
-        aria-label="Pause"
-        class="absolute top-0 right-0 px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-3 text-xs tracking-[0.25em] text-white/50 uppercase"
+        aria-label="Menu"
+        aria-haspopup="dialog"
+        class="absolute top-[max(0.75rem,env(safe-area-inset-top))] right-3 flex min-h-11 min-w-11 items-center gap-2 rounded-full border border-white/25 bg-[#050505]/70 px-3 text-xs tracking-[0.25em] text-white/80 uppercase hover:border-white/60 hover:text-white focus-visible:border-white focus-visible:outline-none"
         @click="pause"
       >
-        ❚❚
+        <svg viewBox="0 0 16 12" class="h-3 w-4" aria-hidden="true">
+          <path
+            d="M1 1h14M1 6h14M1 11h14"
+            stroke="currentColor"
+            stroke-width="1.6"
+            stroke-linecap="round"
+          />
+        </svg>
+        <span class="max-sm:sr-only">Menu</span>
       </button>
     </div>
 
@@ -177,7 +196,16 @@ onBeforeUnmount(() => {
       @fullscreen="goFullscreen"
     />
 
-    <PauseScreen v-if="paused" @resume="resume" @menu="toMenu" />
+    <GameMenu
+      v-if="paused"
+      :title="title"
+      :touch="device.touch"
+      :fullscreen="device.touch && canFullscreen()"
+      @resume="resume"
+      @restart="restart"
+      @menu="toMenu"
+      @fullscreen="goFullscreen"
+    />
   </main>
 </template>
 

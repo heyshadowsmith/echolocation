@@ -33,6 +33,7 @@ export interface Session {
   start: (stage: number) => void
   pause: () => void
   resume: () => void
+  restart: () => void
   descend: (seed: number) => void
   explore: (seed: number, depth: number) => void
   dispose: () => void
@@ -204,6 +205,11 @@ export const createSession = (canvas: HTMLCanvasElement, report: Report): Sessio
     resume: () => {
       state.paused = false
       synth.resume()
+    },
+    restart: () => {
+      state.won = false
+      load(state, state.game.deaths)
+      publish(state, report)
     },
     dispose: () => {
       cancelAnimationFrame(clock.frame)

@@ -64,7 +64,10 @@ Hold your finger on the button to jump higher.
 Tap or swipe up on the sound pad to pulse, or swipe up and hold to charge a clap.
 Pull back on the sound pad to aim a pebble.
 
-The game stops when you go to another app, and the pause button is at the top right.
+The game stops when you go to another app.
+The **Menu** button at the top right pauses the game.
+From the menu, you can resume, restart the cave, read the controls, or go back to the main menu.
+On a keyboard, `Esc` or `P` opens and closes the menu.
 To play without the browser bar, select **Play fullscreen**, or add the game to your home screen.
 
 ## Stages

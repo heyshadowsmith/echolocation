@@ -2,6 +2,7 @@
 import { Button } from '@ui-sdk/vue/button'
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from '@ui-sdk/vue/collapsible'
 import { stages } from '@/core/stages'
+import ControlList from './ControlList.vue'
 
 const props = defineProps<{
   escaped: boolean
@@ -19,25 +20,6 @@ const emit = defineEmits<{
 }>()
 
 const number = (index: number) => String(index + 1).padStart(2, '0')
-
-const keyboard: readonly (readonly [string, string])[] = [
-  ['Move', 'A and D, or the arrows'],
-  ['Jump', 'W or up'],
-  ['Flap', 'W or up again in the air'],
-  ['Pulse', 'tap Space, E or click'],
-  ['Clap', 'hold Space, then release'],
-  ['Pebble', 'hold F, aim with the arrows, release'],
-  ['Aim', 'or hold the right button and point'],
-]
-
-const touchscreen: readonly (readonly [string, string])[] = [
-  ['Move', 'drag on the left pad'],
-  ['Jump', 'touch the jump button, hold to go higher'],
-  ['Flap', 'touch it again in the air'],
-  ['Pulse', 'tap or swipe up on the sound pad'],
-  ['Clap', 'swipe up and hold, then release'],
-  ['Pebble', 'pull back on the sound pad, release'],
-]
 
 const item =
   'flex h-auto min-h-0 w-full items-baseline justify-start gap-4 rounded-none border-0 border-b border-white/10 bg-transparent px-0 py-3 text-left text-sm leading-normal tracking-widest text-[#F5F5F5] uppercase shadow-none transition-colors hover:border-white/40 hover:bg-transparent hover:text-white focus-visible:border-white/60'
@@ -115,12 +97,7 @@ const item =
           Controls
         </CollapsibleTrigger>
         <CollapsiblePanel>
-          <dl class="mt-4 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-white/60">
-            <template v-for="[action, keys] in props.touch ? touchscreen : keyboard" :key="action">
-              <dt class="tracking-widest text-white/40 uppercase">{{ action }}</dt>
-              <dd>{{ keys }}</dd>
-            </template>
-          </dl>
+          <ControlList class="mt-4" :touch="props.touch" />
         </CollapsiblePanel>
       </Collapsible>
     </div>
