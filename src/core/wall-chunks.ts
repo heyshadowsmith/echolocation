@@ -22,7 +22,7 @@ interface Climb {
 const pillarWidth = 30
 
 const climb = (cursor: Cursor, roll: Roll, shape: Climb): Piece => {
-  if (cursor.y - shape.rise < highest) return descendChunk(cursor, roll)
+  if (cursor.y - shape.rise < highest) return { ...descendChunk(cursor, roll), became: 'descend' }
   const { y } = cursor
   const spiked = shape.floor === 'spikes'
   const run = Math.round(between(roll.seed, 1, 120, 180))
@@ -39,16 +39,13 @@ const climb = (cursor: Cursor, roll: Roll, shape: Climb): Piece => {
     h: bottom - (top - 60),
     mat: 'stone',
   }
-  const floor = spiked
-    ? [
-        ground({ x: cursor.x, y, w: run }, roll),
-        spikes(cursor.x + run, cliff - cursor.x - run, roll),
-      ]
-    : [ground({ x: cursor.x, y, w: cliff - cursor.x }, roll)]
+  const base = ground({ x: cursor.x, y, w: spiked ? run : cliff - cursor.x }, roll)
+  const floor = spiked ? [base, spikes(cursor.x + run, cliff - cursor.x - run, roll)] : [base]
   const lurking = roll.hard >= 0.6 && unit(roll.seed, 7) < 0.6
   const spider: SpiderSpot = { x: cliff, y: top + 40, side: -1, minY: top + 15, maxY: y - 12 }
+  const summit = ground({ x: cliff, y: top, w }, roll)
   return {
-    ...piece([...floor, pillar, ground({ x: cliff, y: top, w }, roll)], { x: cliff + w, y: top }),
+    ...piece([...floor, pillar, summit], { x: cliff + w, y: top }, [base, summit]),
     spiders: lurking ? [spider] : [],
   }
 }

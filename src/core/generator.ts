@@ -15,26 +15,14 @@ import {
   type Piece,
   type Roll,
 } from './chunks'
+import { cavern } from './cavern'
+import { runOperation as runCavern, type ChunkKind } from './contract/cavern/domain.generated'
+import { faultOf, type Judged } from './faults'
 import { mix, unit } from './random'
 import { crumbleChunk, shaftChunk, towerChunk, wellChunk } from './wall-chunks'
-import type { Key, Level, ModeName, Platform } from './types'
+import type { Key, Level, Platform } from './types'
 
-export type ChunkKind =
-  | 'run'
-  | 'pit'
-  | 'stones'
-  | 'moss'
-  | 'gauntlet'
-  | 'hunter'
-  | 'eye'
-  | 'descend'
-  | 'climb'
-  | 'chasm'
-  | 'ledge'
-  | 'shaft'
-  | 'tower'
-  | 'well'
-  | 'crumble'
+export type { ChunkKind } from './contract/cavern/domain.generated'
 
 const height = 1300
 
@@ -63,39 +51,28 @@ const builders: Readonly<Record<ChunkKind, (cursor: Cursor, roll: Roll) => Piece
   crumble: crumbleChunk,
 }
 
-const weightsFor = (depth: number, index: number): readonly (readonly [ChunkKind, number])[] => {
-  const hard = Math.min(1, depth / 5)
-  return [
-    ['run', 3],
-    ['pit', 3],
-    ['stones', 2 + hard * 2],
-    ['moss', 1.5],
-    ['gauntlet', depth >= 2 ? 1 + hard : 0],
-    ['hunter', depth >= 2 && index > 0 ? 1 + depth * 0.3 : 0],
-    ['eye', index > 0 ? 1.4 : 0],
-    ['descend', 2.4],
-    ['climb', 1.2],
-    ['chasm', index > 0 ? 1.2 : 0],
-    ['ledge', index > 0 ? 1.2 : 0],
-    ['shaft', index > 0 ? 1 : 0],
-    ['tower', depth >= 3 && index > 0 ? 0.8 : 0],
-    ['well', depth >= 2 && index > 0 ? 0.8 : 0],
-    ['crumble', depth >= 2 ? 1 : 0],
-  ]
+const kindOf = (seed: number, depth: number, index: number): Judged<ChunkKind> => {
+  const result = runCavern(cavern, 'choose_chunk', {
+    depth,
+    index,
+    pick: unit(seed, index * 31 + 5),
+  })
+  return result.ok
+    ? { value: result.value.kind, faults: [] }
+    : { value: 'run', faults: [faultOf('choose_chunk', result.failures)] }
 }
 
-export const chunkKind = (seed: number, depth: number, index: number): ChunkKind => {
-  const weights = weightsFor(depth, index)
-  const total = weights.reduce((sum, [, weight]) => sum + weight, 0)
-  const target = unit(seed, index * 31 + 5) * total
-  const sums = weights.map((_, at) =>
-    weights.slice(0, at + 1).reduce((sum, [, weight]) => sum + weight, 0),
-  )
-  const chosen = weights[sums.findIndex((sum) => target < sum)] as readonly [ChunkKind, number]
-  return chosen[0]
+export const chunkKind = (seed: number, depth: number, index: number): ChunkKind =>
+  kindOf(seed, depth, index).value
+
+const countOf = (depth: number): Judged<number> => {
+  const result = runCavern(cavern, 'count_chunks', { depth })
+  return result.ok
+    ? { value: result.value.chunks, faults: [] }
+    : { value: 0, faults: [faultOf('count_chunks', result.failures)] }
 }
 
-export const chunkCount = (depth: number): number => Math.min(12, 4 + depth)
+export const chunkCount = (depth: number): number => countOf(depth).value
 
 const adjectives = ['HOLLOW', 'WEEPING', 'SUNKEN', 'QUIET', 'BLIND', 'DRIPPING', 'BROKEN', 'DEEP']
 const nouns = ['VAULT', 'THROAT', 'GALLERY', 'WELL', 'NAVE', 'WARREN', 'CHAMBER', 'RIFT']
@@ -112,28 +89,81 @@ const finale = (
   return [[ledge], { x: cursor.x + 170, y: y - 85, w: 44, h: 85 }, cursor.x + 260 + 30]
 }
 
-const descentModes: readonly ModeName[] = ['minor', 'dorian', 'phrygian']
+const keyOf = (seed: number, depth: number): Judged<Key> => {
+  const result = runCavern(cavern, 'key_of_depth', { depth, pick: unit(seed, 7) })
+  return result.ok
+    ? { value: result.value, faults: [] }
+    : { value: { root: 0, mode: 'minor' }, faults: [faultOf('key_of_depth', result.failures)] }
+}
 
-export const keyFor = (seed: number, depth: number): Key => ({
-  root: ((-depth % 12) + 12) % 12,
-  mode: descentModes[Math.floor(unit(seed, 7) * descentModes.length)] as ModeName,
-})
+export const keyFor = (seed: number, depth: number): Key => keyOf(seed, depth).value
+
+interface Measure {
+  gaps: readonly number[]
+  rises: readonly number[]
+  spans: readonly number[]
+}
+
+const measureOf = (cursor: Cursor, path: readonly Platform[]): Measure =>
+  path.reduce<Measure & { at: Cursor }>(
+    (state, step) => ({
+      gaps: [...state.gaps, step.x - state.at.x],
+      rises: [...state.rises, state.at.y - step.y],
+      spans: [...state.spans, step.w],
+      at: { x: step.x + step.w, y: step.y },
+    }),
+    { gaps: [], rises: [], spans: [], at: cursor },
+  )
+
+interface Placed {
+  kind: ChunkKind
+  depth: number
+  index: number
+  cursor: Cursor
+}
+
+export const checkPiece = (piece: Piece, placed: Placed): readonly string[] => {
+  const { gaps, rises, spans } = measureOf(placed.cursor, piece.path)
+  const result = runCavern(cavern, 'check_chunk', {
+    kind: piece.became ?? placed.kind,
+    depth: placed.depth,
+    index: placed.index,
+    gaps: [...gaps],
+    rises: [...rises],
+    spans: [...spans],
+    hunters: piece.enemies.length,
+    eyes: piece.eyes.length,
+    nests: piece.eyes.filter((eye) => eye.nest === true).length,
+    spiders: piece.spiders.length,
+    chimes: piece.chimes.length,
+  })
+  return result.ok ? [] : [faultOf('check_chunk', result.failures)]
+}
 
 interface Built {
   pieces: readonly Piece[]
   cursor: Cursor
+  faults: readonly string[]
 }
 
 export const generateLevel = (seed: number, depth: number): Level => {
   const levelSeed = mix(seed, depth)
   const hard = Math.min(1, depth / 5)
-  const { pieces, cursor } = Array.from({ length: chunkCount(depth) }).reduce<Built>(
+  const count = countOf(depth)
+  const key = keyOf(levelSeed, depth)
+  const { pieces, cursor, faults } = Array.from({ length: count.value }).reduce<Built>(
     (built, _, index) => {
       const roll: Roll = { seed: mix(levelSeed, index + 1), hard, height }
-      const next = builders[chunkKind(levelSeed, depth, index)](built.cursor, roll)
-      return { pieces: [...built.pieces, next], cursor: next.end }
+      const kind = kindOf(levelSeed, depth, index)
+      const next = builders[kind.value](built.cursor, roll)
+      const checked = checkPiece(next, { kind: kind.value, depth, index, cursor: built.cursor })
+      return {
+        pieces: [...built.pieces, next],
+        cursor: next.end,
+        faults: [...built.faults, ...kind.faults, ...checked],
+      }
     },
-    { pieces: [], cursor: start },
+    { pieces: [], cursor: start, faults: [...count.faults, ...key.faults] },
   )
   const [ledge, exit, width] = finale(cursor, levelSeed)
   return {
@@ -151,7 +181,8 @@ export const generateLevel = (seed: number, depth: number): Level => {
     enemies: pieces.flatMap((item) => item.enemies),
     eyes: pieces.flatMap((item) => item.eyes),
     spiders: pieces.flatMap((item) => item.spiders),
-    key: keyFor(levelSeed, depth),
+    key: key.value,
     exit,
+    faults,
   }
 }

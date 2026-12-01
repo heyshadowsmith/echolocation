@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createGame } from '../game'
 import type { Game, GameEvent, Level, Platform } from '../types'
-import { collect, idle, quietRoom, run } from './fixtures'
+import { collect, eventKinds, idle, quietRoom, run } from './fixtures'
 
 const shaky: Platform = { x: 60, y: 300, w: 120, h: 18, mat: 'stone', crumble: true }
 const level: Level = {
@@ -58,5 +58,20 @@ describe('a crumbling ledge', () => {
     }
     const after = run({ ...waiting, player: { ...waiting.player, y: 295 } }, idle, 1)
     expect(after.ledges[0]?.state).toBe('fallen')
+  })
+})
+
+describe('the cavern contract for ledges', () => {
+  it('reports a ledge that breaks the contract, and keeps it as it was', () => {
+    const game = createGame(level, 0)
+    const odd = {
+      ...game,
+      ledges: game.ledges.map((ledge) => ({ ...ledge, state: 'melted' as 'whole' })),
+    }
+    const after = run(odd, idle, 1)
+    expect([eventKinds(after).includes('violation'), after.ledges[0]?.state]).toStrictEqual([
+      true,
+      'melted',
+    ])
   })
 })

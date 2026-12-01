@@ -1,0 +1,293 @@
+manifest:
+  namespace: echolocation
+  domain: cavern
+  version: 0.1.0
+
+definitions:
+  depth:
+    description: How deep a cavern is in the descent, from 1
+    type: integer
+    rules:
+      - minimum: 1
+
+  index:
+    description: The place of a chunk in a cavern, from 0
+    type: integer
+    rules:
+      - minimum: 0
+
+  pick:
+    description: A random number from 0 to less than 1
+    type: number
+    rules:
+      - minimum: 0
+      - exclusiveMaximum: 1
+
+  count:
+    description: A count of things
+    type: integer
+    rules:
+      - minimum: 0
+
+  length:
+    description: A distance in pixels, which is negative downward for a rise
+    type: number
+
+  lengths:
+    description: Distances in pixels
+    type: array
+    items: length
+
+  seconds:
+    description: A time in seconds, which can be negative when a ledge waits past its time
+    type: number
+
+  step:
+    description: The length of one step of the game in seconds
+    type: number
+    rules:
+      - exclusiveMinimum: 0
+      - maximum: 0.25
+
+  flag:
+    description: A yes or no
+    type: boolean
+
+  chunk_kind:
+    description: A kind of part of a generated cavern
+    type: string
+    rules:
+      - enum:
+          [
+            run,
+            pit,
+            stones,
+            moss,
+            gauntlet,
+            hunter,
+            eye,
+            descend,
+            climb,
+            chasm,
+            ledge,
+            shaft,
+            tower,
+            well,
+            crumble,
+          ]
+
+  mode_name:
+    description: The mode of the key of a cavern
+    type: string
+    rules:
+      - enum: [minor, dorian, phrygian]
+
+  ledge_state:
+    description: The state of a crumbling ledge
+    type: string
+    rules:
+      - enum: [whole, cracking, fallen]
+
+  chunk_request:
+    description: The depth and the place of a chunk, and a random pick
+    type: object
+    properties: [depth, index, pick]
+    rules:
+      - required: [depth, index, pick]
+
+  chunk:
+    description: The kind of chunk at this place
+    type: object
+    properties:
+      - kind: chunk_kind
+    rules:
+      - required: [kind]
+
+  count_request:
+    description: The depth of a cavern
+    type: object
+    properties: [depth]
+    rules:
+      - required: [depth]
+
+  chunk_count:
+    description: How many chunks a cavern has
+    type: object
+    properties:
+      - chunks: count
+    rules:
+      - required: [chunks]
+
+  key_request:
+    description: The depth of a cavern and a random pick
+    type: object
+    properties: [depth, pick]
+    rules:
+      - required: [depth, pick]
+
+  cavern_key:
+    description: The key of a cavern, as a number of semitones above C and a mode
+    type: object
+    properties:
+      - root: count
+      - mode: mode_name
+    rules:
+      - required: [root, mode]
+
+  check_request:
+    description: A built chunk, with the gaps, rises and spans of the floors that the player crosses, and its creatures
+    type: object
+    properties:
+      - kind: chunk_kind
+      - depth: depth
+      - index: index
+      - gaps: lengths
+      - rises: lengths
+      - spans: lengths
+      - hunters: count
+      - eyes: count
+      - nests: count
+      - spiders: count
+      - chimes: count
+    rules:
+      - required: [kind, depth, index, gaps, rises, spans, hunters, eyes, nests, spiders, chimes]
+      - one_span_for_each_step
+
+  fair:
+    description: The chunk keeps the rules of its kind
+    type: object
+    properties:
+      - kind: chunk_kind
+    rules:
+      - required: [kind]
+
+  ledge_request:
+    description: A crumbling ledge and one step of time
+    type: object
+    properties:
+      - state: ledge_state
+      - standing: flag
+      - blocked: flag
+      - timer: seconds
+      - dt: step
+    rules:
+      - required: [state, standing, blocked, timer, dt]
+
+  ledge:
+    description: The ledge after one step
+    type: object
+    properties:
+      - state: ledge_state
+      - timer: seconds
+      - cracked: flag
+      - collapsed: flag
+      - restored: flag
+    rules:
+      - required: [state, timer, cracked, collapsed, restored]
+
+rules:
+  one_span_for_each_step:
+    description: Each step of a chunk has a gap, a rise and a span
+    rule: size(self.gaps) == size(self.rises) && size(self.rises) == size(self.spans)
+    failure_message: Each step needs a gap, a rise and a span
+
+  opens_gently:
+    description: >-
+      The first chunk of a cavern is never a hunter, an eye, a chasm, a ledge, a shaft, a tower or a well.
+      Hunters, chime gauntlets, wells and crumbling bridges start at depth 2, and towers at depth 3
+    rule: >-
+      !(input.index == 0 && output.kind in ['hunter', 'eye', 'chasm', 'ledge', 'shaft', 'tower', 'well'])
+      && !(input.depth < 2 && output.kind in ['hunter', 'gauntlet', 'well', 'crumble'])
+      && !(input.depth < 3 && output.kind == 'tower')
+    failure_message: This kind of chunk cannot come at this depth or place
+
+  grows_with_depth:
+    description: A cavern has 4 chunks more than its depth, up to 12
+    rule: output.chunks == math.least(12, 4 + input.depth)
+    failure_message: A cavern must have 4 more chunks than its depth, up to 12
+
+  drops_a_semitone_each_depth:
+    description: Each depth drops the key one semitone, and the mode is minor, Dorian or Phrygian
+    rule: output.root == ((12 - input.depth % 12) % 12)
+    failure_message: The key must drop one semitone at each depth
+
+  stays_in_reach:
+    description: >-
+      A jump chunk keeps each gap to 130 and each rise to 90, which one jump can cross.
+      A pit gap is from 75, and narrower when the far side is higher.
+      A chasm is 200 to 212 wide and flat, for a jump and a flap.
+      A ledge rises at most 120, for a jump and a flap.
+      A shaft or a well rises at most 270, and a tower 390, for wall jumps.
+      Each gap of a crumbling bridge with the ledge after it is at least 155, one full running jump, so a jump never overshoots
+    rule: >-
+      input.gaps.all(gap, gap >= 0.0)
+      && (input.kind in ['chasm', 'ledge', 'shaft', 'tower', 'well']
+      || (input.gaps.all(gap, gap <= 130.0) && input.rises.all(rise, rise <= 90.0)))
+      && (input.kind != 'pit' || input.gaps.all(i, gap, gap >= 75.0
+      && gap <= 130.0 - 0.6 * math.greatest(0.0, input.rises[i]) + 0.5))
+      && (input.kind != 'chasm' || (input.gaps.all(gap, gap >= 200.0 && gap <= 212.0) && input.rises.all(rise, rise == 0.0)))
+      && (input.kind != 'ledge' || input.rises.all(rise, rise <= 120.0))
+      && (!(input.kind in ['shaft', 'well']) || (input.rises.all(rise, rise <= 270.0) && input.gaps.all(gap, gap <= 130.0)))
+      && (input.kind != 'tower' || (input.rises.all(rise, rise <= 390.0) && input.gaps.all(gap, gap <= 130.0)))
+      && (input.kind != 'crumble' || input.gaps.all(i, gap, gap + input.spans[i] >= 155.0))
+    failure_message: A gap or a rise of this chunk is out of reach
+  places_creatures_by_kind:
+    description: >-
+      Only a hunter corridor has hunters, and from depth 2. Only an eye floor has eyes.
+      A nest eye comes only from depth 3. Only a shaft, a tower or a well has spiders, and from depth 3.
+      Only a chime gauntlet has chimes
+    rule: >-
+      (input.hunters == 0 || (input.kind == 'hunter' && input.depth >= 2))
+      && (input.eyes == 0 || input.kind == 'eye')
+      && (input.nests == 0 || (input.kind == 'eye' && input.depth >= 3))
+      && (input.spiders == 0 || (input.kind in ['shaft', 'tower', 'well'] && input.depth >= 3))
+      && (input.chimes == 0 || input.kind == 'gauntlet')
+      && output.kind == input.kind
+    failure_message: A creature or a chime is in the wrong chunk or too shallow
+
+  ledge_moves_on:
+    description: A ledge cracks, stays, trembles, collapses, stays down or comes back, by its state
+    rule: >-
+      (input.state == 'whole' && input.standing)
+      ? (output.state == 'cracking' && output.timer == 0.55 && output.cracked && !output.collapsed && !output.restored)
+      : ((input.state == 'whole')
+      ? (output.state == 'whole' && !output.cracked && !output.collapsed && !output.restored)
+      : ((input.state == 'cracking')
+      ? ((input.timer - input.dt > 0.0)
+      ? (output.state == 'cracking' && output.timer == input.timer - input.dt && !output.cracked && !output.collapsed && !output.restored)
+      : (output.state == 'fallen' && output.timer == 3.5 && output.collapsed && !output.cracked && !output.restored))
+      : ((input.timer - input.dt > 0.0 || input.blocked)
+      ? (output.state == 'fallen' && output.timer == input.timer - input.dt && !output.cracked && !output.collapsed && !output.restored)
+      : (output.state == 'whole' && output.timer == 0.0 && output.restored && !output.cracked && !output.collapsed))))
+    failure_message: A ledge must crack under the player, fall 0.55 seconds later, and come back 3.5 seconds after that
+
+operations:
+  choose_chunk:
+    description: Choose the kind of a chunk for its depth and its place in the cavern
+    input: chunk_request
+    output:
+      - chunk: [opens_gently]
+
+  count_chunks:
+    description: Give the number of chunks of a cavern at a depth
+    input: count_request
+    output:
+      - chunk_count: [grows_with_depth]
+
+  key_of_depth:
+    description: Give the key of a cavern at a depth
+    input: key_request
+    output:
+      - cavern_key: [drops_a_semitone_each_depth]
+
+  check_chunk:
+    description: Check that a built chunk can be crossed, and that its creatures belong there
+    input: check_request
+    output:
+      - fair: [stays_in_reach, places_creatures_by_kind]
+
+  crumble_ledge:
+    description: Move a crumbling ledge on by one step
+    input: ledge_request
+    output:
+      - ledge: [ledge_moves_on]

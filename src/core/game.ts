@@ -34,7 +34,7 @@ export const createGame = (level: Level, deaths: number): Game =>
       strokes: [],
       pending: [],
       exitLit: 0,
-      events: [],
+      events: violationsOf(level.faults),
     },
     { x: level.spawn.x + 9, y: level.spawn.y + 10, verb: 'tap', surface: 'air', intensity: 0 },
   )

@@ -1,5 +1,7 @@
 import { overlaps } from './geometry'
-import { tuning } from './tuning'
+import { cavern } from './cavern'
+import { runOperation } from './contract/cavern/domain.generated'
+import { faultOf } from './faults'
 import type { Game, GameEvent, Ledge, Level, Platform, Player, Sound } from './types'
 
 export const createLedges = (level: Level): readonly Ledge[] =>
@@ -29,56 +31,49 @@ const withPlatforms = (game: Game, platforms: readonly Platform[]): Game => ({
   level: { ...game.level, platforms },
 })
 
-const whole = (state: Crumbling, ledge: Ledge): Crumbling => {
-  if (!standingOn(state.game.player, ledge.platform)) {
-    return { ...state, ledges: [...state.ledges, ledge] }
-  }
-  return {
-    ...state,
-    ledges: [...state.ledges, { ...ledge, state: 'cracking', timer: tuning.crumbleDelay }],
-    sounds: [...state.sounds, crackOf(ledge.platform)],
-  }
-}
-
-const cracking = (state: Crumbling, ledge: Ledge, dt: number): Crumbling => {
-  const timer = ledge.timer - dt
-  if (timer > 0) return { ...state, ledges: [...state.ledges, { ...ledge, timer }] }
-  const { platform } = ledge
+const removed = (state: Crumbling, platform: Platform): Game => {
   const event: GameEvent = { kind: 'collapse', x: platform.x, y: platform.y, w: platform.w }
   const fallen = withPlatforms(
     state.game,
     state.game.level.platforms.filter((item) => item !== platform),
   )
-  return {
-    ...state,
-    game: { ...fallen, events: [...fallen.events, event] },
-    ledges: [...state.ledges, { ...ledge, state: 'fallen', timer: tuning.crumbleRespawn }],
-  }
+  return { ...fallen, events: [...fallen.events, event] }
 }
 
-const fallen = (state: Crumbling, ledge: Ledge, dt: number): Crumbling => {
-  const timer = ledge.timer - dt
-  const blocked = overlaps(state.game.player, ledge.platform)
-  if (timer > 0 || blocked) return { ...state, ledges: [...state.ledges, { ...ledge, timer }] }
-  return {
-    ...state,
-    game: withPlatforms(state.game, [...state.game.level.platforms, ledge.platform]),
-    ledges: [...state.ledges, { ...ledge, state: 'whole', timer: 0 }],
-  }
+const settle = (
+  state: Crumbling,
+  platform: Platform,
+  next: { collapsed: boolean; restored: boolean },
+): Game => {
+  if (next.collapsed) return removed(state, platform)
+  if (next.restored) return withPlatforms(state.game, [...state.game.level.platforms, platform])
+  return state.game
 }
 
 const stepLedge = (state: Crumbling, ledge: Ledge, dt: number): Crumbling => {
-  switch (ledge.state) {
-    case 'whole': {
-      return whole(state, ledge)
+  const { platform } = ledge
+  const result = runOperation(cavern, 'crumble_ledge', {
+    state: ledge.state,
+    standing: standingOn(state.game.player, platform),
+    blocked: overlaps(state.game.player, platform),
+    timer: ledge.timer,
+    dt,
+  })
+  if (!result.ok) {
+    const fault: GameEvent = {
+      kind: 'violation',
+      message: faultOf('crumble_ledge', result.failures),
     }
-    case 'cracking': {
-      return cracking(state, ledge, dt)
-    }
-    case 'fallen': {
-      return fallen(state, ledge, dt)
+    return {
+      ...state,
+      game: { ...state.game, events: [...state.game.events, fault] },
+      ledges: [...state.ledges, ledge],
     }
   }
+  const next = result.value
+  const moved: Ledge = { ...ledge, state: next.state, timer: next.timer }
+  const sounds = next.cracked ? [...state.sounds, crackOf(platform)] : state.sounds
+  return { game: settle(state, platform, next), ledges: [...state.ledges, moved], sounds }
 }
 
 export const stepLedges = (game: Game, dt: number): { game: Game; sounds: readonly Sound[] } => {

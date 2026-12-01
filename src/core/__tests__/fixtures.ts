@@ -30,6 +30,7 @@ export const room: Level = {
   spiders: [],
   key: { root: 0, mode: 'minor' },
   exit: { x: 900, y: 415, w: 44, h: 85 },
+  faults: [],
 }
 
 export const quietRoom: Level = { ...room, chimes: [], enemies: [] }

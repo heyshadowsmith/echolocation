@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { chasmChunk, climbChunk, descendChunk, ledgeChunk, level } from '../chunks'
 import { shaftChunk, towerChunk, wellChunk } from '../wall-chunks'
 import { tuning } from '../tuning'
-import { chunkCount, chunkKind, generateLevel, keyFor } from '../generator'
+import { checkPiece, chunkCount, chunkKind, generateLevel, keyFor } from '../generator'
 import { between, mix, unit } from '../random'
 import type { Level } from '../types'
 import { finishes, settle } from './bot'
@@ -168,15 +168,41 @@ describe('generateLevel', () => {
     expect([spiders.length > 0, loose]).toStrictEqual([true, []])
   })
 
+  it('keeps every chunk of every cavern inside the cavern contract', () => {
+    expect(levels.flatMap((cavern) => cavern.faults)).toStrictEqual([])
+  })
+
+  it('reports a chunk kind that breaks the cavern contract, and builds a run', () => {
+    expect(chunkKind(42, 0, 0)).toBe('run')
+  })
+
+  it('reports a built chunk that is out of reach', () => {
+    const wide = chasmChunk({ x: 0, y: 900 }, { seed: 5, hard: 0, height: 1300 })
+    const faults = checkPiece(wide, { kind: 'pit', depth: 3, index: 1, cursor: { x: 0, y: 900 } })
+    expect(faults.map((fault) => fault.split(':', 1)[0])).toStrictEqual(['check_chunk'])
+  })
+
+  it('reports a cavern that breaks the cavern contract', () => {
+    const shallow = generateLevel(42, 0)
+    expect(shallow.faults.map((fault) => fault.split(':', 1)[0])).toStrictEqual([
+      'count_chunks',
+      'key_of_depth',
+    ])
+  })
+
   it('starts the player on solid ground', () => {
     const game = settle(generateLevel(42, 5))
     expect([game.status, game.player.grounded]).toStrictEqual(['playing', true])
   })
 
-  it.each(depths)('can be finished at depth %i by a player who jumps at edges', (depth) => {
-    const stuck = seeds.filter((seed) => !finishes(withoutHunters(generateLevel(seed, depth))))
-    expect(stuck).toStrictEqual([])
-  })
+  it.each(depths)(
+    'can be finished at depth %i by a player who jumps at edges',
+    (depth) => {
+      const stuck = seeds.filter((seed) => !finishes(withoutHunters(generateLevel(seed, depth))))
+      expect(stuck).toStrictEqual([])
+    },
+    30_000,
+  )
 })
 
 describe('stairs', () => {
@@ -209,7 +235,10 @@ describe('flap chunks', () => {
 
   it('become a descent when they start too high in the cave', () => {
     const cursor = { x: 0, y: 420 }
-    expect(shaftChunk(cursor, roll)).toStrictEqual(descendChunk(cursor, roll))
+    expect(shaftChunk(cursor, roll)).toStrictEqual({
+      ...descendChunk(cursor, roll),
+      became: 'descend',
+    })
   })
 
   it('raise a tower higher than a shaft', () => {

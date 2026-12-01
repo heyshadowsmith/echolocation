@@ -28,5 +28,11 @@ export default defineConfig({
       core: 'src/core/actions.ts',
       features: 'contract/actions/features',
     },
+    {
+      manifest: 'contract/cavern/domain.manifest.yaml',
+      out: 'src/core/contract/cavern',
+      core: 'src/core/cavern.ts',
+      features: 'contract/cavern/features',
+    },
   ],
 })

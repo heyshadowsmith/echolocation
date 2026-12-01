@@ -27,6 +27,8 @@ export interface Piece {
   enemies: readonly HunterSpot[]
   eyes: readonly EyeSpot[]
   spiders: readonly SpiderSpot[]
+  path: readonly Platform[]
+  became?: 'descend'
   end: Cursor
 }
 
@@ -58,12 +60,17 @@ export const spikes = (x: number, w: number, roll: Roll): Platform => ({
   mat: 'hazard',
 })
 
-export const piece = (platforms: readonly Platform[], end: Cursor): Piece => ({
+export const piece = (
+  platforms: readonly Platform[],
+  end: Cursor,
+  path: readonly Platform[],
+): Piece => ({
   platforms,
   chimes: [],
   enemies: [],
   eyes: [],
   spiders: [],
+  path,
   end,
 })
 
@@ -84,7 +91,7 @@ export const runChunk = (cursor: Cursor, roll: Roll): Piece => {
           },
         ]
       : []
-  return piece([floor, ...arch], { x: cursor.x + w, y })
+  return piece([floor, ...arch], { x: cursor.x + w, y }, [floor])
 }
 
 export const pitChunk = (cursor: Cursor, roll: Roll): Piece => {
@@ -92,10 +99,8 @@ export const pitChunk = (cursor: Cursor, roll: Roll): Piece => {
   const rise = Math.max(0, cursor.y - y)
   const gap = Math.round(Math.min(between(roll.seed, 2, 75, 90 + 40 * roll.hard), 130 - rise * 0.6))
   const w = Math.round(between(roll.seed, 3, 200, 320))
-  return piece([spikes(cursor.x, gap, roll), ground({ x: cursor.x + gap, y, w }, roll)], {
-    x: cursor.x + gap + w,
-    y,
-  })
+  const floor = ground({ x: cursor.x + gap, y, w }, roll)
+  return piece([spikes(cursor.x, gap, roll), floor], { x: cursor.x + gap + w, y }, [floor])
 }
 
 export interface Pads {
@@ -128,10 +133,11 @@ export const landing = (cursor: Cursor, pads: Pads, roll: Roll): Piece => {
   const y = level(pads.end.y + between(roll.seed, 41, -40, 50))
   const w = Math.round(between(roll.seed, 42, 200, 300))
   const x = pads.end.x + gap
-  return piece([spikes(cursor.x, x - cursor.x, roll), ...pads.pads, ground({ x, y, w }, roll)], {
-    x: x + w,
-    y,
-  })
+  const floor = ground({ x, y, w }, roll)
+  return piece([spikes(cursor.x, x - cursor.x, roll), ...pads.pads, floor], { x: x + w, y }, [
+    ...pads.pads,
+    floor,
+  ])
 }
 
 export const stonesChunk = (cursor: Cursor, roll: Roll): Piece =>
@@ -158,7 +164,8 @@ export const mossChunk = (cursor: Cursor, roll: Roll): Piece => {
     h: 24,
     mat: 'stone',
   }
-  return piece([ground({ x: cursor.x, y, w }, roll, 'moss'), ledge], { x: cursor.x + w, y })
+  const floor = ground({ x: cursor.x, y, w }, roll, 'moss')
+  return piece([floor, ledge], { x: cursor.x + w, y }, [floor])
 }
 
 const catwalks = (start: number, end: number, y: number): readonly Platform[] =>
@@ -180,13 +187,14 @@ export const hunterChunk = (cursor: Cursor, roll: Roll): Piece => {
     minX: corridor,
     maxX: corridor + w,
   }
+  const floors = [
+    ground({ x: cursor.x, y, w: 70 }, roll, 'moss'),
+    ground({ x: corridor, y, w }, roll),
+    ground({ x: corridor + w, y, w: 70 }, roll, 'moss'),
+  ]
   return {
-    platforms: [
-      ground({ x: cursor.x, y, w: 70 }, roll, 'moss'),
-      ground({ x: corridor, y, w }, roll),
-      ground({ x: corridor + w, y, w: 70 }, roll, 'moss'),
-      ...catwalks(corridor, corridor + w, y),
-    ],
+    platforms: [...floors, ...catwalks(corridor, corridor + w, y)],
+    path: floors,
     chimes: [],
     enemies: [hunter],
     eyes: [],
@@ -208,12 +216,14 @@ export const eyeChunk = (cursor: Cursor, roll: Roll): Piece => {
     maxX: cursor.x + w - 10,
     ...(nest ? { nest: true as const } : {}),
   }
+  const floors = [
+    ground({ x: cursor.x, y, w: stone }, roll),
+    ground({ x: cursor.x + stone, y, w: moss }, roll, 'moss'),
+    ground({ x: cursor.x + stone + moss, y, w: w - stone - moss }, roll),
+  ]
   return {
-    platforms: [
-      ground({ x: cursor.x, y, w: stone }, roll),
-      ground({ x: cursor.x + stone, y, w: moss }, roll, 'moss'),
-      ground({ x: cursor.x + stone + moss, y, w: w - stone - moss }, roll),
-    ],
+    platforms: floors,
+    path: floors,
     chimes: [],
     enemies: [],
     eyes: [eye],
@@ -234,7 +244,11 @@ const stairs = (cursor: Cursor, roll: Roll, step: { low: number; high: number })
     },
     { pads: [], end: cursor },
   )
-  return piece([spikes(cursor.x, built.end.x - cursor.x, roll), ...built.pads], built.end)
+  return piece(
+    [spikes(cursor.x, built.end.x - cursor.x, roll), ...built.pads],
+    built.end,
+    built.pads,
+  )
 }
 
 export const descendChunk = (cursor: Cursor, roll: Roll): Piece =>
@@ -247,10 +261,8 @@ export const chasmChunk = (cursor: Cursor, roll: Roll): Piece => {
   const { y } = cursor
   const gap = Math.round(between(roll.seed, 1, 200, 212))
   const w = Math.round(between(roll.seed, 2, 220, 320))
-  return piece([spikes(cursor.x, gap, roll), ground({ x: cursor.x + gap, y, w }, roll)], {
-    x: cursor.x + gap + w,
-    y,
-  })
+  const floor = ground({ x: cursor.x + gap, y, w }, roll)
+  return piece([spikes(cursor.x, gap, roll), floor], { x: cursor.x + gap + w, y }, [floor])
 }
 
 export const ledgeChunk = (cursor: Cursor, roll: Roll): Piece => {
@@ -258,8 +270,7 @@ export const ledgeChunk = (cursor: Cursor, roll: Roll): Piece => {
   const y = level(cursor.y - 120)
   const w = Math.round(between(roll.seed, 2, 220, 320))
   const x = cursor.x + run
-  return piece([ground({ x: cursor.x, y: cursor.y, w: run }, roll), ground({ x, y, w }, roll)], {
-    x: x + w,
-    y,
-  })
+  const low = ground({ x: cursor.x, y: cursor.y, w: run }, roll)
+  const high = ground({ x, y, w }, roll)
+  return piece([low, high], { x: x + w, y }, [low, high])
 }

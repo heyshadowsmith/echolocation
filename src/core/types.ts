@@ -59,6 +59,7 @@ export interface Level {
   spiders: readonly SpiderSpot[]
   key: Key
   exit: Box
+  faults: readonly string[]
 }
 
 export interface Controls {
