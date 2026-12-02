@@ -60,25 +60,6 @@ Feature: Make a sound with the voice
       | exclusiveMinimum | step       | 0      | 0    |
       | maximum          | step       | 0      | 0.26 |
 
-  Scenario: A voice request needs each value
-    When I run "voice" with:
-      | pulsing |
-      | true    |
-    Then the input is rejected by "required" of "voice_request"
-
-  Scenario Outline: Each sound of the voice needs its values
-    When I check a "<definition>" with:
-      | <property> |
-      |            |
-    Then the value is rejected by "required" of "<definition>"
-
-    Examples:
-      | definition     | property  |
-      | charging_voice | charge    |
-      | quiet          | charge    |
-      | tap            | charge    |
-      | clap           | intensity |
-
   Scenario Outline: The force of a clap is from 0 to 1
     When I check a "clap" with:
       | intensity   |

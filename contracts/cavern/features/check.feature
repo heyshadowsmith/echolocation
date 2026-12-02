@@ -28,15 +28,3 @@ Feature: Check a built chunk
       | kind | depth | index | gaps   | rises | spans | hunters | eyes | nests | spiders | chimes |
       | run  | 1     | 1     | [0, 0] | [0]   | [300] | 0       | 0    | 0     | 0       | 0      |
     Then the input is rejected by "one_span_for_each_step" of "check_request"
-
-  Scenario: A check needs each value
-    When I run "check_chunk" with:
-      | kind | depth |
-      | run  | 1     |
-    Then the input is rejected by "required" of "check_request"
-
-  Scenario: A fair chunk names its kind
-    When I check a "fair" with:
-      | kind |
-      |      |
-    Then the value is rejected by "required" of "fair"

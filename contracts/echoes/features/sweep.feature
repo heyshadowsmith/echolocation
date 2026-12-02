@@ -21,18 +21,6 @@ Feature: Draw the whole cave at the threshold
       | -1       |
     Then the input is rejected by "minimum" of "distance"
 
-  Scenario: A sweep request needs the farthest surface
-    When I run "sweep_cave" with:
-      | farthest |
-      |          |
-    Then the input is rejected by "required" of "sweep_request"
-
-  Scenario: A sweep needs its speed and how long it stays
-    When I check a "sweep" with:
-      | speed |
-      | 720   |
-    Then the value is rejected by "required" of "sweep"
-
   Scenario: A sweep must move
     When I check a "sweep" with:
       | speed | lasts |

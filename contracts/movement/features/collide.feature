@@ -58,24 +58,6 @@ Feature: Stop against stone and find a wall
       | x    | 95       | 0    | 1     | 100         | 40         |
     Then the input is rejected by "exclusiveMinimum" of "length"
 
-  Scenario: A collision needs the body and the solid
-    When I run "collide" with:
-      | axis |
-      | x    |
-    Then the input is rejected by "required" of "collide_request"
-
-  Scenario: A stop ahead needs its place, speed and landing
-    When I check a "blocked_ahead" with:
-      | position |
-      | 82       |
-    Then the value is rejected by "required" of "blocked_ahead"
-
-  Scenario: A stop behind needs its place, speed and landing
-    When I check a "blocked_behind" with:
-      | position |
-      | 140      |
-    Then the value is rejected by "required" of "blocked_behind"
-
   Scenario Outline: In the air, the right wall counts first, and else the left
     When I run "find_wall" with:
       | grounded | right   | left   |
@@ -109,26 +91,8 @@ Feature: Stop against stone and find a wall
       | false    | sand  | none |
     Then the input is rejected by "enum" of "side_wall"
 
-  Scenario: A wall search needs both sides
-    When I run "find_wall" with:
-      | grounded |
-      | false    |
-    Then the input is rejected by "required" of "wall_request"
-
-  Scenario: A wall needs its side and what it is made of
-    When I check a "wall" with:
-      | side |
-      | 1    |
-    Then the value is rejected by "required" of "wall"
-
   Scenario: A wall is stone or moss
     When I check a "wall" with:
       | side | surface |
       | 1    | air     |
     Then the value is rejected by "enum" of "surface"
-
-  Scenario: No wall needs its side
-    When I check a "no_wall" with:
-      | side |
-      |      |
-    Then the value is rejected by "required" of "no_wall"

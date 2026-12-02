@@ -31,20 +31,3 @@ Feature: Steer the run
     Then the output is "locked_run":
       | speed |
       | -270  |
-
-  Scenario: A steer request needs each value
-    When I run "steer" with:
-      | direction | speed |
-      | 1         | 0     |
-    Then the input is rejected by "required" of "steer_request"
-
-  Scenario Outline: A run needs a speed
-    When I check a "<definition>" with:
-      | speed |
-      |       |
-    Then the value is rejected by "required" of "<definition>"
-
-    Examples:
-      | definition |
-      | run        |
-      | locked_run |

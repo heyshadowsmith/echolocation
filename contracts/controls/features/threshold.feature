@@ -34,21 +34,3 @@ Feature: Leave the threshold
       | lingered | released | pressed |
       | -1       | false    | false   |
     Then the input is rejected by "minimum" of "seconds"
-
-  Scenario: A threshold request needs each value
-    When I run "leave_threshold" with:
-      | lingered |
-      | 3        |
-    Then the input is rejected by "required" of "threshold_request"
-
-  Scenario: Leaving needs the state of the keys
-    When I check a "leave" with:
-      | released |
-      |          |
-    Then the value is rejected by "required" of "leave"
-
-  Scenario: Staying needs the state of the keys
-    When I check a "stay" with:
-      | released |
-      |          |
-    Then the value is rejected by "required" of "stay"

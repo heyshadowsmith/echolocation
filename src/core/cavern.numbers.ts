@@ -17,9 +17,13 @@ export const Arguments = {
       },
     },
     crumble_ledge: {
-      ledge: {
-        ledge_moves_on: {
+      cracks: {
+        cracks_under_the_player: {
           crack_time: 0.55,
+        },
+      },
+      collapses: {
+        collapses_for_a_while: {
           return_time: 3.5,
         },
       },

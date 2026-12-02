@@ -2,7 +2,7 @@ manifest:
   namespace: echolocation
   domain: acoustics
   description: How far each sound carries, and what a touch of a surface, a creature or the exit does to the wanderer
-  version: 0.5.1
+  version: 0.6.0
 
 definitions:
   verb:
@@ -58,14 +58,6 @@ definitions:
     type: string
     rules:
       - pattern: '^#[0-9A-F]{6}$'
-
-  base:
-    description: The radius in pixels of the softest sound of a kind
-    type: number
-
-  growth:
-    description: The pixels that the radius of a sound of a kind grows at its full force
-    type: number
 
   reflects:
     description: True when a sonar ray bounces off the material
@@ -200,7 +192,7 @@ rules:
   landing_scales_with_the_fall:
     description: >-
       A landing reaches its base radius, and grows with its force
-    parameters: [base, growth]
+    parameters: { base: radius, growth: radius }
     rule: >-
       input.verb != 'landing' || output.radius == base + growth * input.intensity
     failure_message: A landing must reach {base} pixels plus {growth} at its full force
@@ -214,14 +206,14 @@ rules:
   clap_scales_with_the_charge:
     description: >-
       A clap reaches its base radius, and grows with its force
-    parameters: [base, growth]
+    parameters: { base: radius, growth: radius }
     rule: >-
       input.verb != 'clap' || output.radius == base + growth * input.intensity
     failure_message: A clap must reach {base} pixels plus {growth} at its full force
   pebble_scales_with_the_impact:
     description: >-
       A pebble reaches its base radius, and grows with its force
-    parameters: [base, growth]
+    parameters: { base: radius, growth: radius }
     rule: >-
       input.verb != 'pebble' || output.radius == base + growth * input.intensity
     failure_message: A pebble must reach {base} pixels plus {growth} at its full force
@@ -260,14 +252,9 @@ rules:
     rule: >-
       input.verb != 'crack' || output.radius == radius
     failure_message: A crack must reach {radius} pixels
-  carries:
-    description: Velvet Moss does not absorb the sound
-    rule: input.surface != 'moss' || !(input.verb in ['footstep', 'landing', 'pebble', 'roll'])
-    failure_message: Velvet Moss absorbs this sound
   absorbed_by_moss:
     description: Velvet Moss absorbs footsteps, landings, pebbles and the roll of an eye
     rule: input.surface == 'moss' && input.verb in ['footstep', 'landing', 'pebble', 'roll']
-    failure_message: Only Velvet Moss absorbs a footstep, a landing, a pebble or a roll
   names_the_surface:
     description: The silence names the surface that absorbs the sound
     rule: output.surface == input.surface
@@ -279,14 +266,6 @@ rules:
       (input.hunter_x - input.origin_x) * (input.hunter_x - input.origin_x)
       + (input.hunter_y - input.origin_y) * (input.hunter_y - input.origin_y)
       <= input.radius * input.radius
-    failure_message: The Acoustophobe is out of reach of the ripple
-  beyond_reach:
-    description: The Acoustophobe is out of the radius of the ripple
-    rule: >-
-      (input.hunter_x - input.origin_x) * (input.hunter_x - input.origin_x)
-      + (input.hunter_y - input.origin_y) * (input.hunter_y - input.origin_y)
-      > input.radius * input.radius
-    failure_message: The Acoustophobe is in reach of the ripple
   targets_the_origin:
     description: The Acoustophobe charges the stored origin of the sound, not the live position of the player
     rule: output.target_x == input.origin_x && output.target_y == input.origin_y
@@ -296,10 +275,6 @@ rules:
     rule: output.radius == input.radius
     failure_message: The answer names another radius
 
-  struck_by_clap_or_pebble:
-    description: Only a charged clap or a pebble strikes a Resonance Chime
-    rule: input.verb in ['clap', 'pebble']
-    failure_message: Only a clap or a pebble strikes a chime
   rings_eight_seconds:
     description: >-
       A struck chime rings for its time
@@ -307,31 +282,15 @@ rules:
     rule: >-
       output.duration == duration
     failure_message: A struck chime must ring for {duration} seconds
-  not_a_strike:
-    description: The sound is not a charged clap or a pebble
-    rule: "!(input.verb in ['clap', 'pebble'])"
-    failure_message: A clap or a pebble strikes a chime
   names_the_verb:
     description: The answer names the verb of the sound
     rule: output.verb == input.verb
     failure_message: The answer names another verb
 
-  is_lethal:
-    description: Crimson hazards, Acoustophobes, rolling eyes and wall spiders kill on contact
-    rule: input.material in ['hazard', 'hunter', 'eye', 'spider']
-    failure_message: Only a hazard, a hunter, an eye or a spider kills
   names_the_cause:
     description: The death names what killed the player
     rule: output.cause == input.material
     failure_message: The death names another cause
-  is_the_exit:
-    description: Only the Exit Threshold lets the player leave
-    rule: input.material == 'exit'
-    failure_message: Only the exit lets the player leave
-  is_safe:
-    description: Cavern Stone and Velvet Moss are safe to stand on
-    rule: input.material in ['stone', 'moss']
-    failure_message: Only stone and moss are safe
   names_the_material:
     description: The answer names the material that the player touches
     rule: output.material == input.material
@@ -378,41 +337,61 @@ operations:
     description: Give the sonar radius of a sound, or its silence on Velvet Moss
     input: sound_request
     output:
+      - silence:
+          when: absorbed_by_moss()
+          rules: [names_the_surface]
       - ripple:
-          - carries
-          - footstep_is_small: 110
-          - landing_scales_with_the_fall: { base: 140, growth: 190 }
-          - tap_is_tight: 210
-          - clap_scales_with_the_charge: { base: 210, growth: 440 }
-          - pebble_scales_with_the_impact: { base: 90, growth: 240 }
-          - chime_pulse_is_steady: 360
-          - roll_is_a_rumble: 150
-          - flap_is_a_flutter: 180
-          - cry_is_loud: 480
-          - crack_is_a_warning: 160
-      - silence: [absorbed_by_moss, names_the_surface]
+          when: otherwise
+          rules:
+            - footstep_is_small: 110
+            - landing_scales_with_the_fall: { base: 140, growth: 190 }
+            - tap_is_tight: 210
+            - clap_scales_with_the_charge: { base: 210, growth: 440 }
+            - pebble_scales_with_the_impact: { base: 90, growth: 240 }
+            - chime_pulse_is_steady: 360
+            - roll_is_a_rumble: 150
+            - flap_is_a_flutter: 180
+            - cry_is_loud: 480
+            - crack_is_a_warning: 160
 
   hear_ripple:
     description: Decide if an Acoustophobe hears a ripple, and where it charges
     input: hearing_request
     output:
-      - charge: [within_reach, targets_the_origin]
-      - unheard: [beyond_reach, names_the_radius]
+      - charge:
+          when: within_reach()
+          rules: [targets_the_origin]
+      - unheard:
+          when: otherwise
+          rules: [names_the_radius]
 
   strike_chime:
-    description: Decide if a sound strikes a Resonance Chime
+    description: Decide if a sound strikes a Resonance Chime. Only a charged clap or a pebble strikes it
     input: strike_request
     output:
-      - resonance: [struck_by_clap_or_pebble, rings_eight_seconds: 8]
-      - no_resonance: [not_a_strike, names_the_verb]
+      - resonance:
+          when: input.verb in ['clap', 'pebble']
+          rules: [rings_eight_seconds: 8]
+      - no_resonance:
+          when: otherwise
+          rules: [names_the_verb]
 
   resolve_contact:
-    description: Decide what happens when the player touches a thing
+    description: >-
+      Decide what happens when the player touches a thing.
+      Crimson hazards, Acoustophobes, rolling eyes and wall spiders kill, the Exit Threshold lets the player leave,
+      and stone and moss are safe
     input: contact
     output:
-      - perished: [is_lethal, names_the_cause]
-      - escaped: [is_the_exit, names_the_material]
-      - footing: [is_safe, names_the_material]
+      - perished:
+          when: input.material in ['hazard', 'hunter', 'eye', 'spider']
+          rules: [names_the_cause]
+      - escaped:
+          when: input.material == 'exit'
+          rules: [names_the_material]
+      - footing:
+          when: otherwise
+          rules: [names_the_material]
 
   ink_signature:
     description: Give the ink of a material that a sonar ray touches

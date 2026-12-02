@@ -2,7 +2,7 @@ manifest:
   namespace: echolocation
   domain: party
   description: How two devices play one cavern together, share what happens and end a level together
-  version: 0.1.0
+  version: 0.2.0
 
 definitions:
   seconds:
@@ -37,26 +37,6 @@ definitions:
     rules:
       - enum: [pose, world]
 
-  alphabet:
-    description: The letters and digits of a room code
-    type: string
-
-  length:
-    description: The number of characters of a room code
-    type: integer
-
-  pose_every:
-    description: The time in seconds between two poses that a device shares
-    type: number
-
-  world_every:
-    description: The time in seconds between two snapshots of the cavern that the host shares
-    type: number
-
-  silence:
-    description: The time in seconds without a message after which a partner is lost
-    type: number
-
   room_request:
     description: A room code that a person typed or that a link holds
     type: object
@@ -73,33 +53,8 @@ definitions:
     rules:
       - required: [code]
 
-  bad_room:
-    description: A room code that no host can make
-    type: object
-    properties:
-      - code: code
-    rules:
-      - required: [code]
-
   greeting:
     description: The version of this device and of the other device
-    type: object
-    properties:
-      - ours: version
-      - theirs: version
-    rules:
-      - required: [ours, theirs]
-
-  welcome:
-    description: The two devices can play together
-    type: object
-    properties:
-      - version: version
-    rules:
-      - required: [version]
-
-  mismatch:
-    description: The two devices cannot play together
     type: object
     properties:
       - ours: version
@@ -166,22 +121,6 @@ definitions:
     rules:
       - required: [last, seq, same_level]
 
-  newer:
-    description: The guest takes the snapshot
-    type: object
-    properties:
-      - last: sequence
-    rules:
-      - required: [last]
-
-  stale:
-    description: The guest keeps what it has
-    type: object
-    properties:
-      - last: sequence
-    rules:
-      - required: [last]
-
   partner_request:
     description: The time since the last message of the partner
     type: object
@@ -190,40 +129,8 @@ definitions:
     rules:
       - required: [silent_for]
 
-  present:
-    description: The partner is still here
-    type: object
-    properties:
-      - silent_for: seconds
-    rules:
-      - required: [silent_for]
-
-  lost:
-    description: The partner is gone
-    type: object
-    properties:
-      - silent_for: seconds
-    rules:
-      - required: [silent_for]
-
   sound_request:
     description: If this device heard a sound from the partner, and did not make it
-    type: object
-    properties:
-      - heard: flag
-    rules:
-      - required: [heard]
-
-  forward:
-    description: Send the sound to the partner
-    type: object
-    properties:
-      - heard: flag
-    rules:
-      - required: [heard]
-
-  keep:
-    description: Do not send the sound to the partner
     type: object
     properties:
       - heard: flag
@@ -239,22 +146,6 @@ definitions:
       - partner_present: flag
     rules:
       - required: [home, partner_home, partner_present]
-
-  finished:
-    description: The level ends for this device
-    type: object
-    properties:
-      - home: flag
-    rules:
-      - required: [home]
-
-  waiting:
-    description: The level goes on for this device
-    type: object
-    properties:
-      - home: flag
-    rules:
-      - required: [home]
 
   depth:
     description: The depth of a cavern
@@ -280,14 +171,6 @@ definitions:
     rules:
       - required: [depth]
 
-  end_together:
-    description: This device ends the Random cavern too
-    type: object
-    properties:
-      - won: flag
-    rules:
-      - required: [won]
-
   stay:
     description: This device stays where it is
     type: object
@@ -299,158 +182,132 @@ definitions:
 rules:
   makes_a_room:
     description: A room code has its number of characters, each from the alphabet of room codes
-    parameters: [alphabet, length]
-    rule: size(input.code) == length && input.code.matches('^[' + alphabet + ']+$') && output.code == input.code
+    parameters: { alphabet: code, length: sequence }
+    rule: size(output.code) == length && output.code.matches('^[' + alphabet + ']+$') && output.code == input.code
     failure_message: A room code must have {length} characters from {alphabet}
-  is_not_a_room:
-    description: Any other code is not a room
-    parameters: [alphabet, length]
-    rule: "!(size(input.code) == length && input.code.matches('^[' + alphabet + ']+$')) && output.code == input.code"
-    failure_message: Only a code of {length} characters from {alphabet} is a room
-
-  speaks_the_same_version:
-    description: Two devices play together only when they send the same version of the messages
-    rule: input.ours == input.theirs && output.version == input.ours
-    failure_message: Only two devices of one version play together
-  speaks_another_version:
-    description: Two devices with different versions cannot play together
-    rule: input.ours != input.theirs && output.ours == input.ours && output.theirs == input.theirs
-    failure_message: Two devices of different versions must not play together
 
   runs_the_cavern:
     description: The device that made the room runs the cavern for both
-    rule: input.hosting && output.runs_world
-    failure_message: Only the host runs the cavern
+    rule: output.runs_world
+    failure_message: The host must run the cavern
   shows_the_cavern:
     description: The device that joined shows the cavern of the host
-    rule: '!input.hosting && !output.runs_world'
+    rule: '!output.runs_world'
     failure_message: The guest must not run the cavern
 
-  shares_at_its_pace:
-    description: A pose and a snapshot of the cavern are each shared when their time has come, and the count starts again
-    parameters: [pose_every, world_every]
+  its_time_has_come:
+    description: The time of a pose or of a snapshot of the cavern has come
+    parameters: { pose_every: seconds, world_every: seconds }
     rule: >-
-      input.since >= (input.kind == 'pose' ? pose_every : world_every) && output.since == 0.0
-    failure_message: A pose must be shared every {pose_every} seconds, and the cavern every {world_every} seconds
-  waits_its_turn:
-    description: Before their time has come, a pose and a snapshot wait
-    parameters: [pose_every, world_every]
-    rule: >-
-      input.since < (input.kind == 'pose' ? pose_every : world_every) && output.since == input.since
-    failure_message: Nothing must be shared before its time
-
-  takes_the_newer_snapshot:
-    description: The guest takes a snapshot of its level that is newer than the last one that it took
-    rule: input.same_level && input.seq > input.last && output.last == input.seq
-    failure_message: The guest must take a newer snapshot of its level
-  keeps_what_it_has:
-    description: The guest leaves an old snapshot, which came late, or a snapshot of another level
-    rule: '!(input.same_level && input.seq > input.last) && output.last == input.last'
-    failure_message: The guest must not take an old snapshot or a snapshot of another level
-
-  is_still_here:
-    description: A partner is here while its messages come
-    parameters: [silence]
-    rule: input.silent_for < silence && output.silent_for == input.silent_for
-    failure_message: A partner must stay while it sends messages
-  is_gone:
-    description: A partner who sends nothing for a while is gone
-    parameters: [silence]
-    rule: input.silent_for >= silence && output.silent_for == input.silent_for
-    failure_message: A partner must be gone after {silence} seconds without a message
-
-  sends_its_own_sounds:
-    description: A sound that this device made goes to the partner
-    rule: '!input.heard && !output.heard'
-    failure_message: A sound of this device must go to the partner
-  keeps_heard_sounds:
-    description: A sound that came from the partner does not go back, so sounds never echo between the devices
-    rule: input.heard && output.heard
-    failure_message: A sound from the partner must not go back
-
-  ends_together:
-    description: The level ends when this wanderer is at the threshold, and the partner is too or is gone
-    rule: input.home && (input.partner_home || !input.partner_present) && output.home
-    failure_message: The level must end only when both wanderers are at the threshold
-  waits_for_the_partner:
-    description: Until then, the level goes on
-    rule: '!(input.home && (input.partner_home || !input.partner_present)) && output.home == input.home'
-    failure_message: The level must go on until both wanderers are at the threshold
+      input.since >= (input.kind == 'pose' ? pose_every : world_every)
+  starts_the_count_again:
+    description: A share starts the count again
+    rule: output.since == 0.0
+    failure_message: A share must start the count again
+  keeps_the_count:
+    description: Before its time, the count goes on
+    rule: output.since == input.since
+    failure_message: The count must go on until the time of a share
 
   follows_deeper:
     description: When the partner leaves the threshold for a deeper cavern, this device follows
-    rule: '!input.won && input.theirs > input.ours && output.depth == input.theirs'
+    rule: output.depth == input.theirs
     failure_message: This device must follow the partner to a deeper cavern
-  ends_with_the_partner:
-    description: When the partner ends a Random cavern, this device ends it too
-    rule: input.won && output.won
-    failure_message: This device must end the Random cavern with the partner
   stays_at_its_depth:
     description: A message about a depth that this device has reached already changes nothing
-    rule: '!input.won && input.theirs <= input.ours && output.depth == input.ours'
+    rule: output.depth == input.ours
     failure_message: This device must not go back to a cavern that it left
 
 operations:
   check_room:
-    description: Decide if a code is a room code
+    description: Decide if a code is a room code. A room code has 5 characters from an alphabet without look-alikes
     input: room_request
     output:
-      - room: [makes_a_room: { alphabet: ABCDEFGHJKLMNPQRSTUVWXYZ23456789, length: 5 }]
-      - bad_room: [is_not_a_room: { alphabet: ABCDEFGHJKLMNPQRSTUVWXYZ23456789, length: 5 }]
+      - room:
+          when: size(input.code) == 5 && input.code.matches('^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]+$')
+          rules: [makes_a_room: { alphabet: ABCDEFGHJKLMNPQRSTUVWXYZ23456789, length: 5 }]
+      - bad_room: otherwise
 
   greet:
-    description: Decide if two devices can play together
+    description: Decide if two devices can play together. They play together only when they send the same version of the messages
     input: greeting
     output:
-      - welcome: [speaks_the_same_version]
-      - mismatch: [speaks_another_version]
+      - welcome:
+          when: input.ours == input.theirs
+      - mismatch: otherwise
 
   split_roles:
     description: Decide which device runs the cavern
     input: role_request
     output:
-      - host_role: [runs_the_cavern]
-      - guest_role: [shows_the_cavern]
+      - host_role:
+          when: input.hosting
+          rules: [runs_the_cavern]
+      - guest_role:
+          when: otherwise
+          rules: [shows_the_cavern]
 
   pace_share:
-    description: Decide if a device shares its pose or the cavern now
+    description: Decide if a device shares its pose or the cavern now. Each is shared every 0.05 seconds
     input: share_request
     output:
-      - send: [shares_at_its_pace: { pose_every: 0.05, world_every: 0.05 }]
-      - hold: [waits_its_turn: { pose_every: 0.05, world_every: 0.05 }]
+      - send:
+          when: 'its_time_has_come(0.05, 0.05)'
+          rules: [starts_the_count_again]
+      - hold:
+          when: otherwise
+          rules: [keeps_the_count]
 
   accept_world:
-    description: Decide if the guest takes a snapshot of the cavern
+    description: >-
+      Decide if the guest takes a snapshot of the cavern.
+      It takes a snapshot of its level that is newer than the last one that it took,
+      and leaves an old snapshot, which came late, or a snapshot of another level
     input: world_request
     output:
-      - newer: [takes_the_newer_snapshot]
-      - stale: [keeps_what_it_has]
+      - newer:
+          when: input.same_level && input.seq > input.last
+      - stale: otherwise
 
   hear_partner:
-    description: Decide if the partner is still here
+    description: Decide if the partner is still here. A partner who sends nothing for 4 seconds is gone
     input: partner_request
     output:
-      - present: [is_still_here: 4]
-      - lost: [is_gone: 4]
+      - present:
+          when: input.silent_for < 4.0
+      - lost: otherwise
 
   forward_sound:
-    description: Decide if a sound goes to the partner
+    description: >-
+      Decide if a sound goes to the partner.
+      Only a sound that this device made goes, so sounds never echo between the devices
     input: sound_request
     output:
-      - forward: [sends_its_own_sounds]
-      - keep: [keeps_heard_sounds]
+      - forward:
+          when: '!input.heard'
+      - keep: otherwise
 
   finish_level:
-    description: Decide if a level ends for this device
+    description: >-
+      Decide if a level ends for this device.
+      It ends when this wanderer is at the threshold, and the partner is too or is gone
     input: finish_request
     output:
-      - finished: [ends_together]
-      - waiting: [waits_for_the_partner]
+      - finished:
+          when: input.home && (input.partner_home || !input.partner_present)
+      - waiting: otherwise
 
   follow_level:
-    description: Decide what this device does when the partner leaves the threshold
+    description: >-
+      Decide what this device does when the partner leaves the threshold.
+      It ends a Random cavern with the partner, and follows the partner to a deeper cavern
     input: follow_request
     output:
-      - go_deeper: [follows_deeper]
-      - end_together: [ends_with_the_partner]
-      - stay: [stays_at_its_depth]
+      - end_together:
+          when: input.won
+      - go_deeper:
+          when: input.theirs > input.ours
+          rules: [follows_deeper]
+      - stay:
+          when: otherwise
+          rules: [stays_at_its_depth]

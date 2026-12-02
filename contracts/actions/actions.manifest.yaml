@@ -2,7 +2,7 @@ manifest:
   namespace: echolocation
   domain: actions
   description: How the wanderer taps, claps and throws pebbles, how a pebble bounces, and how long things show
-  version: 0.1.1
+  version: 0.2.0
 
 definitions:
   seconds:
@@ -35,33 +35,9 @@ definitions:
     rules:
       - minimum: 0
 
-  full:
-    description: The time in seconds after a tap that a clap takes to reach its full force
-    type: number
-
-  pace:
-    description: A speed in pixels per second
-    type: number
-
-  dead_zone:
-    description: The part of an aim to one side that does not turn the wanderer
-    type: number
-
   share:
     description: The part of a speed that a bounce keeps
     type: number
-
-  skid:
-    description: The part of a sideways speed that a bounce on a floor keeps
-    type: number
-
-  impact:
-    description: The speed in pixels per second of a bounce with its full force
-    type: number
-
-  bounces:
-    description: The number of bounces that ends the flight of a pebble
-    type: integer
 
   flag:
     description: A yes or no
@@ -261,10 +237,6 @@ definitions:
     rules:
       - required: [revealed]
 
-  pull:
-    description: The gravity on a pebble, in pixels per second for each second
-    type: number
-
   drop_request:
     description: The vertical speed of a pebble in one step
     type: object
@@ -285,7 +257,7 @@ definitions:
 rules:
   falls_under_its_gravity:
     description: Gravity pulls a pebble down by its pull in each second
-    parameters: [pull]
+    parameters: { pull: velocity }
     rule: output.vy == input.vy + pull * input.dt
     failure_message: Gravity must pull a pebble down by {pull} pixels per second in each second
 
@@ -296,28 +268,25 @@ rules:
 
   holds_the_key:
     description: While the key is held, the charge grows by each step, from 0 at the first step
-    rule: 'input.pulsing && output.charge == (input.charging ? input.charge + input.dt : 0.0)'
+    rule: 'output.charge == (input.charging ? input.charge + input.dt : 0.0)'
     failure_message: A held key must grow the charge
   stays_quiet:
     description: With no key and no charge, nothing sounds
-    rule: '!input.pulsing && !input.charging && output.charge == 0.0'
-    failure_message: Only no key and no charge are quiet
-  taps_on_a_short_press:
-    description: A release before the time of a tap makes a tap
-    parameters: [seconds]
-    rule: '!input.pulsing && input.charging && input.charge < seconds && output.charge == input.charge'
-    failure_message: Only a press shorter than {seconds} seconds taps
+    rule: output.charge == 0.0
+    failure_message: Silence must have no charge
+  keeps_the_charge:
+    description: A tap names the charge that the press built
+    rule: output.charge == input.charge
+    failure_message: A tap must keep the charge of the press
   claps_on_a_long_press:
-    description: A release after the time of a tap makes a clap, which reaches its full force after a while
-    parameters: [seconds, full]
-    rule: >-
-      !input.pulsing && input.charging && input.charge >= seconds
-      && output.intensity == math.least(full, (input.charge - seconds) / full)
-    failure_message: A press of {seconds} seconds or longer must clap, with a force that grows for {full} seconds
+    description: A clap reaches its full force after a while
+    parameters: { seconds: seconds, full: seconds }
+    rule: output.intensity == math.least(full, (input.charge - seconds) / full)
+    failure_message: A clap must start after {seconds} seconds, with a force that grows for {full} seconds
 
   flies_at_throwing_speed:
     description: A pebble leaves the hand at its pace along the aim, or stays still with no aim
-    parameters: [pace]
+    parameters: { pace: velocity }
     rule: >-
       (input.aim_x == 0.0 && input.aim_y == 0.0)
       ? (output.vx == 0.0 && output.vy == 0.0)
@@ -328,30 +297,24 @@ rules:
 
   faces_the_aim:
     description: The wanderer turns to an aim to one side more than its dead zone, and else keeps its facing
-    parameters: [dead_zone]
+    parameters: { dead_zone: amount }
     rule: >-
       output.facing == (input.aim_x > dead_zone ? 1 : (input.aim_x < -dead_zone ? -1 : input.facing))
     failure_message: The wanderer must face the side of the aim
 
   bounces_back:
     description: A bounce turns the speed back at its share, slows a sideways speed on a floor, and gives a force that grows to 1 at the impact speed
-    parameters: [share, skid, impact]
+    parameters: { share: share, skid: share, impact: velocity }
     rule: >-
       output.speed == -input.speed * share
       && output.across == (input.axis == 'y' ? input.across * skid : input.across)
       && output.intensity == math.least(1.0, math.abs(input.speed) / impact)
     failure_message: A bounce must turn back at {share} of the speed with a force that grows to {impact}
 
-  stops:
-    description: A pebble stops when it strikes a chime, after its bounces, or after its time
-    parameters: [bounces, seconds]
-    rule: (input.struck || input.bounces >= bounces || input.age >= seconds) && output.bounces == input.bounces
-    failure_message: Only a pebble that struck a chime, bounced {bounces} times or flew {seconds} seconds stops
-  flies_on:
-    description: A pebble flies on while none of the ends comes
-    parameters: [bounces, seconds]
-    rule: '!(input.struck || input.bounces >= bounces || input.age >= seconds) && output.bounces == input.bounces'
-    failure_message: A pebble must stop when it strikes a chime, bounces {bounces} times or flies {seconds} seconds
+  keeps_the_count:
+    description: The answer keeps the count of bounces
+    rule: output.bounces == input.bounces
+    failure_message: The count of bounces must not change
 
   rests_after_a_throw:
     description: After a throw, the arm rests for a while, and the rest counts down to 0
@@ -378,13 +341,23 @@ rules:
 
 operations:
   voice:
-    description: Decide if the pulse key charges the voice, taps, claps or does nothing
+    description: >-
+      Decide if the pulse key charges the voice, taps, claps or does nothing.
+      A release before 0.2 seconds taps, and a later release claps
     input: voice_request
     output:
-      - charging_voice: [holds_the_key]
-      - quiet: [stays_quiet]
-      - tap: [taps_on_a_short_press: 0.2]
-      - clap: [claps_on_a_long_press: { seconds: 0.2, full: 1 }]
+      - charging_voice:
+          when: input.pulsing
+          rules: [holds_the_key]
+      - quiet:
+          when: '!input.charging'
+          rules: [stays_quiet]
+      - tap:
+          when: input.charge < 0.2
+          rules: [keeps_the_charge]
+      - clap:
+          when: otherwise
+          rules: [claps_on_a_long_press: { seconds: 0.2, full: 1 }]
 
   throw_pebble:
     description: Give the speed of a pebble that the wanderer throws
@@ -405,11 +378,15 @@ operations:
       - bounced: [bounces_back: { share: 0.55, skid: 0.8, impact: 700 }]
 
   retire_pebble:
-    description: Decide if a pebble stops
+    description: Decide if a pebble stops. It stops when it strikes a chime, after 3 bounces, or after 6 seconds
     input: flight_request
     output:
-      - spent: [stops: { bounces: 3, seconds: 6 }]
-      - flying: [flies_on: { bounces: 3, seconds: 6 }]
+      - spent:
+          when: input.struck || input.bounces >= 3 || input.age >= 6.0
+          rules: [keeps_the_count]
+      - flying:
+          when: otherwise
+          rules: [keeps_the_count]
 
   cool_arm:
     description: Give the rest of the arm after one step

@@ -8,20 +8,5 @@ export const Arguments = {
         },
       },
     },
-    pace_share: {
-      send: {
-        shares_at_its_pace: {
-          pose_every: 0.05,
-          world_every: 0.05,
-        },
-      },
-    },
-    hear_partner: {
-      lost: {
-        is_gone: {
-          silence: 4,
-        },
-      },
-    },
   },
 } as const

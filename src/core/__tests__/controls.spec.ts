@@ -10,10 +10,7 @@ describe('key_aim', () => {
     expect([
       runOperation(controls, 'key_aim', { ...keys, right: true, up: true }),
       runOperation(controls, 'key_aim', { ...keys, left: true, right: true }),
-    ]).toMatchObject([
-      { output: 'aim', value: { x: 1, y: -1 } },
-      { output: 'no_aim', value: { x: 0, y: 0 } },
-    ])
+    ]).toMatchObject([{ output: 'aim', value: { x: 1, y: -1 } }, { output: 'no_aim' }])
   })
 })
 
@@ -24,9 +21,9 @@ describe('pad_aim', () => {
       runOperation(controls, 'pad_aim', { ...pads, move_y: 0.5 }),
       runOperation(controls, 'pad_aim', { ...pads, move_y: 0.3 }),
     ]).toMatchObject([
-      { output: 'aim', value: { x: 0.5, y: 0 } },
-      { output: 'aim', value: { x: 0, y: 0.5 } },
-      { output: 'no_aim', value: { x: 0, y: 0 } },
+      { output: 'pulled', value: { x: 0.5, y: 0 } },
+      { output: 'dragged', value: { x: 0, y: 0.5 } },
+      { output: 'no_aim' },
     ])
   })
 })

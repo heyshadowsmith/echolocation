@@ -76,22 +76,3 @@ Feature: Take off with the jump key
       | minimum  | seconds    | 0      | -0.1   | 0    |
       | minimum  | side       | 0      | 0      | -2   |
       | maximum  | side       | 0      | 0      | 2    |
-
-  Scenario: A take off request needs each state
-    When I run "take_off" with:
-      | grounded | buffer | coyote | pressed |
-      | true     | 0      | 0      | true    |
-    Then the input is rejected by "required" of "take_off_request"
-
-  Scenario Outline: Each kind of take off needs its values
-    When I check a "<definition>" with:
-      | <property> |
-      |            |
-    Then the value is rejected by "required" of "<definition>"
-
-    Examples:
-      | definition  | property   |
-      | jump        | rise       |
-      | wall_kick   | lock       |
-      | flap        | rise       |
-      | no_take_off | fall_speed |

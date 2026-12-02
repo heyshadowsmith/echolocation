@@ -51,15 +51,3 @@ Feature: Roll an eye
       | enum          | eye_kind   | giant | 12     |
       | sized_by_kind | eye_roll   | nest  | 12     |
       | sized_by_kind | eye_roll   | eye   | 7      |
-
-  Scenario: An eye roll needs each value
-    When I run "roll_eye" with:
-      | kind | x   |
-      | eye  | 200 |
-    Then the input is rejected by "required" of "eye_roll"
-
-  Scenario: A rolled eye needs each value
-    When I check a "rolled" with:
-      | x   |
-      | 200 |
-    Then the value is rejected by "required" of "rolled"

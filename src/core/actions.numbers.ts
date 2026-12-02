@@ -9,30 +9,11 @@ export const Arguments = {
         },
       },
     },
-    retire_pebble: {
-      flying: {
-        flies_on: {
-          bounces: 3,
-          seconds: 6,
-        },
-      },
-      spent: {
-        stops: {
-          bounces: 3,
-          seconds: 6,
-        },
-      },
-    },
     voice: {
       clap: {
         claps_on_a_long_press: {
           seconds: 0.2,
           full: 1,
-        },
-      },
-      tap: {
-        taps_on_a_short_press: {
-          seconds: 0.2,
         },
       },
     },

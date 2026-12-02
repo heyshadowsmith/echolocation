@@ -7,7 +7,7 @@ import { inkOf } from './ink'
 import type { InkMaterial, Platform, Point, Stroke } from './types'
 
 const rays = Arguments.outputs.plan_ink.ink_plan.casts_rays_for_its_size
-export const waveSpeed = Arguments.outputs.fade_wave.spreading.still_spreads.speed
+export const waveSpeed = Arguments.outputs.fade_wave.spreading.spreads_at_its_pace.speed
 
 interface SurfaceHit extends RayHit {
   platform: number

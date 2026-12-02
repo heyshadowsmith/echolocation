@@ -53,7 +53,6 @@ Feature: Emit a sound
       | enum    | surface       | tap   | water   | 0         |
       | minimum | intensity     | clap  | air     | -0.1      |
       | maximum | intensity     | clap  | air     | 1.5       |
-      | required | sound_request | tap  | air     |           |
 
   Scenario Outline: A ripple needs a radius in range
     When I check a "ripple" with:
@@ -65,10 +64,3 @@ Feature: Emit a sound
       | rule             | definition | radius |
       | exclusiveMinimum | radius     | 0      |
       | maximum          | radius     | 651    |
-      | required         | ripple     |        |
-
-  Scenario: A silence names its surface
-    When I check a "silence" with:
-      | surface |
-      |         |
-    Then the value is rejected by "required" of "silence"

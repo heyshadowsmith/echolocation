@@ -43,7 +43,7 @@ interface Pointer {
 type Held = (action: string) => boolean
 
 const aimOf = (result: OperationResult<'key_aim' | 'pad_aim'>): Point | null =>
-  result.ok && result.output === 'aim' ? { x: result.value.x, y: result.value.y } : null
+  result.ok && result.output !== 'no_aim' ? { x: result.value.x, y: result.value.y } : null
 
 const keyAim = (held: Held): Point | null =>
   aimOf(

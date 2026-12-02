@@ -1,4 +1,4 @@
-import { answer, type DomainCore } from './contracts/echoes/echoes.generated'
+import { answer, choose, type DomainCore } from './contracts/echoes/echoes.generated'
 import { Arguments } from './echoes.numbers'
 const { outputs } = Arguments
 const modes = outputs.place_note.note.follows_the_scale.scales
@@ -14,7 +14,7 @@ const framing = outputs.frame_threshold.view.pulls_back_over_the_cave
 const sweep = outputs.sweep_cave.sweep.sweeps_the_whole_cave
 const rays = outputs.plan_ink.ink_plan.casts_rays_for_its_size
 const threat = outputs.measure_danger.danger.rises_with_the_nearest_threat
-const wave = outputs.fade_wave.spreading.still_spreads
+const wave = outputs.fade_wave.spreading.spreads_at_its_pace
 
 const modulo = (value: number, base: number): number => ((value % base) + base) % base
 
@@ -61,18 +61,19 @@ export const echoes = {
       slots: [...new Set(slots)].sort((a, b) => a - b).slice(0, echoLimit),
     }),
 
-  light_ridges: ({ verb, radius, current }) =>
-    verb === 'clap' || radius >= ridges.loud
+  light_ridges: (input) =>
+    choose('light_ridges', input) === 'lit'
       ? answer('lit', {
           strength: Math.max(
-            current,
+            input.current,
             Math.min(
               1,
-              ridges.softest + ((1 - ridges.softest) * (radius - ridges.quietest)) / ridges.span,
+              ridges.softest +
+                ((1 - ridges.softest) * (input.radius - ridges.quietest)) / ridges.span,
             ),
           ),
         })
-      : answer('unlit', { strength: current }),
+      : answer('unlit', { strength: input.current }),
 
   glow_ridges: ({ age, strength }) => answer('ridge_light', { light: ridgeLight(age, strength) }),
 
@@ -120,9 +121,9 @@ export const echoes = {
       lit: touched ? outputs.light_exit.glow.glows_after_a_wave.seconds : Math.max(0, lit - dt),
     }),
 
-  fade_wave: ({ age, radius }) => {
-    const front = age * wave.speed
-    return front < radius + wave.margin
+  fade_wave: (input) => {
+    const front = input.age * wave.speed
+    return choose('fade_wave', input) === 'spreading'
       ? answer('spreading', { front })
       : answer('faded', { front })
   },

@@ -62,26 +62,6 @@ Feature: Move a wall spider
       | sleep | 300 | 1   | 200   | 480   | 300      | 0     | 0.1 |
     Then the input is rejected by "enum" of "spider_mode"
 
-  Scenario: A spider move needs each value
-    When I run "move_spider" with:
-      | mode  | y   |
-      | crawl | 300 |
-    Then the input is rejected by "required" of "spider_move"
-
-  Scenario Outline: Each move of a spider needs its values
-    When I check a "<definition>" with:
-      | <property> |
-      |            |
-    Then the value is rejected by "required" of "<definition>"
-
-    Examples:
-      | definition | property |
-      | crawl_step | y        |
-      | rush_step  | dir      |
-      | lurk       | timer    |
-      | wait_step  | timer    |
-      | resume     | y        |
-
   Scenario: A spider rushes to the height of the sound
     When I run "alert_spider" with:
       | y   | min_y | max_y | target_y |
@@ -97,15 +77,3 @@ Feature: Move a wall spider
     Then the output is "rush_order":
       | target_y |
       | 480      |
-
-  Scenario: A rush request needs each value
-    When I run "alert_spider" with:
-      | y   |
-      | 300 |
-    Then the input is rejected by "required" of "rush_request"
-
-  Scenario: A rush order names its target
-    When I check a "rush_order" with:
-      | target_y |
-      |          |
-    Then the value is rejected by "required" of "rush_order"

@@ -2,7 +2,7 @@ manifest:
   namespace: echolocation
   domain: cavern
   description: How a cavern is built from chunks, the key of each depth, the checks of each piece, and crumbling ledges
-  version: 0.1.1
+  version: 0.2.0
 
 definitions:
   depth:
@@ -49,30 +49,6 @@ definitions:
     rules:
       - exclusiveMinimum: 0
       - maximum: 0.25
-
-  early:
-    description: The depth from which hunters, chime gauntlets, wells and crumbling bridges come
-    type: integer
-
-  deep:
-    description: The depth from which towers come
-    type: integer
-
-  most:
-    description: The most chunks of a cavern
-    type: integer
-
-  first:
-    description: The chunks of a cavern more than its depth
-    type: integer
-
-  crack_time:
-    description: The time in seconds from the crack of a ledge to its fall
-    type: number
-
-  return_time:
-    description: The time in seconds from the fall of a ledge to its return
-    type: number
 
   flag:
     description: A yes or no
@@ -219,7 +195,7 @@ rules:
   opens_gently:
     description: >-
       The first chunk of a cavern is never a hunter, an eye, a chasm, a ledge, a shaft, a tower or a well. Hunters, chime gauntlets, wells and crumbling bridges start at an early depth, and towers deeper
-    parameters: [early, deep]
+    parameters: { early: depth, deep: depth }
     rule: >-
       !(input.index == 0 && output.kind in ['hunter', 'eye', 'chasm', 'ledge', 'shaft', 'tower', 'well']) && !(input.depth < early && output.kind in ['hunter', 'gauntlet', 'well', 'crumble']) && !(input.depth < deep && output.kind == 'tower')
     failure_message: This kind of chunk cannot come at this depth or place
@@ -227,7 +203,7 @@ rules:
   grows_with_depth:
     description: >-
       A cavern has some chunks more than its depth, up to its most
-    parameters: [most, first]
+    parameters: { most: count, first: count }
     rule: >-
       output.chunks == math.least(most, first + input.depth)
     failure_message: A cavern must have {first} more chunks than its depth, up to {most}
@@ -271,13 +247,31 @@ rules:
       && output.kind == input.kind
     failure_message: A creature or a chime is in the wrong chunk or too shallow
 
-  ledge_moves_on:
-    description: >-
-      A ledge cracks, stays, trembles, collapses, stays down or comes back, by its state
-    parameters: [crack_time, return_time]
-    rule: >-
-      (input.state == 'whole' && input.standing) ? (output.state == 'cracking' && output.timer == crack_time && output.cracked && !output.collapsed && !output.restored) : ((input.state == 'whole') ? (output.state == 'whole' && !output.cracked && !output.collapsed && !output.restored) : ((input.state == 'cracking') ? ((input.timer - input.dt > 0.0) ? (output.state == 'cracking' && output.timer == input.timer - input.dt && !output.cracked && !output.collapsed && !output.restored) : (output.state == 'fallen' && output.timer == return_time && output.collapsed && !output.cracked && !output.restored)) : ((input.timer - input.dt > 0.0 || input.blocked) ? (output.state == 'fallen' && output.timer == input.timer - input.dt && !output.cracked && !output.collapsed && !output.restored) : (output.state == 'whole' && output.timer == 0.0 && output.restored && !output.cracked && !output.collapsed))))
-    failure_message: A ledge must crack under the player, fall {crack_time} seconds later, and come back {return_time} seconds after that
+  marks_nothing:
+    description: The ledge does not crack, collapse or come back in this step
+    rule: '!output.cracked && !output.collapsed && !output.restored'
+  cracks_under_the_player:
+    description: A whole ledge cracks when the player stands on it, and falls after its time
+    parameters: { crack_time: seconds }
+    rule: output.state == 'cracking' && output.timer == crack_time && output.cracked && !output.collapsed && !output.restored
+    failure_message: A ledge must crack under the player, and fall {crack_time} seconds later
+  stays_whole:
+    description: A whole ledge with no one on it stays whole
+    rule: output.state == 'whole' && marks_nothing()
+    failure_message: A ledge with no one on it must stay whole
+  counts_down:
+    description: The ledge keeps its state, and its time counts down by the step
+    rule: output.state == input.state && output.timer == input.timer - input.dt && marks_nothing()
+    failure_message: The ledge must keep its state and count down
+  collapses_for_a_while:
+    description: A cracking ledge collapses when its time is over, and stays down for a while
+    parameters: { return_time: seconds }
+    rule: output.state == 'fallen' && output.timer == return_time && output.collapsed && !output.cracked && !output.restored
+    failure_message: A ledge must collapse, and come back {return_time} seconds later
+  comes_back:
+    description: A fallen ledge comes back whole
+    rule: output.state == 'whole' && output.timer == 0.0 && output.restored && !output.cracked && !output.collapsed
+    failure_message: A ledge must come back whole
 
 operations:
   choose_chunk:
@@ -305,7 +299,33 @@ operations:
       - fair: [stays_in_reach, places_creatures_by_kind]
 
   crumble_ledge:
-    description: Move a crumbling ledge on by one step
+    description: >-
+      Move a crumbling ledge on by one step.
+      It cracks under the player, trembles, collapses, stays down while its time lasts or while a body is in its place,
+      and then comes back
     input: ledge_request
     output:
-      - ledge: [ledge_moves_on: { crack_time: 0.55, return_time: 3.5 }]
+      - cracks:
+          value: ledge
+          when: input.state == 'whole' && input.standing
+          rules: [cracks_under_the_player: 0.55]
+      - stays:
+          value: ledge
+          when: input.state == 'whole'
+          rules: [stays_whole]
+      - trembles:
+          value: ledge
+          when: input.state == 'cracking' && input.timer - input.dt > 0.0
+          rules: [counts_down]
+      - collapses:
+          value: ledge
+          when: input.state == 'cracking'
+          rules: [collapses_for_a_while: 3.5]
+      - waits:
+          value: ledge
+          when: input.timer - input.dt > 0.0 || input.blocked
+          rules: [counts_down]
+      - returns:
+          value: ledge
+          when: otherwise
+          rules: [comes_back]

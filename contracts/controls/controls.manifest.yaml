@@ -2,7 +2,7 @@ manifest:
   namespace: echolocation
   domain: controls
   description: How touches, keys and pads become actions, the pace of a death, respawns and leaving the threshold
-  version: 0.1.1
+  version: 0.2.0
 
 definitions:
   offset:
@@ -55,15 +55,6 @@ definitions:
     rules:
       - required: [x, y]
 
-  no_aim:
-    description: No direction is given
-    type: object
-    properties:
-      - x: offset
-      - y: offset
-    rules:
-      - required: [x, y]
-
   key_aim_request:
     description: The arrow keys that are down
     type: object
@@ -106,24 +97,8 @@ definitions:
     rules:
       - required: [jump, pulse]
 
-  reach:
-    description: A part of the reach of a pad
-    type: number
-
-  aim_reach:
-    description: The part of the reach of the sound pad that a pull must pass to aim
-    type: number
-
-  move_reach:
-    description: The part of the reach of the move pad that a drag must pass to aim
-    type: number
-
   distance:
     description: A distance in pixels
-    type: number
-
-  slow:
-    description: How fast the game runs at the moment of a death, as a part of the normal speed
     type: number
 
   seconds:
@@ -202,27 +177,11 @@ definitions:
     rules:
       - required: [pace]
 
-  respawn:
-    description: The wanderer comes back to the start of the cave
-    type: object
-    properties:
-      - waited: seconds
-    rules:
-      - required: [waited]
-
-  wait:
-    description: The wanderer does not come back yet
-    type: object
-    properties:
-      - waited: seconds
-    rules:
-      - required: [waited]
-
 rules:
   steers_with_keys_or_the_pad:
     description: >-
       A key, or a drag on the move pad past its reach to one side, runs that way
-    parameters: [reach]
+    parameters: { reach: offset }
     rule: >-
       output.left == (input.left_key || input.drag < -reach) && output.right == (input.right_key || input.drag > reach)
     failure_message: The wanderer must run the way of the key or of a drag past {reach}
@@ -230,40 +189,25 @@ rules:
   slows_the_moment_of_death:
     description: >-
       For a moment after a death the game runs slowly, and else at full speed
-    parameters: [seconds, slow]
+    parameters: { seconds: seconds, slow: offset }
     rule: >-
       output.pace == (input.status == 'dead' && input.status_time < seconds ? slow : 1.0)
     failure_message: Only the first {seconds} seconds of a death run at {slow} of the speed
 
-  comes_back_after_a_death:
-    description: >-
-      The wanderer comes back a while after a death
+  has_lingered:
+    description: The wanderer has stood at the threshold for a while
     parameters: [seconds]
-    rule: >-
-      input.status == 'dead' && input.status_time > seconds && output.waited == input.status_time
-    failure_message: The wanderer must come back only after {seconds} seconds of death
-  waits_to_come_back:
+    rule: input.lingered >= seconds
+  lets_go_of_the_keys:
+    description: A wanderer that leaves the threshold counts the keys as let go
+    rule: output.released
+    failure_message: The keys must count as let go when the wanderer leaves
+  remembers_the_release:
     description: >-
-      Alive, at the threshold, or dead for a short while, the wanderer does not come back
+      The keys count as let go once nothing is pressed after that while
     parameters: [seconds]
-    rule: >-
-      !(input.status == 'dead' && input.status_time > seconds) && output.waited == input.status_time
-    failure_message: The wanderer must not come back before {seconds} seconds of death
-
-  leaves_on_a_new_press:
-    description: >-
-      After a while at the threshold, a new press of a key or a button leaves it. A press held since the arrival does not count
-    parameters: [seconds]
-    rule: >-
-      input.lingered >= seconds && input.released && input.pressed && output.released
-    failure_message: Only a new press after {seconds} seconds leaves the threshold
-  waits_at_the_threshold:
-    description: >-
-      Before a while, or without a new press, the wanderer stays. The keys count as let go once nothing is pressed after that while
-    parameters: [seconds]
-    rule: >-
-      !(input.lingered >= seconds && input.released && input.pressed) && output.released == (input.released || (input.lingered >= seconds && !input.pressed))
-    failure_message: The wanderer must stay until a new press after {seconds} seconds
+    rule: output.released == (input.released || (has_lingered(seconds) && !input.pressed))
+    failure_message: The keys must count as let go once nothing is pressed after {seconds} seconds
 
   reads_the_touch:
     description: >-
@@ -286,29 +230,24 @@ rules:
     rule: >-
       output.x == double((input.right ? 1 : 0) - (input.left ? 1 : 0))
       && output.y == double((input.down ? 1 : 0) - (input.up ? 1 : 0))
-      && !(output.x == 0.0 && output.y == 0.0)
     failure_message: The keys must aim the way that they point
-  no_key_aims:
-    description: With no arrow key, or with opposite keys only, the keys do not aim
-    rule: >-
-      (input.right ? 1 : 0) == (input.left ? 1 : 0) && (input.down ? 1 : 0) == (input.up ? 1 : 0)
-      && output.x == 0.0 && output.y == 0.0
-    failure_message: Only no key, or opposite keys, give no aim
 
-  aims_with_the_pad:
-    description: >-
-      A pull on the sound pad past its reach aims, and else a drag on the move pad past its reach
-    parameters: [aim_reach, move_reach]
-    rule: >-
-      (input.aim_x * input.aim_x + input.aim_y * input.aim_y > aim_reach * aim_reach) ? (output.x == input.aim_x && output.y == input.aim_y) : (input.move_x * input.move_x + input.move_y * input.move_y > move_reach * move_reach && output.x == input.move_x && output.y == input.move_y)
-    failure_message: The pad must aim with the pull past {aim_reach}, or else with the drag past {move_reach}
-  no_pad_aim:
-    description: >-
-      A small pull and a small drag do not aim
-    parameters: [aim_reach, move_reach]
-    rule: >-
-      input.aim_x * input.aim_x + input.aim_y * input.aim_y <= aim_reach * aim_reach && input.move_x * input.move_x + input.move_y * input.move_y <= move_reach * move_reach && output.x == 0.0 && output.y == 0.0
-    failure_message: Only a pull under {aim_reach} and a drag under {move_reach} give no aim
+  pulls_the_pad:
+    description: A pull on the sound pad passes its reach
+    parameters: { reach: offset }
+    rule: input.aim_x * input.aim_x + input.aim_y * input.aim_y > reach * reach
+  drags_the_pad:
+    description: A drag on the move pad passes its reach
+    parameters: { reach: offset }
+    rule: input.move_x * input.move_x + input.move_y * input.move_y > reach * reach
+  aims_with_the_pull:
+    description: A pull on the sound pad aims the way of the pull
+    rule: output.x == input.aim_x && output.y == input.aim_y
+    failure_message: The pad must aim with the pull
+  aims_with_the_drag:
+    description: A drag on the move pad aims the way of the drag
+    rule: output.x == input.move_x && output.y == input.move_y
+    failure_message: The pad must aim with the drag
 
   maps_the_keys:
     description: >-
@@ -336,15 +275,26 @@ operations:
     description: Give the aim of a pebble from the arrow keys
     input: key_aim_request
     output:
-      - aim: [aims_with_the_keys]
-      - no_aim: [no_key_aims]
+      - aim:
+          when: input.right != input.left || input.down != input.up
+          rules: [aims_with_the_keys]
+      - no_aim: otherwise
 
   pad_aim:
-    description: Give the aim of a pebble from the touch pads
+    description: >-
+      Give the aim of a pebble from the touch pads.
+      A pull on the sound pad past 0.2 of its reach aims, and else a drag on the move pad past 0.35 of its reach
     input: stick_request
     output:
-      - aim: [aims_with_the_pad: { aim_reach: 0.2, move_reach: 0.35 }]
-      - no_aim: [no_pad_aim: { aim_reach: 0.2, move_reach: 0.35 }]
+      - pulled:
+          value: aim
+          when: pulls_the_pad(0.2)
+          rules: [aims_with_the_pull]
+      - dragged:
+          value: aim
+          when: drags_the_pad(0.35)
+          rules: [aims_with_the_drag]
+      - no_aim: otherwise
 
   map_keys:
     description: Give the jump and the pulse of the keys
@@ -353,11 +303,18 @@ operations:
       - keys: [maps_the_keys]
 
   leave_threshold:
-    description: Decide if the wanderer leaves the threshold for the next cave
+    description: >-
+      Decide if the wanderer leaves the threshold for the next cave.
+      After 2.5 seconds at the threshold, a new press of a key or a button leaves it.
+      A press held since the arrival does not count
     input: threshold_request
     output:
-      - leave: [leaves_on_a_new_press: 2.5]
-      - stay: [waits_at_the_threshold: 2.5]
+      - leave:
+          when: has_lingered(2.5) && input.released && input.pressed
+          rules: [lets_go_of_the_keys]
+      - stay:
+          when: otherwise
+          rules: [remembers_the_release: 2.5]
 
   steer_pad:
     description: Decide if the wanderer runs left or right from the keys and the move pad
@@ -372,8 +329,9 @@ operations:
       - pace: [slows_the_moment_of_death: { seconds: 0.4, slow: 0.3 }]
 
   return_from_death:
-    description: Decide if a dead wanderer comes back to the start of the cave
+    description: Decide if a dead wanderer comes back to the start of the cave. It comes back 1.2 seconds after a death
     input: moment_request
     output:
-      - respawn: [comes_back_after_a_death: 1.2]
-      - wait: [waits_to_come_back: 1.2]
+      - respawn:
+          when: input.status == 'dead' && input.status_time > 1.2
+      - wait: otherwise

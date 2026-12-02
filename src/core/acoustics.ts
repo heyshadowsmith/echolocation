@@ -1,14 +1,11 @@
 import {
   answer,
-  type ContactMaterial,
+  choose,
   type DomainCore,
   type Material,
   type Verb,
 } from './contracts/acoustics/acoustics.generated'
 import { Arguments } from './acoustics.numbers'
-const absorbedVerbs: ReadonlySet<Verb> = new Set(['footstep', 'landing', 'pebble', 'roll'])
-const strikingVerbs: ReadonlySet<Verb> = new Set(['clap', 'pebble'])
-const lethal: ReadonlySet<ContactMaterial> = new Set(['hazard', 'hunter', 'eye', 'spider'])
 
 const ripple = Arguments.outputs.emit_sound.ripple
 const ink = Arguments.outputs.ink_signature.ink
@@ -59,33 +56,36 @@ const inks: Readonly<Record<Material, { color: string; reflects: boolean }>> = {
   exit: { color: ink.exit_is_gold.color, reflects: true },
 }
 
-const squaredDistance = (ax: number, ay: number, bx: number, by: number): number =>
-  (ax - bx) * (ax - bx) + (ay - by) * (ay - by)
-
 export const acoustics = {
-  emit_sound: ({ verb, surface, intensity }) =>
-    surface === 'moss' && absorbedVerbs.has(verb)
-      ? answer('silence', { surface })
-      : answer('ripple', { radius: radiusOf(verb, intensity) }),
+  emit_sound: (input) =>
+    choose('emit_sound', input) === 'silence'
+      ? answer('silence', { surface: input.surface })
+      : answer('ripple', { radius: radiusOf(input.verb, input.intensity) }),
 
-  hear_ripple: ({ hunter_x, hunter_y, origin_x, origin_y, radius }) =>
-    squaredDistance(hunter_x, hunter_y, origin_x, origin_y) <= radius * radius
-      ? answer('charge', { target_x: origin_x, target_y: origin_y })
-      : answer('unheard', { radius }),
+  hear_ripple: (input) =>
+    choose('hear_ripple', input) === 'charge'
+      ? answer('charge', { target_x: input.origin_x, target_y: input.origin_y })
+      : answer('unheard', { radius: input.radius }),
 
-  strike_chime: ({ verb }) =>
-    strikingVerbs.has(verb)
+  strike_chime: (input) =>
+    choose('strike_chime', input) === 'resonance'
       ? answer('resonance', {
           duration: Arguments.outputs.strike_chime.resonance.rings_eight_seconds.duration,
         })
-      : answer('no_resonance', { verb }),
+      : answer('no_resonance', { verb: input.verb }),
 
-  resolve_contact: ({ material }) => {
-    if (lethal.has(material)) {
-      return answer('perished', { cause: material })
+  resolve_contact: (input) => {
+    switch (choose('resolve_contact', input)) {
+      case 'perished': {
+        return answer('perished', { cause: input.material })
+      }
+      case 'escaped': {
+        return answer('escaped', { material: input.material })
+      }
+      case 'footing': {
+        return answer('footing', { material: input.material })
+      }
     }
-    if (material === 'exit') return answer('escaped', { material })
-    return answer('footing', { material })
   },
 
   ink_signature: ({ material }) => answer('ink', inks[material]),

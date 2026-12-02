@@ -43,30 +43,22 @@ export const Arguments = {
     },
     fade_wave: {
       spreading: {
-        still_spreads: {
+        spreads_at_its_pace: {
           speed: 720,
-          margin: 60,
         },
       },
       faded: {
-        has_faded: {
+        spreads_at_its_pace: {
           speed: 720,
-          margin: 60,
         },
       },
     },
     light_ridges: {
       lit: {
         lights_the_ridges: {
-          loud: 400,
           softest: 0.4,
           quietest: 210,
           span: 440,
-        },
-      },
-      unlit: {
-        leaves_the_ridges_dark: {
-          loud: 400,
         },
       },
     },

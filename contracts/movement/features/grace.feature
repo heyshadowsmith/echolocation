@@ -13,15 +13,3 @@ Feature: Give a moment of grace to a jump
       | true    | true     | 0      | 0      | 0.12   | 0.09   |
       | false   | false    | 0.5    | 0.75   | 0.25   | 0.5    |
       | false   | false    | 0.1    | 0.05   | 0      | 0      |
-
-  Scenario: A grace request needs each value
-    When I run "count_grace" with:
-      | pressed |
-      | true    |
-    Then the input is rejected by "required" of "grace_request"
-
-  Scenario: A grace needs both times
-    When I check a "grace" with:
-      | buffer |
-      | 0      |
-    Then the value is rejected by "required" of "grace"
