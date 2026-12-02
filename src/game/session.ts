@@ -7,7 +7,7 @@ import { cameraFor, screenToWorld, type Camera } from './camera'
 import { controls as rules } from '@/core/controls'
 import { runOperation } from '@/core/contracts/controls/controls.generated'
 import { createInput, type InputSource, type TouchState } from './input'
-import { createAnim, stepAnim, type Anim } from './animator'
+import { createAnim, ownEvents, partnerEvents, stepAnim, type Anim } from './animator'
 import { buzz } from './haptics'
 import { createEffects, stepEffects, type Effects } from './effects'
 import type { Controls } from '@/core/types'
@@ -149,7 +149,7 @@ const advance = (state: State, input: InputSource, synth: Synth): boolean => {
   stepPartner(state)
   synth.frame(state.game)
   buzz(state.game.events)
-  stepAnim(state.anim, state.game, dt)
+  stepAnim(state.anim, { ...state.game, events: ownEvents(state.game.events) }, dt)
   stepEffects(state.fx, state.game, dt)
   const faults = state.game.events.filter((event) => event.kind === 'violation')
   for (const fault of faults) console.error(fault.message)
@@ -166,7 +166,8 @@ const advance = (state: State, input: InputSource, synth: Synth): boolean => {
 const stepPartner = (state: State) => {
   const partner = partnerBody(state.game)
   if (partner === undefined) return
-  stepAnim(state.partnerAnim, { ...state.game, player: partner.body, events: [] }, dt)
+  const events = partnerEvents(state.game.events)
+  stepAnim(state.partnerAnim, { ...state.game, player: partner.body, events }, dt)
 }
 
 const playing = (state: State): boolean =>
