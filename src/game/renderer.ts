@@ -96,7 +96,7 @@ const drawName = (context: Context, body: Player, look: { name: string; strength
   context.save()
   context.globalAlpha = 0.85 * look.strength
   context.fillStyle = partnerInk
-  context.font = '600 11px system-ui, sans-serif'
+  context.font = '600 9px system-ui, sans-serif'
   context.textAlign = 'center'
   context.textBaseline = 'bottom'
   context.fillText(look.name, body.x + body.w / 2, body.y - 8)
