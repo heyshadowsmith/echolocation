@@ -1,13 +1,13 @@
 import { actions } from './actions'
+import { promises } from './actions.promises'
 import { runOperation } from './contracts/actions/actions.generated'
-import { Arguments } from './actions.numbers'
+import { tunings } from './actions.tunings'
 import { faultOf, type Judged } from './faults'
 import type { Point } from './types'
 
-export const revealTime = Arguments.outputs.reveal.shown.shows_after_a_wave.seconds
+export const { revealTime } = tunings
 
-const clap = Arguments.outputs.voice.clap.claps_on_a_long_press
-export const fullVoice = clap.seconds + clap.full
+export const fullVoice = promises.tapTime + tunings.clapGrowth
 
 const kept = <T>(value: T): Judged<T> => ({ value, faults: [] })
 

@@ -1,11 +1,8 @@
 import { answer, choose, type DomainCore } from './contracts/controls/controls.generated'
-import { Arguments } from './controls.numbers'
-const { outputs } = Arguments
-const moveThreshold = outputs.read_gesture.gesture.reads_the_touch.distance
-const pullReach = outputs.pull_aim.aim.aims_away_from_the_pull.distance
-const lingerTime = outputs.leave_threshold.stay.remembers_the_release.seconds
-const dragReach = outputs.steer_pad.steering.steers_with_keys_or_the_pad.reach
-const { seconds: slowDeath, slow: slowPace } = outputs.pace_time.pace.slows_the_moment_of_death
+import { promises } from './controls.promises'
+import { tunings } from './controls.tunings'
+const { touchMove: moveThreshold, pullReach, dragReach, death } = tunings
+const { lingerTime } = promises
 
 const readTouch = (gesture: 'pending' | 'pulse' | 'aim', dx: number, dy: number) => {
   if (gesture !== 'pending' || Math.hypot(dx, dy) < moveThreshold) return gesture
@@ -63,7 +60,7 @@ export const controls = {
     }),
 
   pace_time: ({ status, status_time }) =>
-    answer('pace', { pace: status === 'dead' && status_time < slowDeath ? slowPace : 1 }),
+    answer('pace', { pace: status === 'dead' && status_time < death.slowFor ? death.pace : 1 }),
 
   return_from_death: (input) =>
     choose('return_from_death', input) === 'respawn' ? answer('respawn') : answer('wait'),

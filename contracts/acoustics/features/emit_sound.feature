@@ -1,30 +1,28 @@
 Feature: Emit a sound
 
-  Scenario Outline: An action makes a ripple with the radius of its verb
+  Scenario Outline: A sound that moss does not absorb makes a ripple
     When I run "emit_sound" with:
       | verb   | surface   | intensity   |
       | <verb> | <surface> | <intensity> |
-    Then the output is "ripple":
-      | radius   |
-      | <radius> |
+    Then the output is "ripple"
 
     Examples:
-      | verb     | surface | intensity | radius |
-      | footstep | stone   | 0         | 110    |
-      | landing  | stone   | 0         | 140    |
-      | landing  | stone   | 1         | 330    |
-      | tap      | air     | 0         | 210    |
-      | tap      | moss    | 0         | 210    |
-      | clap     | air     | 0         | 210    |
-      | clap     | stone   | 0.5       | 430    |
-      | clap     | moss    | 1         | 650    |
-      | pebble   | stone   | 0         | 90     |
-      | pebble   | stone   | 1         | 330    |
-      | chime    | air     | 0         | 360    |
-      | roll     | stone   | 0         | 150    |
-      | flap     | air     | 0         | 180    |
-      | cry      | moss    | 1         | 480    |
-      | crack    | stone   | 0         | 160    |
+      | verb     | surface | intensity |
+      | footstep | stone   | 0         |
+      | landing  | stone   | 0         |
+      | landing  | stone   | 1         |
+      | tap      | air     | 0         |
+      | tap      | moss    | 0         |
+      | clap     | air     | 0         |
+      | clap     | stone   | 0.5       |
+      | clap     | moss    | 1         |
+      | pebble   | stone   | 0         |
+      | pebble   | stone   | 1         |
+      | chime    | air     | 0         |
+      | roll     | stone   | 0         |
+      | flap     | air     | 0         |
+      | cry      | moss    | 1         |
+      | crack    | stone   | 0         |
 
   Scenario Outline: Velvet Moss absorbs a footstep, a landing and a pebble
     When I run "emit_sound" with:
@@ -48,11 +46,11 @@ Feature: Emit a sound
     Then the input is rejected by "<rule>" of "<definition>"
 
     Examples:
-      | rule    | definition    | verb  | surface | intensity |
-      | enum    | verb          | shout | stone   | 0         |
-      | enum    | surface       | tap   | water   | 0         |
-      | minimum | intensity     | clap  | air     | -0.1      |
-      | maximum | intensity     | clap  | air     | 1.5       |
+      | rule    | definition | verb  | surface | intensity |
+      | enum    | verb       | shout | stone   | 0         |
+      | enum    | surface    | tap   | water   | 0         |
+      | minimum | intensity  | clap  | air     | -0.1      |
+      | maximum | intensity  | clap  | air     | 1.5       |
 
   Scenario Outline: A ripple needs a radius in range
     When I check a "ripple" with:

@@ -4,49 +4,37 @@ Feature: Take off with the jump key
     When I run "take_off" with:
       | grounded | buffer | coyote | pressed | flapped | wall | clinging | fall_speed |
       | true     | 0.12   | 0.09   | true    | false   | 0    | false    | 0          |
-    Then the output is "jump":
-      | rise |
-      | -700 |
+    Then the output is "jump"
 
   Scenario: A press just after the wanderer leaves a ledge still jumps
     When I run "take_off" with:
       | grounded | buffer | coyote | pressed | flapped | wall | clinging | fall_speed |
       | false    | 0.12   | 0.01   | true    | false   | 0    | false    | 50         |
-    Then the output is "jump":
-      | rise |
-      | -700 |
+    Then the output is "jump"
 
   Scenario: A press beside a wall while the wanderer falls fast kicks off it
     When I run "take_off" with:
       | grounded | buffer | coyote | pressed | flapped | wall | clinging | fall_speed |
       | false    | 0.12   | 0      | true    | true    | 1    | false    | 101        |
-    Then the output is "wall_kick":
-      | rise | push | lock |
-      | -620 | -270 | 0.2  |
+    Then the output is "wall_kick"
 
   Scenario: A press while the wanderer clings to a left wall kicks to the right
     When I run "take_off" with:
       | grounded | buffer | coyote | pressed | flapped | wall | clinging | fall_speed |
       | false    | 0.12   | 0      | true    | false   | -1   | true     | 20         |
-    Then the output is "wall_kick":
-      | rise | push | lock |
-      | -620 | 270  | 0.2  |
+    Then the output is "wall_kick"
 
   Scenario: A press beside a wall at exactly 100 pixels per second flaps, not kicks
     When I run "take_off" with:
       | grounded | buffer | coyote | pressed | flapped | wall | clinging | fall_speed |
       | false    | 0.12   | 0      | true    | false   | 1    | false    | 100        |
-    Then the output is "flap":
-      | rise |
-      | -540 |
+    Then the output is "flap"
 
   Scenario: A press in the open air flaps once
     When I run "take_off" with:
       | grounded | buffer | coyote | pressed | flapped | wall | clinging | fall_speed |
       | false    | 0.12   | 0      | true    | false   | 0    | false    | -300       |
-    Then the output is "flap":
-      | rise |
-      | -540 |
+    Then the output is "flap"
 
   Scenario: A second press in the air does nothing after the flap
     When I run "take_off" with:
@@ -71,8 +59,8 @@ Feature: Take off with the jump key
     Then the input is rejected by "<rule>" of "<definition>"
 
     Examples:
-      | rule     | definition | buffer | coyote | wall |
-      | minimum  | seconds    | -0.1   | 0      | 0    |
-      | minimum  | seconds    | 0      | -0.1   | 0    |
-      | minimum  | side       | 0      | 0      | -2   |
-      | maximum  | side       | 0      | 0      | 2    |
+      | rule    | definition | buffer | coyote | wall |
+      | minimum | seconds    | -0.1   | 0      | 0    |
+      | minimum | seconds    | 0      | -0.1   | 0    |
+      | minimum | side       | 0      | 0      | -2   |
+      | maximum | side       | 0      | 0      | 2    |

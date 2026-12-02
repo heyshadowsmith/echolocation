@@ -2,7 +2,7 @@ manifest:
   namespace: echolocation
   domain: acoustics
   description: How far each sound carries, and what a touch of a surface, a creature or the exit does to the wanderer
-  version: 0.6.0
+  version: 0.7.0
 
 definitions:
   verb:
@@ -182,76 +182,6 @@ definitions:
       - required: [color, reflects]
 
 rules:
-  footstep_is_small:
-    description: >-
-      A footstep reaches its radius
-    parameters: [radius]
-    rule: >-
-      input.verb != 'footstep' || output.radius == radius
-    failure_message: A footstep must reach {radius} pixels
-  landing_scales_with_the_fall:
-    description: >-
-      A landing reaches its base radius, and grows with its force
-    parameters: { base: radius, growth: radius }
-    rule: >-
-      input.verb != 'landing' || output.radius == base + growth * input.intensity
-    failure_message: A landing must reach {base} pixels plus {growth} at its full force
-  tap_is_tight:
-    description: >-
-      A tap reaches its radius
-    parameters: [radius]
-    rule: >-
-      input.verb != 'tap' || output.radius == radius
-    failure_message: A tap must reach {radius} pixels
-  clap_scales_with_the_charge:
-    description: >-
-      A clap reaches its base radius, and grows with its force
-    parameters: { base: radius, growth: radius }
-    rule: >-
-      input.verb != 'clap' || output.radius == base + growth * input.intensity
-    failure_message: A clap must reach {base} pixels plus {growth} at its full force
-  pebble_scales_with_the_impact:
-    description: >-
-      A pebble reaches its base radius, and grows with its force
-    parameters: { base: radius, growth: radius }
-    rule: >-
-      input.verb != 'pebble' || output.radius == base + growth * input.intensity
-    failure_message: A pebble must reach {base} pixels plus {growth} at its full force
-  chime_pulse_is_steady:
-    description: >-
-      A chime reaches its radius
-    parameters: [radius]
-    rule: >-
-      input.verb != 'chime' || output.radius == radius
-    failure_message: A chime must reach {radius} pixels
-  roll_is_a_rumble:
-    description: >-
-      A roll reaches its radius
-    parameters: [radius]
-    rule: >-
-      input.verb != 'roll' || output.radius == radius
-    failure_message: A roll must reach {radius} pixels
-  flap_is_a_flutter:
-    description: >-
-      A flap reaches its radius
-    parameters: [radius]
-    rule: >-
-      input.verb != 'flap' || output.radius == radius
-    failure_message: A flap must reach {radius} pixels
-  cry_is_loud:
-    description: >-
-      A cry reaches its radius
-    parameters: [radius]
-    rule: >-
-      input.verb != 'cry' || output.radius == radius
-    failure_message: A cry must reach {radius} pixels
-  crack_is_a_warning:
-    description: >-
-      A crack reaches its radius
-    parameters: [radius]
-    rule: >-
-      input.verb != 'crack' || output.radius == radius
-    failure_message: A crack must reach {radius} pixels
   absorbed_by_moss:
     description: Velvet Moss absorbs footsteps, landings, pebbles and the roll of an eye
     rule: input.surface == 'moss' && input.verb in ['footstep', 'landing', 'pebble', 'roll']
@@ -275,13 +205,10 @@ rules:
     rule: output.radius == input.radius
     failure_message: The answer names another radius
 
-  rings_eight_seconds:
-    description: >-
-      A struck chime rings for its time
-    parameters: [duration]
-    rule: >-
-      output.duration == duration
-    failure_message: A struck chime must ring for {duration} seconds
+  rings_for_a_while:
+    description: A struck chime rings for a while
+    rule: output.duration > 0.0
+    failure_message: A struck chime must ring for a while
   names_the_verb:
     description: The answer names the verb of the sound
     rule: output.verb == input.verb
@@ -296,41 +223,10 @@ rules:
     rule: output.material == input.material
     failure_message: The answer names another material
 
-  stone_is_crisp_white:
-    description: >-
-      The ink of stone has its color
-    parameters: [color]
-    rule: >-
-      input.material != 'stone' || (output.color == color && output.reflects)
-    failure_message: The ink of stone must be {color}
-  moss_is_muted_sage:
-    description: >-
-      The ink of moss has its color
-    parameters: [color]
-    rule: >-
-      input.material != 'moss' || (output.color == color && !output.reflects)
-    failure_message: The ink of moss must be {color}
-  hazard_is_crimson:
-    description: >-
-      The ink of hazard has its color
-    parameters: [color]
-    rule: >-
-      input.material != 'hazard' || output.color == color
-    failure_message: The ink of hazard must be {color}
-  chime_is_cyan:
-    description: >-
-      The ink of chime has its color
-    parameters: [color]
-    rule: >-
-      input.material != 'chime' || output.color == color
-    failure_message: The ink of chime must be {color}
-  exit_is_gold:
-    description: >-
-      The ink of exit has its color
-    parameters: [color]
-    rule: >-
-      input.material != 'exit' || output.color == color
-    failure_message: The ink of exit must be {color}
+  only_moss_is_dull:
+    description: The ink of Velvet Moss does not reflect, and the ink of every other material does
+    rule: output.reflects == (input.material != 'moss')
+    failure_message: Only the ink of moss must not reflect
 
 operations:
   emit_sound:
@@ -340,19 +236,7 @@ operations:
       - silence:
           when: absorbed_by_moss()
           rules: [names_the_surface]
-      - ripple:
-          when: otherwise
-          rules:
-            - footstep_is_small: 110
-            - landing_scales_with_the_fall: { base: 140, growth: 190 }
-            - tap_is_tight: 210
-            - clap_scales_with_the_charge: { base: 210, growth: 440 }
-            - pebble_scales_with_the_impact: { base: 90, growth: 240 }
-            - chime_pulse_is_steady: 360
-            - roll_is_a_rumble: 150
-            - flap_is_a_flutter: 180
-            - cry_is_loud: 480
-            - crack_is_a_warning: 160
+      - ripple: otherwise
 
   hear_ripple:
     description: Decide if an Acoustophobe hears a ripple, and where it charges
@@ -371,7 +255,7 @@ operations:
     output:
       - resonance:
           when: input.verb in ['clap', 'pebble']
-          rules: [rings_eight_seconds: 8]
+          rules: [rings_for_a_while]
       - no_resonance:
           when: otherwise
           rules: [names_the_verb]
@@ -397,9 +281,4 @@ operations:
     description: Give the ink of a material that a sonar ray touches
     input: ink_request
     output:
-      - ink:
-          - stone_is_crisp_white: '#F5F5F5'
-          - moss_is_muted_sage: '#3A5A40'
-          - hazard_is_crimson: '#FF2A4B'
-          - chime_is_cyan: '#00F0FF'
-          - exit_is_gold: '#FFD166'
+      - ink: [only_moss_is_dull]

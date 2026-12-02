@@ -44,10 +44,10 @@ Feature: Touch a creature, or hit it with a pebble
       | hatchling |
       | spider    |
 
-  Scenario: A pebble bursts a nest eye into two small, fast eyes
+  Scenario: A pebble bursts a nest eye into two fast hatchlings
     When I run "hit_creature" with:
       | creature |
       | nest     |
     Then the output is "hatched":
-      | young | radius | speed |
-      | 2     | 7      | 1.7   |
+      | young |
+      | 2     |

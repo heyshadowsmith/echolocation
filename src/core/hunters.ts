@@ -1,19 +1,19 @@
 import { waveSpeed } from './sonar'
 import { runOperation, type OperationResult } from './contracts/creatures/creatures.generated'
-import { Arguments } from './creatures.numbers'
+import { tunings } from './creatures.tunings'
 import { revealAfter, revealTime } from './acts'
 import { creatures } from './creatures'
 import { faultOf, type Judged } from './faults'
 import { centerOf, distance } from './geometry'
 import type { Hunter, HunterSpot, Point, Wave } from './types'
 
-export const bodySizes = Arguments.outputs.size_body.body_size.sized_by_body
+export const bodySizes = tunings.body
 
 export const createHunter = (spot: HunterSpot): Hunter => ({
   x: spot.x,
   y: spot.y,
-  w: bodySizes.hunter_w,
-  h: bodySizes.hunter_h,
+  w: bodySizes.hunter.w,
+  h: bodySizes.hunter.h,
   minX: spot.minX,
   maxX: spot.maxX,
   dir: 1,

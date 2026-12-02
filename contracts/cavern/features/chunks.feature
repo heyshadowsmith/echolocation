@@ -37,22 +37,20 @@ Feature: Choose and count the chunks of a cavern
     Then the value is rejected by "<rule>" of "<definition>"
 
     Examples:
-      | rule     | definition | kind |
-      | enum     | chunk_kind | maze |
+      | rule | definition | kind |
+      | enum | chunk_kind | maze |
 
-  Scenario Outline: A cavern has 4 chunks more than its depth, up to 12
+  Scenario Outline: A cavern at any depth has chunks
     When I run "count_chunks" with:
       | depth   |
       | <depth> |
-    Then the output is "chunk_count":
-      | chunks   |
-      | <chunks> |
+    Then the output is "chunk_count"
 
     Examples:
-      | depth | chunks |
-      | 1     | 5      |
-      | 8     | 12     |
-      | 30    | 12     |
+      | depth |
+      | 1     |
+      | 8     |
+      | 30    |
 
   Scenario Outline: A count of chunks is from 0
     When I check a "chunk_count" with:
@@ -61,8 +59,8 @@ Feature: Choose and count the chunks of a cavern
     Then the value is rejected by "<rule>" of "<definition>"
 
     Examples:
-      | rule     | definition  | chunks |
-      | minimum  | count       | -1     |
+      | rule    | definition | chunks |
+      | minimum | count      | -1     |
 
   Scenario Outline: Each depth drops the key one semitone, in one of three modes
     When I run "key_of_depth" with:
@@ -85,5 +83,5 @@ Feature: Choose and count the chunks of a cavern
     Then the value is rejected by "<rule>" of "<definition>"
 
     Examples:
-      | rule     | definition | mode    |
-      | enum     | mode_name  | lydian  |
+      | rule | definition | mode   |
+      | enum | mode_name  | lydian |

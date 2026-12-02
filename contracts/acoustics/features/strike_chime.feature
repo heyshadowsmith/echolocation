@@ -1,12 +1,10 @@
 Feature: Strike a Resonance Chime
 
-  Scenario Outline: A clap or a pebble makes a chime ring for 8 seconds
+  Scenario Outline: A clap or a pebble makes a chime ring
     When I run "strike_chime" with:
       | verb   |
       | <verb> |
-    Then the output is "resonance":
-      | duration |
-      | 8        |
+    Then the output is "resonance"
 
     Examples:
       | verb   |

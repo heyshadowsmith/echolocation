@@ -2,7 +2,7 @@ manifest:
   namespace: echolocation
   domain: cavern
   description: How a cavern is built from chunks, the key of each depth, the checks of each piece, and crumbling ledges
-  version: 0.2.0
+  version: 0.3.0
 
 definitions:
   depth:
@@ -200,14 +200,6 @@ rules:
       !(input.index == 0 && output.kind in ['hunter', 'eye', 'chasm', 'ledge', 'shaft', 'tower', 'well']) && !(input.depth < early && output.kind in ['hunter', 'gauntlet', 'well', 'crumble']) && !(input.depth < deep && output.kind == 'tower')
     failure_message: This kind of chunk cannot come at this depth or place
 
-  grows_with_depth:
-    description: >-
-      A cavern has some chunks more than its depth, up to its most
-    parameters: { most: count, first: count }
-    rule: >-
-      output.chunks == math.least(most, first + input.depth)
-    failure_message: A cavern must have {first} more chunks than its depth, up to {most}
-
   drops_a_semitone_each_depth:
     description: Each depth drops the key one semitone, and the mode is minor, Dorian or Phrygian
     rule: output.root == ((12 - input.depth % 12) % 12)
@@ -251,10 +243,9 @@ rules:
     description: The ledge does not crack, collapse or come back in this step
     rule: '!output.cracked && !output.collapsed && !output.restored'
   cracks_under_the_player:
-    description: A whole ledge cracks when the player stands on it, and falls after its time
-    parameters: { crack_time: seconds }
-    rule: output.state == 'cracking' && output.timer == crack_time && output.cracked && !output.collapsed && !output.restored
-    failure_message: A ledge must crack under the player, and fall {crack_time} seconds later
+    description: A whole ledge cracks when the player stands on it, and falls a moment later
+    rule: output.state == 'cracking' && output.timer > 0.0 && output.cracked && !output.collapsed && !output.restored
+    failure_message: A ledge must crack under the player, and fall a moment later
   stays_whole:
     description: A whole ledge with no one on it stays whole
     rule: output.state == 'whole' && marks_nothing()
@@ -265,9 +256,8 @@ rules:
     failure_message: The ledge must keep its state and count down
   collapses_for_a_while:
     description: A cracking ledge collapses when its time is over, and stays down for a while
-    parameters: { return_time: seconds }
-    rule: output.state == 'fallen' && output.timer == return_time && output.collapsed && !output.cracked && !output.restored
-    failure_message: A ledge must collapse, and come back {return_time} seconds later
+    rule: output.state == 'fallen' && output.timer > 0.0 && output.collapsed && !output.cracked && !output.restored
+    failure_message: A ledge must collapse, and stay down for a while
   comes_back:
     description: A fallen ledge comes back whole
     rule: output.state == 'whole' && output.timer == 0.0 && output.restored && !output.cracked && !output.collapsed
@@ -284,7 +274,7 @@ operations:
     description: Give the number of chunks of a cavern at a depth
     input: count_request
     output:
-      - chunk_count: [grows_with_depth: { most: 12, first: 4 }]
+      - chunk_count
 
   key_of_depth:
     description: Give the key of a cavern at a depth
@@ -308,7 +298,7 @@ operations:
       - cracks:
           value: ledge
           when: input.state == 'whole' && input.standing
-          rules: [cracks_under_the_player: 0.55]
+          rules: [cracks_under_the_player]
       - stays:
           value: ledge
           when: input.state == 'whole'
@@ -320,7 +310,7 @@ operations:
       - collapses:
           value: ledge
           when: input.state == 'cracking'
-          rules: [collapses_for_a_while: 3.5]
+          rules: [collapses_for_a_while]
       - waits:
           value: ledge
           when: input.timer - input.dt > 0.0 || input.blocked

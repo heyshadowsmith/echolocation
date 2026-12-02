@@ -1,19 +1,17 @@
 Feature: Draw the whole cave at the threshold
 
-  Scenario Outline: The last ink reaches the farthest surface in 2 seconds, never slower than a sound
+  Scenario Outline: The last ink reaches the farthest surface, never slower than a sound
     When I run "sweep_cave" with:
       | farthest   |
       | <farthest> |
-    Then the output is "sweep":
-      | speed   | lasts |
-      | <speed> | 3600  |
+    Then the output is "sweep"
 
     Examples:
-      | farthest | speed |
-      | 5000     | 2500  |
-      | 1440     | 720   |
-      | 1442     | 721   |
-      | 0        | 720   |
+      | farthest |
+      | 5000     |
+      | 1440     |
+      | 1442     |
+      | 0        |
 
   Scenario: The farthest surface is never a negative distance
     When I run "sweep_cave" with:

@@ -5,10 +5,9 @@ import {
   type Material,
   type Verb,
 } from './contracts/acoustics/acoustics.generated'
-import { Arguments } from './acoustics.numbers'
+import { tunings } from './acoustics.tunings'
 
-const ripple = Arguments.outputs.emit_sound.ripple
-const ink = Arguments.outputs.ink_signature.ink
+const { radius, ink } = tunings
 
 const grown = (size: { base: number; growth: number }, intensity: number): number =>
   size.base + size.growth * intensity
@@ -16,44 +15,44 @@ const grown = (size: { base: number; growth: number }, intensity: number): numbe
 const radiusOf = (verb: Verb, intensity: number): number => {
   switch (verb) {
     case 'footstep': {
-      return ripple.footstep_is_small.radius
+      return radius.footstep
     }
     case 'landing': {
-      return grown(ripple.landing_scales_with_the_fall, intensity)
+      return grown(radius.landing, intensity)
     }
     case 'tap': {
-      return ripple.tap_is_tight.radius
+      return radius.tap
     }
     case 'clap': {
-      return grown(ripple.clap_scales_with_the_charge, intensity)
+      return grown(radius.clap, intensity)
     }
     case 'pebble': {
-      return grown(ripple.pebble_scales_with_the_impact, intensity)
+      return grown(radius.pebble, intensity)
     }
     case 'chime': {
-      return ripple.chime_pulse_is_steady.radius
+      return radius.chime
     }
     case 'roll': {
-      return ripple.roll_is_a_rumble.radius
+      return radius.roll
     }
     case 'flap': {
-      return ripple.flap_is_a_flutter.radius
+      return radius.flap
     }
     case 'cry': {
-      return ripple.cry_is_loud.radius
+      return radius.cry
     }
     case 'crack': {
-      return ripple.crack_is_a_warning.radius
+      return radius.crack
     }
   }
 }
 
 const inks: Readonly<Record<Material, { color: string; reflects: boolean }>> = {
-  stone: { color: ink.stone_is_crisp_white.color, reflects: true },
-  moss: { color: ink.moss_is_muted_sage.color, reflects: false },
-  hazard: { color: ink.hazard_is_crimson.color, reflects: true },
-  chime: { color: ink.chime_is_cyan.color, reflects: true },
-  exit: { color: ink.exit_is_gold.color, reflects: true },
+  stone: { color: ink.stone, reflects: true },
+  moss: { color: ink.moss, reflects: false },
+  hazard: { color: ink.hazard, reflects: true },
+  chime: { color: ink.chime, reflects: true },
+  exit: { color: ink.exit, reflects: true },
 }
 
 export const acoustics = {
@@ -70,7 +69,7 @@ export const acoustics = {
   strike_chime: (input) =>
     choose('strike_chime', input) === 'resonance'
       ? answer('resonance', {
-          duration: Arguments.outputs.strike_chime.resonance.rings_eight_seconds.duration,
+          duration: tunings.chimeRing,
         })
       : answer('no_resonance', { verb: input.verb }),
 

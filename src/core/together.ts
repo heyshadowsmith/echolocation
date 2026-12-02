@@ -1,10 +1,10 @@
 import { revealAfter, revealTime } from './acts'
 import { runOperation } from './contracts/party/party.generated'
-import { Arguments } from './party.numbers'
 import { faultOf, violationsOf, type Judged } from './faults'
 import { centerOf } from './geometry'
 import { touchedByWave } from './hunters'
 import { party } from './party'
+import { promises } from './party.promises'
 import { bodyOfPose } from './player'
 import { revealCave } from './reveal'
 import { emitSounds } from './sounds'
@@ -22,7 +22,7 @@ import type {
 
 export const protocolVersion = 1
 
-const room = Arguments.outputs.check_room.room.makes_a_room
+const room = promises.roomCode
 
 const faulted = (game: Game, faults: readonly string[]): Game =>
   faults.length === 0 ? game : { ...game, events: [...game.events, ...violationsOf(faults)] }
