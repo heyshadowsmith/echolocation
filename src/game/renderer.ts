@@ -1,7 +1,7 @@
 import { inkOf } from '@/core/ink'
 import { pebblePath } from '@/core/throwing'
 import { exitShare, shownShare } from '@/core/display'
-import type { Game, Hunter } from '@/core/types'
+import type { Game, Hunter, Player } from '@/core/types'
 import type { Anim } from './animator'
 import type { Camera } from './camera'
 import { drawInk, drawWaves } from './ink-layer'
@@ -92,11 +92,24 @@ const drawPebbles = (context: Context, game: Game) => {
 
 const partnerInk = '#BFE3FF'
 
-const drawPartner = (context: Context, game: Game, anim: Anim) => {
+const drawName = (context: Context, body: Player, look: { name: string; strength: number }) => {
+  context.save()
+  context.globalAlpha = 0.85 * look.strength
+  context.fillStyle = partnerInk
+  context.font = '600 11px system-ui, sans-serif'
+  context.textAlign = 'center'
+  context.textBaseline = 'bottom'
+  context.fillText(look.name, body.x + body.w / 2, body.y - 8)
+  context.restore()
+}
+
+const drawPartner = (context: Context, game: Game, frame: Pick<Frame, 'partnerAnim' | 'name'>) => {
   const partner = partnerBody(game)
   if (partner === undefined || partner.shown <= 0) return
   const view = { ...game, player: partner.body, status: 'playing' as const }
-  drawPlayer(context, view, anim, { color: partnerInk, strength: partner.shown })
+  drawPlayer(context, view, frame.partnerAnim, { color: partnerInk, strength: partner.shown })
+  if (frame.name !== undefined)
+    drawName(context, partner.body, { name: frame.name, strength: partner.shown })
 }
 
 export interface Frame {
@@ -108,6 +121,7 @@ export interface Frame {
   depth: number
   thickness: number
   sparse: boolean
+  name: string | undefined
 }
 
 export const render = (context: Context, game: Game, frame: Frame) => {
@@ -150,7 +164,7 @@ export const render = (context: Context, game: Game, frame: Frame) => {
   drawTrails(context, frame.fx, game)
   drawPebbles(context, game)
   drawAim(context, game)
-  drawPartner(context, game, frame.partnerAnim)
+  drawPartner(context, game, frame)
   if (game.status !== 'home') {
     drawPlayer(context, game, frame.anim, { color: inkOf('stone').color, strength: 1 })
   }

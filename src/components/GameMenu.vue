@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
+import { shareRoom } from '@/game/share'
 import { Button } from '@ui-sdk/vue/button'
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from '@ui-sdk/vue/collapsible'
 import ControlList from './ControlList.vue'
@@ -11,11 +12,17 @@ const props = defineProps<{
   touch: boolean
   fullscreen: boolean
   party: string | undefined
+  room: string | undefined
 }>()
 
 const emit = defineEmits<{ resume: []; restart: []; menu: []; fullscreen: [] }>()
 
 const panel = ref<HTMLElement | null>(null)
+const shared = ref(false)
+
+const share = async (room: string) => {
+  shared.value = await shareRoom(room)
+}
 
 onMounted(() => {
   panel.value?.querySelector('button')?.focus()
@@ -43,6 +50,9 @@ const quiet = 'border-white/15 text-white/60'
       <span v-if="props.party !== undefined" class="text-[#BFE3FF]">{{ props.party }}</span>
     </p>
     <Button :class="choice" @click="emit('resume')">Resume</Button>
+    <Button v-if="props.room !== undefined" :class="[choice, quiet]" @click="share(props.room)">
+      {{ shared ? 'Link shared' : 'Share room link' }}
+    </Button>
     <Button v-if="props.party === undefined" :class="[choice, quiet]" @click="emit('restart')">
       Restart
     </Button>

@@ -17,11 +17,12 @@ import type {
   Player,
   Pebble,
   Platform,
+  Point,
   Sound,
   WorldSnapshot,
 } from './types'
 
-export const protocolVersion = 1
+export const protocolVersion = 2
 
 const room = promises.roomCode
 
@@ -62,6 +63,51 @@ export const shareNow = (kind: 'pose' | 'world', since: number): Judged<number |
   return { value: result.output === 'send' ? undefined : result.value.since, faults: [] }
 }
 
+export const nameFrom = (typed: string): Judged<string | undefined> => {
+  const result = runOperation(party, 'check_name', { name: typed.trim() })
+  if (!result.ok) return { value: undefined, faults: [faultOf('check_name', result.failures)] }
+  return { value: result.output === 'named' ? result.value.name : undefined, faults: [] }
+}
+
+const footed = (game: Game): Game => {
+  if (game.party === undefined) return game
+  const result = runOperation(party, 'note_footing', {
+    grounded: game.player.grounded,
+    alive: game.status !== 'dead',
+    x: game.player.x,
+    y: game.player.y,
+  })
+  if (!result.ok) return faulted(game, [faultOf('note_footing', result.failures)])
+  return result.output === 'footing'
+    ? { ...game, party: { ...game.party, footing: result.value } }
+    : game
+}
+
+export const placeWanderer = (
+  start: Point,
+  partner: Pick<Partner, 'pose' | 'present'> | undefined,
+): Judged<Point> => {
+  const footing = partner?.pose.footing ?? start
+  const result = runOperation(party, 'place_wanderer', {
+    partner_here: partner?.present ?? false,
+    partner_alive: partner?.pose.alive ?? false,
+    partner_home: partner?.pose.home ?? false,
+    has_footing: partner?.pose.footing !== undefined,
+    footing_x: footing.x,
+    footing_y: footing.y,
+    start_x: start.x,
+    start_y: start.y,
+  })
+  return result.ok
+    ? { value: result.value, faults: [] }
+    : { value: start, faults: [faultOf('place_wanderer', result.failures)] }
+}
+
+const footingOf = (game: Game): Pick<PartnerPose, 'footing'> => {
+  const footing = game.party?.footing
+  return footing === undefined ? {} : { footing }
+}
+
 export const poseOf = (game: Game): PartnerPose => ({
   x: game.player.x,
   y: game.player.y,
@@ -76,6 +122,7 @@ export const poseOf = (game: Game): PartnerPose => ({
   charge: game.player.charge,
   alive: game.status !== 'dead',
   home: game.status === 'home' || game.status === 'escaped',
+  ...footingOf(game),
 })
 
 const withPartner = (game: Game, partner: Partner): Game =>
@@ -187,7 +234,8 @@ const followPartner = (game: Game, partner: Partner, dt: number): Judged<Partner
   }
 }
 
-export const partnerTurn = (game: Game, dt: number): Game => {
+export const partnerTurn = (before: Game, dt: number): Game => {
+  const game = footed(before)
   const partner = game.party?.partner
   if (partner === undefined) return finish(game, undefined)
   const followed = followPartner(game, partner, dt)

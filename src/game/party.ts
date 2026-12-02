@@ -4,6 +4,8 @@ import {
   hearPartner,
   joinParty,
   meetPartner,
+  nameFrom,
+  placeWanderer,
   poseOf,
   protocolVersion,
   shareNow,
@@ -11,13 +13,13 @@ import {
   takeWorld,
   worldOf,
 } from '@/core/together'
-import type { Game, LevelStart, PartyMessage } from '@/core/types'
+import type { Game, LevelStart, Partner, PartnerPose, PartyMessage, Point } from '@/core/types'
 import type { Link } from '@/ports/link'
 
 export type PartnerState = 'waiting' | 'here' | 'lost'
 
 export interface PartyEvents {
-  start: (start: LevelStart) => void
+  start: (start: LevelStart, host: PartnerPose | undefined) => void
   advance: (depth: number, won: boolean) => void
   partner: (state: PartnerState) => void
   refused: (reason: string) => void
@@ -28,6 +30,8 @@ export interface Party {
   hosting: boolean
   code: string
   join: (game: Game, before: Game | undefined) => Game
+  spawnAt: (start: Point, partner: Pick<Partner, 'pose' | 'present'> | undefined) => Point
+  partnerName: () => string | undefined
   exchange: (game: Game, dt: number) => Game
   advance: (depth: number, won: boolean) => void
   close: () => void
@@ -45,10 +49,19 @@ const report = (events: PartyEvents, faults: readonly string[]) => {
   for (const fault of faults) events.fault(fault)
 }
 
+interface Meeting {
+  hosting: boolean
+  start: LevelStart | undefined
+  name: string | undefined
+  partnerName: string | undefined
+  host: PartnerPose | undefined
+  latest: Game | undefined
+}
+
 const greet = (
   message: Extract<PartyMessage, { kind: 'hello' }>,
   events: PartyEvents,
-  start: LevelStart | undefined,
+  meeting: Meeting,
 ) => {
   const welcome = greets(message.version)
   report(events, welcome.faults)
@@ -56,10 +69,29 @@ const greet = (
     events.refused('Your partner has another version of the game. Both of you need to reload it.')
     return
   }
-  const level = start ?? message.start
-  if (level === undefined) return
+  const named = nameFrom(message.name ?? '')
+  report(events, named.faults)
+  meeting.partnerName = named.value
   events.partner('here')
-  events.start(level)
+  if (meeting.hosting || message.start === undefined) return
+  meeting.host = message.pose
+  events.start(message.start, message.pose)
+}
+
+const meetingOf = (setup: Pick<Meeting, 'hosting' | 'start' | 'name'>): Meeting => ({
+  ...setup,
+  partnerName: undefined,
+  host: undefined,
+  latest: undefined,
+})
+
+const helloOf = (meeting: Meeting): PartyMessage => {
+  const name = meeting.name === undefined ? {} : { name: meeting.name }
+  const { start, latest } = meeting
+  if (!meeting.hosting || start === undefined)
+    return { kind: 'hello', version: protocolVersion, ...name }
+  const pose = latest === undefined ? {} : { pose: poseOf(latest) }
+  return { kind: 'hello', version: protocolVersion, start, ...pose, ...name }
 }
 
 const apply = (game: Game, message: PartyMessage, clock: Clock, events: PartyEvents): Game => {
@@ -125,41 +157,57 @@ const watch = (game: Game, clock: Clock, events: PartyEvents) => {
   clock.present = present
 }
 
-export const createParty = (
-  link: Link,
-  setup: { hosting: boolean; code: string; start: LevelStart | undefined },
-  events: PartyEvents,
-): Party => {
-  const inbox: PartyMessage[] = []
-  const clock: Clock = { pose: 0, world: 0, seq: 0, last: 0, present: false }
-  const hello = (start: LevelStart | undefined): PartyMessage =>
-    start === undefined
-      ? { kind: 'hello', version: protocolVersion }
-      : { kind: 'hello', version: protocolVersion, start }
+const listenTo = (link: Link, meeting: Meeting, events: PartyEvents, inbox: PartyMessage[]) => {
   link.listen({
     open: () => {
-      link.send(hello(setup.start))
+      link.send(helloOf(meeting))
     },
     close: () => {
       events.partner('lost')
     },
     message: (message) => {
-      if (message.kind === 'hello') greet(message, events, setup.hosting ? setup.start : undefined)
+      if (message.kind === 'hello') greet(message, events, meeting)
       else if (message.kind === 'advance') events.advance(message.depth, message.won)
       else inbox.push(message)
     },
   })
+}
+
+export const createParty = (
+  link: Link,
+  setup: {
+    hosting: boolean
+    code: string
+    start: LevelStart | undefined
+    name: string | undefined
+  },
+  events: PartyEvents,
+): Party => {
+  const inbox: PartyMessage[] = []
+  const clock: Clock = { pose: 0, world: 0, seq: 0, last: 0, present: false }
+  const meeting = meetingOf(setup)
+  listenTo(link, meeting, events, inbox)
   return {
     hosting: setup.hosting,
     code: setup.code,
     join: (game, before) => {
       const joined = joinParty(game, setup.hosting)
       const partner = before?.party?.partner
-      return joined.party === undefined || partner === undefined
+      const { host } = meeting
+      meeting.host = undefined
+      if (partner === undefined) return host === undefined ? joined : meetPartner(joined, host)
+      return joined.party === undefined
         ? joined
         : { ...joined, party: { ...joined.party, partner } }
     },
+    spawnAt: (start, partner) => {
+      const spot = placeWanderer(start, partner)
+      report(events, spot.faults)
+      return spot.value
+    },
+    partnerName: () => meeting.partnerName,
     exchange: (game, dt) => {
+      meeting.latest = game
       const received = inbox
         .splice(0)
         .reduce((current, message) => apply(current, message, clock, events), game)
@@ -168,6 +216,7 @@ export const createParty = (
       return received
     },
     advance: (depth, won) => {
+      if (meeting.start !== undefined) meeting.start = { ...meeting.start, depth }
       link.send({ kind: 'advance', depth, won })
     },
     close: () => {

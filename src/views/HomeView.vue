@@ -29,10 +29,9 @@ const party = usePartyRoom(session, () => {
   partying.value = false
   playing.value = true
 })
-const partnerWord = computed(() => (party.partner.value === 'lost' ? 'lost' : 'here'))
 const partyLine = computed(() =>
   party.state.value === 'playing'
-    ? `Room ${party.room.value ?? ''} · Partner ${partnerWord.value}`
+    ? `Room ${party.room.value ?? ''} · Partner ${party.partner.value}`
     : undefined,
 )
 
@@ -48,6 +47,11 @@ const card = ref<{ name: string; key: number }>()
 watch(party.partner, (state) => {
   if (state !== 'lost' || !playing.value) return
   card.value = { name: 'Your partner is lost in the dark', key: (card.value?.key ?? 0) + 1 }
+})
+
+watch(party.error, (error) => {
+  if (error === undefined || !playing.value) return
+  card.value = { name: error, key: (card.value?.key ?? 0) + 1 }
 })
 
 watch(
@@ -154,7 +158,6 @@ onMounted(() => {
   const invited = route.query['room']
   if (typeof invited === 'string') {
     partying.value = true
-    party.joinRoom(invited)
   }
   if (canvas.value === null) return
   session.value = createSession(canvas.value, (next) => {
@@ -267,6 +270,7 @@ onBeforeUnmount(() => {
       :room="party.room.value"
       :error="party.error.value"
       :code="typeof route.query['room'] === 'string' ? route.query['room'] : undefined"
+      :name="party.name.value"
       @host="party.hostRoom"
       @join="party.joinRoom"
       @close="closeParty"
@@ -280,6 +284,7 @@ onBeforeUnmount(() => {
       :touch="device.touch"
       :fullscreen="device.touch && canFullscreen()"
       :party="partyLine"
+      :room="party.state.value === 'playing' ? party.room.value : undefined"
       @resume="resume"
       @restart="restart"
       @menu="toMenu"

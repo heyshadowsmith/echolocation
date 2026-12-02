@@ -7,11 +7,11 @@ import { createPlayer } from './player'
 import { violationsOf } from './faults'
 import { createSpider } from './spiders'
 import { emitSound } from './sounds'
-import type { Controls, Game, Level } from './types'
+import type { Controls, Game, Level, Point } from './types'
 
 import { actPebbles, actPlayer } from './player-turn'
 import { arrived, togetherTurn, worldTurn } from './world-turn'
-export const createGame = (level: Level, deaths: number): Game =>
+export const createGame = (level: Level, deaths: number, spawn: Point = level.spawn): Game =>
   emitSound(
     {
       level,
@@ -19,7 +19,7 @@ export const createGame = (level: Level, deaths: number): Game =>
       status: 'playing',
       statusTime: 0,
       deaths,
-      player: createPlayer(level.spawn),
+      player: createPlayer(spawn),
       hunters: level.enemies.map((spot) => createHunter(spot)),
       eyes: level.eyes.map((spot) => createEye(spot)),
       spiders: level.spiders.map((spot) => createSpider(spot)),
@@ -32,7 +32,7 @@ export const createGame = (level: Level, deaths: number): Game =>
       exitLit: 0,
       events: violationsOf(level.faults),
     },
-    { x: level.spawn.x + 9, y: level.spawn.y + 10, verb: 'tap', surface: 'air', intensity: 0 },
+    { x: spawn.x + 9, y: spawn.y + 10, verb: 'tap', surface: 'air', intensity: 0 },
   )
 
 export const stepGame = (game: Game, controls: Controls, dt: number): Game => {

@@ -225,6 +225,7 @@ export interface PartnerPose extends Pick<
 > {
   alive: boolean
   home: boolean
+  footing?: Point
 }
 
 export interface Partner {
@@ -238,6 +239,7 @@ interface Party {
   hosting: boolean
   runsWorld: boolean
   partner: Partner | undefined
+  footing?: Point
 }
 
 export interface WorldSnapshot {
@@ -278,7 +280,7 @@ export interface LevelStart {
 }
 
 export type PartyMessage =
-  | { kind: 'hello'; version: number; start?: LevelStart }
+  | { kind: 'hello'; version: number; start?: LevelStart; pose?: PartnerPose; name?: string }
   | { kind: 'pose'; pose: PartnerPose }
   | { kind: 'sounds'; sounds: readonly Sound[] }
   | { kind: 'throw'; pebble: Pebble }
