@@ -5,7 +5,9 @@ import GameMenu from '@/components/GameMenu.vue'
 import TouchControls from '@/components/TouchControls.vue'
 import TouchDeck from '@/components/TouchDeck.vue'
 import PartyPanel from '@/components/PartyPanel.vue'
+import RoomChip from '@/components/RoomChip.vue'
 import { usePartyRoom } from '@/game/use-party'
+import { useCards } from '@/game/use-cards'
 import { useRoute, useRouter } from 'vue-router'
 import { canFullscreen, goFullscreen, watchDevice, type Device } from '@/game/device'
 import { isTyping, type TouchAction } from '@/game/input'
@@ -42,25 +44,7 @@ const closeParty = () => {
 
 const title = computed(() => view.value?.name ?? '')
 
-const card = ref<{ name: string; key: number }>()
-
-watch(party.partner, (state) => {
-  if (state !== 'lost' || !playing.value) return
-  card.value = { name: 'Your partner is lost in the dark', key: (card.value?.key ?? 0) + 1 }
-})
-
-watch(party.error, (error) => {
-  if (error === undefined || !playing.value) return
-  card.value = { name: error, key: (card.value?.key ?? 0) + 1 }
-})
-
-watch(
-  () => (playing.value ? view.value?.name : undefined),
-  (name, before) => {
-    if (name === undefined || name === before) return
-    card.value = { name, key: (card.value?.key ?? 0) + 1 }
-  },
-)
+const card = useCards(playing, () => view.value?.name, party)
 
 const moments = {
   dead: { text: 'The dark takes you', color: 'text-[#FF2A4B]' },
@@ -223,6 +207,11 @@ onBeforeUnmount(() => {
       >
         <span>{{ device.touch ? 'Tap to continue' : 'Press Space to continue' }}</span>
       </button>
+
+      <RoomChip
+        v-if="playing && !paused && party.room.value && party.partner.value !== 'here'"
+        :room="party.room.value"
+      />
 
       <button
         v-if="playing && !escaped && !paused"

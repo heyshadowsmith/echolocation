@@ -1,14 +1,6 @@
-const roomLink = (room: string): string => `${location.origin}${location.pathname}?room=${room}`
-
-export const shareRoom = async (room: string): Promise<boolean> => {
-  const url = roomLink(room)
-  const sharer: Partial<Navigator> = navigator
-  if (sharer.share === undefined) {
-    await navigator.clipboard.writeText(url)
-    return true
-  }
+export const copyRoomLink = async (room: string): Promise<boolean> => {
   try {
-    await sharer.share({ url })
+    await navigator.clipboard.writeText(`${location.origin}${location.pathname}?room=${room}`)
   } catch {
     return false
   }
