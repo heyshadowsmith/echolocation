@@ -17,11 +17,12 @@ const copy = async () => {
 <template>
   <button
     type="button"
-    class="absolute top-[max(0.75rem,env(safe-area-inset-top))] left-3 flex min-h-11 items-center gap-2 rounded-full border border-white/25 bg-[#050505]/70 px-3 text-xs tracking-[0.25em] text-white/80 uppercase hover:border-white/60 hover:text-white focus-visible:border-white focus-visible:outline-none"
+    class="absolute top-[max(0.75rem,env(safe-area-inset-top))] left-3 flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-white/25 bg-[#050505]/70 px-3 text-xs tracking-[0.25em] text-white/80 uppercase hover:border-white/60 hover:text-white focus-visible:border-white focus-visible:outline-none"
     :aria-label="copied ? `Room ${props.room}, link copied` : `Copy the link to room ${props.room}`"
     @click="copy"
   >
     <span class="tracking-[0.3em] text-[#FFD166]">{{ props.room }}</span>
+    <span class="h-3 w-px bg-white/25" aria-hidden="true" />
     <svg v-if="!copied" viewBox="0 0 16 16" class="size-3.5" aria-hidden="true">
       <rect
         x="5"
@@ -40,6 +41,6 @@ const copy = async () => {
         stroke-width="1.4"
       />
     </svg>
-    <span v-else>Copied</span>
+    <span>{{ copied ? 'Link copied' : 'Copy link' }}</span>
   </button>
 </template>
