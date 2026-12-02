@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { runOperation } from '../contracts/echoes/echoes.generated'
 import { echoes } from '../echoes'
+import { tunings } from '../echoes.tunings'
 import { chordAt, echoNotes, onBeat, pitchOf, tonic } from '../music'
 import { rayCount } from '../sonar'
 import { tensionOf } from '../tension'
@@ -88,5 +89,13 @@ describe('the ridges and the threshold view', () => {
       { value: { amount: 0, scale: 1, thickness: 1, sparse: false } },
       { value: { amount: 0.5, scale: 0.4, x: 1100, y: 400, thickness: 2, sparse: true } },
     ])
+  })
+})
+
+describe('sweep_cave', () => {
+  it('spreads the last ink no slower than a wave', () => {
+    expect(runOperation(echoes, 'sweep_cave', { farthest: 1 })).toMatchObject({
+      value: { speed: tunings.waveSpeed },
+    })
   })
 })

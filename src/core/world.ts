@@ -23,7 +23,11 @@ const glowOf = (game: Game, dt: number): Judged<number> => {
 }
 
 const spreads = (wave: Wave, time: number): Judged<boolean> => {
-  const result = runOperation(echoes, 'fade_wave', { age: time - wave.born, radius: wave.radius })
+  const result = runOperation(echoes, 'fade_wave', {
+    front: Math.max(0, time - wave.born) * tunings.waveSpeed,
+    radius: wave.radius,
+    margin: tunings.waveMargin,
+  })
   return result.ok
     ? { value: result.output === 'spreading', faults: [] }
     : { value: false, faults: [faultOf('fade_wave', result.failures)] }

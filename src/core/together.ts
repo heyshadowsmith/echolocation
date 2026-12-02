@@ -5,6 +5,7 @@ import { centerOf } from './geometry'
 import { touchedByWave } from './hunters'
 import { party } from './party'
 import { promises } from './party.promises'
+import { tunings } from './party.tunings'
 import { bodyOfPose } from './player'
 import { revealCave } from './reveal'
 import { emitSounds } from './sounds'
@@ -56,7 +57,7 @@ export const joinParty = (game: Game, hosting: boolean): Game => {
 export const runsWorld = (game: Game): boolean => game.party?.runsWorld !== false
 
 export const shareNow = (kind: 'pose' | 'world', since: number): Judged<number | undefined> => {
-  const result = runOperation(party, 'pace_share', { kind, since })
+  const result = runOperation(party, 'pace_share', { since, every: tunings.shareEvery[kind] })
   if (!result.ok) return { value: undefined, faults: [faultOf('pace_share', result.failures)] }
   return { value: result.output === 'send' ? undefined : result.value.since, faults: [] }
 }

@@ -72,6 +72,7 @@ const move = (hunter: Hunter, dt: number): Judged<Hunter> => {
     max_x: hunter.maxX,
     dir: hunter.dir,
     target_x: hunter.targetX,
+    stride: tunings.hunter.charge * dt,
     timer: hunter.timer,
     dt,
   })

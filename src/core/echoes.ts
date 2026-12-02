@@ -3,7 +3,7 @@ import { promises } from './echoes.promises'
 import { tunings } from './echoes.tunings'
 const { progressions, ridges, view, sweep, ink, threat } = tunings
 const grid = 60 / tunings.tempo / tunings.stepsInABeat
-const { waveSpeed, scales } = promises
+const { scales } = promises
 
 const modulo = (value: number, base: number): number => ((value % base) + base) % base
 
@@ -81,7 +81,7 @@ export const echoes = {
 
   sweep_cave: ({ farthest }) =>
     answer('sweep', {
-      speed: Math.max(waveSpeed, farthest / sweep.seconds),
+      speed: Math.max(tunings.waveSpeed, farthest / sweep.seconds),
       lasts: sweep.lasts,
     }),
 
@@ -106,12 +106,8 @@ export const echoes = {
       lit: touched ? tunings.exitGlow : Math.max(0, lit - dt),
     }),
 
-  fade_wave: (input) => {
-    const front = input.age * waveSpeed
-    return choose('fade_wave', input) === 'spreading'
-      ? answer('spreading', { front })
-      : answer('faded', { front })
-  },
+  fade_wave: (input) =>
+    choose('fade_wave', input) === 'spreading' ? answer('spreading') : answer('faded'),
 
   keep_strokes: ({ count }) =>
     answer('kept', {

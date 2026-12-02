@@ -332,6 +332,10 @@ That can be another domain, the other device, the level design or the game desig
 A number in a `when` is also a promise, because it decides the output.
 Any other number is a tuning, because only the feel of the game changes with it.
 
+A `when` can read only the input.
+To keep a tuning out of a `when`, give the tuning to the operation as a property of the input.
+For example, the caller gives a hunter its stride, and the stride comes from `creatures.tunings.ts`.
+
 Write a promise in the manifest as an exact number.
 A change of a promise is a change of the contract, thus gate 5 asks a person for a new version.
 
@@ -353,7 +357,7 @@ The code reads these numbers from two files in `src/core/`:
 
 Each file exports one constant, `tunings` or `promises`.
 Give each number a name that tells what it is, not the name of a rule.
-A domain with no such number has no file, for example the party domain has no tunings.
+A domain with no such number has no file, for example the creatures domain has no promises.
 
 The harness checks each answer that uses a copy against the manifest.
 To tune the game, change only `<domain>.tunings.ts`.

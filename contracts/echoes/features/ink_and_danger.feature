@@ -91,18 +91,14 @@ Feature: Plan ink, measure danger, light the exit and fade waves
       | exclusiveMinimum | 0    |
       | maximum          | 0.26 |
 
-  Scenario: A young wave still spreads
+  Scenario: A wave spreads until its front passes its radius by its margin
     When I run "fade_wave" with:
-      | age  | radius |
-      | 0.25 | 300    |
-    Then the output is "spreading":
-      | front |
-      | 180   |
+      | front | radius | margin |
+      | 359   | 300    | 60     |
+    Then the output is "spreading"
 
-  Scenario: A wave is gone when its front is 60 past its radius
+  Scenario: A wave is gone when its front passes its radius by its margin
     When I run "fade_wave" with:
-      | age | radius |
-      | 0.5 | 300    |
-    Then the output is "faded":
-      | front |
-      | 360   |
+      | front | radius | margin |
+      | 360   | 300    | 60     |
+    Then the output is "faded"

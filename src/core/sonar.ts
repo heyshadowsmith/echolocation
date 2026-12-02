@@ -2,13 +2,12 @@ import { castRay, distance, noise, reflect, type RayHit } from './geometry'
 import { runOperation } from './contracts/echoes/echoes.generated'
 import { tunings } from './echoes.tunings'
 import { echoes } from './echoes'
-import { promises } from './echoes.promises'
 import { faultOf, type Judged } from './faults'
 import { inkOf } from './ink'
 import type { InkMaterial, Platform, Point, Stroke } from './types'
 
 const rays = tunings.ink
-export const { waveSpeed } = promises
+export const { waveSpeed } = tunings
 
 interface SurfaceHit extends RayHit {
   platform: number

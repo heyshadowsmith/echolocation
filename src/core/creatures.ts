@@ -1,5 +1,4 @@
 import { answer, choose, type DomainCore } from './contracts/creatures/creatures.generated'
-import { promises } from './creatures.promises'
 import { tunings } from './creatures.tunings'
 const { eye } = tunings
 
@@ -30,7 +29,7 @@ export const creatures = {
         return answer('patrol_step', { x: next, dir })
       }
       case 'charge_step': {
-        const step = toward(x, target_x, promises.chargeSpeed * dt)
+        const step = toward(x, target_x, input.stride)
         return answer('charge_step', { x: step.at, dir: step.dir })
       }
       case 'arrival': {
@@ -70,7 +69,7 @@ export const creatures = {
         return answer('crawl_step', { y: next, dir })
       }
       case 'rush_step': {
-        const step = toward(y, target_y, promises.rushSpeed * dt)
+        const step = toward(y, target_y, input.stride)
         return answer('rush_step', { y: step.at, dir: step.dir })
       }
       case 'lurk': {
