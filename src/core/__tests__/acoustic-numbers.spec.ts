@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { Arguments as acoustics } from '../contracts/acoustics/acoustics.generated'
-import { Arguments as echoes } from '../contracts/echoes/echoes.generated'
-
+import { Arguments as acoustics } from '../acoustics.numbers'
+import { Arguments as echoes } from '../echoes.numbers'
 describe('the numbers that two contracts share', () => {
   it('lights the ridges over the range of the radius of a clap', () => {
     const clap = acoustics.outputs.emit_sound.ripple.clap_scales_with_the_charge

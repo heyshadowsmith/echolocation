@@ -1,4 +1,5 @@
-import { Arguments, runOperation } from './contracts/echoes/echoes.generated'
+import { runOperation } from './contracts/echoes/echoes.generated'
+import { Arguments } from './echoes.numbers'
 import { echoes } from './echoes'
 import type { EchoNote, Key, Stroke } from './types'
 

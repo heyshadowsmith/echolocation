@@ -1,6 +1,6 @@
 import { revealAfter, revealTime } from './acts'
 import { runOperation } from './contracts/party/party.generated'
-import { Arguments } from './contracts/party/party.generated'
+import { Arguments } from './party.numbers'
 import { faultOf, violationsOf, type Judged } from './faults'
 import { centerOf } from './geometry'
 import { touchedByWave } from './hunters'

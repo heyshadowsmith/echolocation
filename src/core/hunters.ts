@@ -1,9 +1,6 @@
 import { waveSpeed } from './sonar'
-import {
-  Arguments,
-  runOperation,
-  type OperationResult,
-} from './contracts/creatures/creatures.generated'
+import { runOperation, type OperationResult } from './contracts/creatures/creatures.generated'
+import { Arguments } from './creatures.numbers'
 import { revealAfter, revealTime } from './acts'
 import { creatures } from './creatures'
 import { faultOf, type Judged } from './faults'

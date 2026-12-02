@@ -1,10 +1,7 @@
 import { bodySizes } from './hunters'
 import type { Controls, PartnerPose, Platform, Player, Point, Sound } from './types'
-import {
-  Arguments,
-  runOperation,
-  type OperationResult,
-} from './contracts/movement/movement.generated'
+import { runOperation, type OperationResult } from './contracts/movement/movement.generated'
+import { Arguments } from './movement.numbers'
 import { faultOf, type Judged } from './faults'
 import { movement } from './movement'
 import { kickSound, moveBody, wallBeside, type Wall } from './walls'

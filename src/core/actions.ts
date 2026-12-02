@@ -1,5 +1,5 @@
-import { answer, Arguments, type DomainCore } from './contracts/actions/actions.generated'
-
+import { answer, type DomainCore } from './contracts/actions/actions.generated'
+import { Arguments } from './actions.numbers'
 const { outputs } = Arguments
 const clap = outputs.voice.clap.claps_on_a_long_press
 const bounce = outputs.bounce_pebble.bounced.bounces_back

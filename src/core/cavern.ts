@@ -1,10 +1,5 @@
-import {
-  answer,
-  Arguments,
-  type ChunkKind,
-  type DomainCore,
-} from './contracts/cavern/cavern.generated'
-
+import { answer, type ChunkKind, type DomainCore } from './contracts/cavern/cavern.generated'
+import { Arguments } from './cavern.numbers'
 const { outputs } = Arguments
 const { early, deep } = outputs.choose_chunk.chunk.opens_gently
 const count = outputs.count_chunks.chunk_count.grows_with_depth

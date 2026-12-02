@@ -1,5 +1,5 @@
-import { answer, Arguments, type DomainCore } from './contracts/movement/movement.generated'
-
+import { answer, type DomainCore } from './contracts/movement/movement.generated'
+import { Arguments } from './movement.numbers'
 const { outputs, operations } = Arguments
 const kick = outputs.take_off.wall_kick.kick_goes_up_and_away
 const thud = outputs.land.thud.grows_with_the_fall
