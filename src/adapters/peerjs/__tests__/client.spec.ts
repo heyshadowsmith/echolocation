@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { PartyMessage } from '@/core/types'
 import { createPeerLink, type ConnectionLike, type PeerLike } from '../client'
+import { promises } from '@/core/party.promises'
+import { nameFrom } from '@/core/together'
 import { parseMessage } from '../schema'
 
 type Handler = (value: never) => void
@@ -215,5 +217,19 @@ describe('the message schema', () => {
       false,
       false,
     ])
+  })
+})
+
+describe('the longest name', () => {
+  const longest = 'N'.repeat(promises.longestName)
+  const tooLong = `${longest}N`
+  const greets = (name: string) => parseMessage({ kind: 'hello', version: 2, name }) !== undefined
+
+  it('is the longest name that the party contract keeps', () => {
+    expect([nameFrom(longest).value, nameFrom(tooLong).value]).toStrictEqual([longest, undefined])
+  })
+
+  it('is the longest name that a greeting can carry to the other device', () => {
+    expect([greets(longest), greets(tooLong)]).toStrictEqual([true, false])
   })
 })
