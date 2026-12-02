@@ -1,9 +1,14 @@
-import { answer, type ChunkKind, type DomainCore } from './contracts/cavern/cavern.generated'
+import {
+  answer,
+  choose,
+  type ChunkKind,
+  type DomainCore,
+} from './contracts/cavern/cavern.generated'
 import { Arguments } from './cavern.numbers'
 const { outputs } = Arguments
 const { early, deep } = outputs.choose_chunk.chunk.opens_gently
 const count = outputs.count_chunks.chunk_count.grows_with_depth
-const ledge = outputs.crumble_ledge.ledge.ledge_moves_on
+const ledge = outputs.crumble_ledge
 
 const weightsFor = (depth: number, index: number): readonly (readonly [ChunkKind, number])[] => {
   const hard = Math.min(1, depth / 5)
@@ -40,12 +45,6 @@ const modeOf = (pick: number): 'minor' | 'dorian' | 'phrygian' => {
   return pick < 2 / 3 ? 'dorian' : 'phrygian'
 }
 
-const next = (state: 'whole' | 'cracking' | 'fallen', standing: boolean, left: number) => {
-  if (state === 'whole') return standing ? 'crack' : 'stay'
-  if (state === 'cracking') return left > 0 ? 'tremble' : 'collapse'
-  return left > 0 ? 'wait' : 'return'
-}
-
 const quiet = { cracked: false, collapsed: false, restored: false }
 
 export const cavern = {
@@ -63,38 +62,36 @@ export const cavern = {
 
   check_chunk: ({ kind }) => answer('fair', { kind }),
 
-  crumble_ledge: ({ state, standing, blocked, timer, dt }) => {
-    const left = timer - dt
-    switch (next(state, standing, left)) {
-      case 'crack': {
-        return answer('ledge', {
+  crumble_ledge: (input) => {
+    const left = input.timer - input.dt
+    switch (choose('crumble_ledge', input)) {
+      case 'cracks': {
+        return answer('cracks', {
           ...quiet,
           state: 'cracking',
-          timer: ledge.crack_time,
+          timer: ledge.cracks.cracks_under_the_player.crack_time,
           cracked: true,
         })
       }
-      case 'stay': {
-        return answer('ledge', { ...quiet, state: 'whole', timer })
+      case 'stays': {
+        return answer('stays', { ...quiet, state: 'whole', timer: input.timer })
       }
-      case 'tremble': {
-        return answer('ledge', { ...quiet, state: 'cracking', timer: left })
+      case 'trembles': {
+        return answer('trembles', { ...quiet, state: 'cracking', timer: left })
       }
-      case 'collapse': {
-        return answer('ledge', {
+      case 'collapses': {
+        return answer('collapses', {
           ...quiet,
           state: 'fallen',
-          timer: ledge.return_time,
+          timer: ledge.collapses.collapses_for_a_while.return_time,
           collapsed: true,
         })
       }
-      case 'wait': {
-        return answer('ledge', { ...quiet, state: 'fallen', timer: left })
+      case 'waits': {
+        return answer('waits', { ...quiet, state: 'fallen', timer: left })
       }
-      case 'return': {
-        return blocked
-          ? answer('ledge', { ...quiet, state: 'fallen', timer: left })
-          : answer('ledge', { ...quiet, state: 'whole', timer: 0, restored: true })
+      case 'returns': {
+        return answer('returns', { ...quiet, state: 'whole', timer: 0, restored: true })
       }
     }
   },

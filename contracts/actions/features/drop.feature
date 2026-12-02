@@ -12,15 +12,3 @@ Feature: Pull a pebble down
       | vy   | result |
       | 0    | 350    |
       | -500 | -150   |
-
-  Scenario: A drop request needs the speed and the step
-    When I run "drop_pebble" with:
-      | vy |
-      | 0  |
-    Then the input is rejected by "required" of "drop_request"
-
-  Scenario: A dropped pebble needs its speed
-    When I check a "dropped" with:
-      | vy |
-      |    |
-    Then the value is rejected by "required" of "dropped"

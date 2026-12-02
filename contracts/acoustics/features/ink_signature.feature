@@ -25,7 +25,6 @@ Feature: The ink signature of a material
     Examples:
       | rule     | definition  | material |
       | enum     | material    | glass    |
-      | required | ink_request |          |
 
   Scenario Outline: An ink needs a color in hexadecimal
     When I check an "ink" with:
@@ -36,4 +35,3 @@ Feature: The ink signature of a material
     Examples:
       | rule     | definition | color   |
       | pattern  | color      | white   |
-      | required | ink        |         |

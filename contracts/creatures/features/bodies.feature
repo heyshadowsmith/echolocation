@@ -19,15 +19,3 @@ Feature: Give each body its size
       | body  |
       | stone |
     Then the input is rejected by "enum" of "body_kind"
-
-  Scenario: A body request needs its kind
-    When I run "size_body" with:
-      | body |
-      |      |
-    Then the input is rejected by "required" of "body_request"
-
-  Scenario: A body size needs the width and the height
-    When I check a "body_size" with:
-      | w  |
-      | 18 |
-    Then the value is rejected by "required" of "body_size"

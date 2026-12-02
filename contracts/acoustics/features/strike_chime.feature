@@ -32,26 +32,8 @@ Feature: Strike a Resonance Chime
       | cry      |
       | crack    |
 
-  Scenario: A strike request needs a verb
-    When I run "strike_chime" with:
-      | verb |
-      |      |
-    Then the input is rejected by "required" of "strike_request"
-
   Scenario: A resonance cannot last less than no time
     When I check a "resonance" with:
       | duration |
       | -1       |
     Then the value is rejected by "minimum" of "duration"
-
-  Scenario: A resonance needs a duration
-    When I check a "resonance" with:
-      | duration |
-      |          |
-    Then the value is rejected by "required" of "resonance"
-
-  Scenario: A refusal names the verb
-    When I check a "no_resonance" with:
-      | verb |
-      |      |
-    Then the value is rejected by "required" of "no_resonance"

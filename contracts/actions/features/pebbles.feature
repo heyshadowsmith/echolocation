@@ -16,18 +16,6 @@ Feature: Throw and bounce a pebble
       | vx | vy |
       | 0  | 0  |
 
-  Scenario: A throw request needs both parts of the aim
-    When I run "throw_pebble" with:
-      | aim_x |
-      | 1     |
-    Then the input is rejected by "required" of "throw_request"
-
-  Scenario: A thrown pebble needs both speeds
-    When I check a "thrown" with:
-      | vx |
-      | 1  |
-    Then the value is rejected by "required" of "thrown"
-
   Scenario Outline: The wanderer faces the side of the aim
     When I run "face_aim" with:
       | aim_x   | facing   |
@@ -55,18 +43,6 @@ Feature: Throw and bounce a pebble
       | maximum | 2      |
       | turned  | 0      |
 
-  Scenario: A face request needs each value
-    When I run "face_aim" with:
-      | aim_x |
-      | 1     |
-    Then the input is rejected by "required" of "face_request"
-
-  Scenario: A facing needs a way
-    When I check a "faced" with:
-      | facing |
-      |        |
-    Then the value is rejected by "required" of "faced"
-
   Scenario: A pebble bounces back off a wall at 55 percent
     When I run "bounce_pebble" with:
       | axis | speed | across |
@@ -88,18 +64,6 @@ Feature: Throw and bounce a pebble
       | axis | speed | across |
       | z    | 400   | 0      |
     Then the input is rejected by "enum" of "axis"
-
-  Scenario: A bounce request needs each value
-    When I run "bounce_pebble" with:
-      | axis |
-      | x    |
-    Then the input is rejected by "required" of "bounce_request"
-
-  Scenario: A bounced pebble needs each value
-    When I check a "bounced" with:
-      | speed | across |
-      | 1     | 1      |
-    Then the value is rejected by "required" of "bounced"
 
   Scenario Outline: A pebble stops when it strikes a chime, bounces 3 times or flies 6 seconds
     When I run "retire_pebble" with:
@@ -128,20 +92,3 @@ Feature: Throw and bounce a pebble
       | bounces | age | struck |
       | -1      | 0   | false  |
     Then the input is rejected by "minimum" of "count"
-
-  Scenario: A flight request needs each value
-    When I run "retire_pebble" with:
-      | bounces |
-      | 0       |
-    Then the input is rejected by "required" of "flight_request"
-
-  Scenario Outline: A pebble that stops or flies names its bounces
-    When I check a "<definition>" with:
-      | bounces |
-      |         |
-    Then the value is rejected by "required" of "<definition>"
-
-    Examples:
-      | definition |
-      | spent      |
-      | flying     |

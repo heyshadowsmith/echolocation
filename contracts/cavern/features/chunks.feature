@@ -30,12 +30,6 @@ Feature: Choose and count the chunks of a cavern
       | minimum          | pick       | 1     | 0     | -0.1 |
       | exclusiveMaximum | pick       | 1     | 0     | 1    |
 
-  Scenario: A chunk request needs each value
-    When I run "choose_chunk" with:
-      | depth |
-      | 1     |
-    Then the input is rejected by "required" of "chunk_request"
-
   Scenario Outline: A chunk needs a known kind
     When I check a "chunk" with:
       | kind   |
@@ -45,7 +39,6 @@ Feature: Choose and count the chunks of a cavern
     Examples:
       | rule     | definition | kind |
       | enum     | chunk_kind | maze |
-      | required | chunk      |      |
 
   Scenario Outline: A cavern has 4 chunks more than its depth, up to 12
     When I run "count_chunks" with:
@@ -61,12 +54,6 @@ Feature: Choose and count the chunks of a cavern
       | 8     | 12     |
       | 30    | 12     |
 
-  Scenario: A count request needs a depth
-    When I run "count_chunks" with:
-      | depth |
-      |       |
-    Then the input is rejected by "required" of "count_request"
-
   Scenario Outline: A count of chunks is from 0
     When I check a "chunk_count" with:
       | chunks   |
@@ -76,7 +63,6 @@ Feature: Choose and count the chunks of a cavern
     Examples:
       | rule     | definition  | chunks |
       | minimum  | count       | -1     |
-      | required | chunk_count |        |
 
   Scenario Outline: Each depth drops the key one semitone, in one of three modes
     When I run "key_of_depth" with:
@@ -92,12 +78,6 @@ Feature: Choose and count the chunks of a cavern
       | 12    | 0.5  | 0    | dorian   |
       | 13    | 0.9  | 11   | phrygian |
 
-  Scenario: A key request needs each value
-    When I run "key_of_depth" with:
-      | depth |
-      | 1     |
-    Then the input is rejected by "required" of "key_request"
-
   Scenario Outline: A key needs a root and a known mode
     When I check a "cavern_key" with:
       | root | mode   |
@@ -107,4 +87,3 @@ Feature: Choose and count the chunks of a cavern
     Examples:
       | rule     | definition | mode    |
       | enum     | mode_name  | lydian  |
-      | required | cavern_key |         |

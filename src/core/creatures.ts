@@ -1,4 +1,4 @@
-import { answer, type DomainCore } from './contracts/creatures/creatures.generated'
+import { answer, choose, type DomainCore } from './contracts/creatures/creatures.generated'
 import { Arguments } from './creatures.numbers'
 const { outputs } = Arguments
 const hunter = {
@@ -28,13 +28,9 @@ const eyeFactor = (kind: 'eye' | 'nest' | 'hatchling'): number => {
   return kind === 'hatchling' ? roll.hatchling_pace : 1
 }
 
-const along = (from: number, target: number, stride: number) => {
+const toward = (from: number, target: number, stride: number) => {
   const gap = target - from
-  return {
-    near: Math.abs(gap) <= stride,
-    at: from + Math.sign(gap) * stride,
-    dir: gap > 0 ? 1 : -1,
-  }
+  return { at: from + Math.sign(gap) * stride, dir: gap > 0 ? 1 : -1 }
 }
 
 const bounce = (next: number, dir: number, floor: { low: number; high: number }) => {
@@ -44,20 +40,29 @@ const bounce = (next: number, dir: number, floor: { low: number; high: number })
 }
 
 export const creatures = {
-  move_hunter: ({ mode, x, w, min_x, max_x, dir, target_x, timer, dt }) => {
-    if (mode === 'patrol') {
-      const next = x + dir * hunter.patrol * dt
-      if (next <= min_x) return answer('patrol_step', { x: min_x, dir: 1 })
-      if (next + w >= max_x) return answer('patrol_step', { x: max_x - w, dir: -1 })
-      return answer('patrol_step', { x: next, dir })
+  move_hunter: (input) => {
+    const { x, w, min_x, max_x, dir, target_x, timer, dt } = input
+    switch (choose('move_hunter', input)) {
+      case 'patrol_step': {
+        const next = x + dir * hunter.patrol * dt
+        if (next <= min_x) return answer('patrol_step', { x: min_x, dir: 1 })
+        if (next + w >= max_x) return answer('patrol_step', { x: max_x - w, dir: -1 })
+        return answer('patrol_step', { x: next, dir })
+      }
+      case 'charge_step': {
+        const step = toward(x, target_x, hunter.charge * dt)
+        return answer('charge_step', { x: step.at, dir: step.dir })
+      }
+      case 'arrival': {
+        return answer('arrival', { x: target_x, timer: hunter.search })
+      }
+      case 'search_step': {
+        return answer('search_step', { timer: timer - dt })
+      }
+      case 'calm': {
+        return answer('calm', { x })
+      }
     }
-    if (mode === 'charge') {
-      const step = along(x, target_x, hunter.charge * dt)
-      return step.near
-        ? answer('arrival', { x: target_x, timer: hunter.search })
-        : answer('charge_step', { x: step.at, dir: step.dir })
-    }
-    return timer > dt ? answer('search_step', { timer: timer - dt }) : answer('calm', { x })
   },
 
   alert_hunter: ({ w, min_x, max_x, target_x }) =>
@@ -75,34 +80,43 @@ export const creatures = {
     })
   },
 
-  move_spider: ({ mode, y, dir, min_y, max_y, target_y, timer, dt }) => {
-    if (mode === 'crawl') {
-      const next = y + dir * spider.crawl * dt
-      if (next <= min_y) return answer('crawl_step', { y: min_y, dir: 1 })
-      if (next >= max_y) return answer('crawl_step', { y: max_y, dir: -1 })
-      return answer('crawl_step', { y: next, dir })
+  move_spider: (input) => {
+    const { y, dir, min_y, max_y, target_y, timer, dt } = input
+    switch (choose('move_spider', input)) {
+      case 'crawl_step': {
+        const next = y + dir * spider.crawl * dt
+        if (next <= min_y) return answer('crawl_step', { y: min_y, dir: 1 })
+        if (next >= max_y) return answer('crawl_step', { y: max_y, dir: -1 })
+        return answer('crawl_step', { y: next, dir })
+      }
+      case 'rush_step': {
+        const step = toward(y, target_y, spider.rush * dt)
+        return answer('rush_step', { y: step.at, dir: step.dir })
+      }
+      case 'lurk': {
+        return answer('lurk', { y: target_y, timer: spider.wait })
+      }
+      case 'wait_step': {
+        return answer('wait_step', { timer: timer - dt })
+      }
+      case 'resume': {
+        return answer('resume', { y })
+      }
     }
-    if (mode === 'rush') {
-      const step = along(y, target_y, spider.rush * dt)
-      return step.near
-        ? answer('lurk', { y: target_y, timer: spider.wait })
-        : answer('rush_step', { y: step.at, dir: step.dir })
-    }
-    return timer > dt ? answer('wait_step', { timer: timer - dt }) : answer('resume', { y })
   },
 
   alert_spider: ({ min_y, max_y, target_y }) =>
     answer('rush_order', { target_y: Math.min(max_y, Math.max(min_y, target_y)) }),
 
-  touch_creature: ({ creature, mode }) =>
-    creature === 'hunter' && mode === 'patrol'
-      ? answer('harmless', { creature })
-      : answer('deadly', { creature }),
+  touch_creature: (input) =>
+    choose('touch_creature', input) === 'harmless'
+      ? answer('harmless')
+      : answer('deadly', { creature: input.creature }),
 
-  hit_creature: ({ creature }) =>
-    creature === 'nest'
+  hit_creature: (input) =>
+    choose('hit_creature', input) === 'hatched'
       ? answer('hatched', { young: 2, radius: young.hatchling_radius, speed: young.hatchling_pace })
-      : answer('slain', { creature }),
+      : answer('slain', { creature: input.creature }),
 
   size_body: ({ body }) => answer('body_size', bodySize(body)),
 } satisfies DomainCore

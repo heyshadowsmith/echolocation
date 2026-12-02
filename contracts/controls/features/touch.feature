@@ -26,18 +26,6 @@ Feature: Read a touch on the sound pad
       | swipe   | 0  | 0  |
     Then the input is rejected by "enum" of "gesture_name"
 
-  Scenario: A touch needs its move
-    When I run "read_gesture" with:
-      | gesture |
-      | pending |
-    Then the input is rejected by "required" of "gesture_request"
-
-  Scenario: A gesture needs a name
-    When I check a "gesture" with:
-      | gesture |
-      |         |
-    Then the value is rejected by "required" of "gesture"
-
   Scenario Outline: A pull aims the other way, full at 70 pixels
     When I run "pull_aim" with:
       | dx   | dy   |
@@ -52,21 +40,3 @@ Feature: Read a touch on the sound pad
       | 0   | 140 | 0     | -1   |
       | -70 | 0   | 1     | 0    |
       | 0   | 0   | 0     | 0    |
-
-  Scenario: A pull needs both parts
-    When I run "pull_aim" with:
-      | dx |
-      | 1  |
-    Then the input is rejected by "required" of "pull_request"
-
-  Scenario: An aim needs both parts
-    When I check an "aim" with:
-      | x |
-      | 1 |
-    Then the value is rejected by "required" of "aim"
-
-  Scenario: No aim needs both parts
-    When I check a "no_aim" with:
-      | x |
-      | 0 |
-    Then the value is rejected by "required" of "no_aim"

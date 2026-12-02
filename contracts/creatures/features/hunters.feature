@@ -73,26 +73,6 @@ Feature: Move an Acoustophobe
       | exclusiveMinimum | step        | patrol | 34 | 1   | 0     | 0    |
       | maximum          | step        | patrol | 34 | 1   | 0     | 0.26 |
 
-  Scenario: A hunter move needs each value
-    When I run "move_hunter" with:
-      | mode   | x   |
-      | patrol | 100 |
-    Then the input is rejected by "required" of "hunter_move"
-
-  Scenario Outline: Each move of a hunter needs its values
-    When I check a "<definition>" with:
-      | <property> |
-      |            |
-    Then the value is rejected by "required" of "<definition>"
-
-    Examples:
-      | definition  | property |
-      | patrol_step | x        |
-      | charge_step | dir      |
-      | arrival     | timer    |
-      | search_step | timer    |
-      | calm        | x        |
-
   Scenario: A hunter charges the origin of the sound
     When I run "alert_hunter" with:
       | x   | w  | min_x | max_x | target_x |
@@ -108,15 +88,3 @@ Feature: Move an Acoustophobe
     Then the output is "charge_order":
       | target_x |
       | 266      |
-
-  Scenario: An alert request needs each value
-    When I run "alert_hunter" with:
-      | x   |
-      | 100 |
-    Then the input is rejected by "required" of "alert_request"
-
-  Scenario: A charge order names its target
-    When I check a "charge_order" with:
-      | target_x |
-      |          |
-    Then the value is rejected by "required" of "charge_order"

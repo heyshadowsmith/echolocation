@@ -1,46 +1,46 @@
-import { answer, type DomainCore } from './contracts/party/party.generated'
-import { Arguments } from './party.numbers'
-const { outputs } = Arguments
-const room = outputs.check_room.room.makes_a_room
-const pace = outputs.pace_share.send.shares_at_its_pace
-const silence = outputs.hear_partner.lost.is_gone.silence
-
-const everyOf = (kind: 'pose' | 'world'): number =>
-  kind === 'pose' ? pace.pose_every : pace.world_every
-
-const isRoom = (code: string): boolean =>
-  code.length === room.length && code.split('').every((letter) => room.alphabet.includes(letter))
+import { answer, choose, type DomainCore } from './contracts/party/party.generated'
 
 export const party = {
-  check_room: ({ code }) =>
-    isRoom(code) ? answer('room', { code }) : answer('bad_room', { code }),
+  check_room: (input) =>
+    choose('check_room', input) === 'room'
+      ? answer('room', { code: input.code })
+      : answer('bad_room'),
 
-  greet: ({ ours, theirs }) =>
-    ours === theirs ? answer('welcome', { version: ours }) : answer('mismatch', { ours, theirs }),
+  greet: (input) => (choose('greet', input) === 'welcome' ? answer('welcome') : answer('mismatch')),
 
-  split_roles: ({ hosting }) =>
-    hosting
+  split_roles: (input) =>
+    choose('split_roles', input) === 'host_role'
       ? answer('host_role', { runs_world: true })
       : answer('guest_role', { runs_world: false }),
 
-  pace_share: ({ kind, since }) =>
-    since >= everyOf(kind) ? answer('send', { since: 0 }) : answer('hold', { since }),
+  pace_share: (input) =>
+    choose('pace_share', input) === 'send'
+      ? answer('send', { since: 0 })
+      : answer('hold', { since: input.since }),
 
-  accept_world: ({ last, seq, same_level }) =>
-    same_level && seq > last ? answer('newer', { last: seq }) : answer('stale', { last }),
+  accept_world: (input) =>
+    choose('accept_world', input) === 'newer' ? answer('newer') : answer('stale'),
 
-  hear_partner: ({ silent_for }) =>
-    silent_for < silence ? answer('present', { silent_for }) : answer('lost', { silent_for }),
+  hear_partner: (input) =>
+    choose('hear_partner', input) === 'present' ? answer('present') : answer('lost'),
 
-  forward_sound: ({ heard }) => (heard ? answer('keep', { heard }) : answer('forward', { heard })),
+  forward_sound: (input) =>
+    choose('forward_sound', input) === 'forward' ? answer('forward') : answer('keep'),
 
-  finish_level: ({ home, partner_home, partner_present }) =>
-    home && (partner_home || !partner_present)
-      ? answer('finished', { home })
-      : answer('waiting', { home }),
+  finish_level: (input) =>
+    choose('finish_level', input) === 'finished' ? answer('finished') : answer('waiting'),
 
-  follow_level: ({ ours, theirs, won }) => {
-    if (won) return answer('end_together', { won })
-    return theirs > ours ? answer('go_deeper', { depth: theirs }) : answer('stay', { depth: ours })
+  follow_level: (input) => {
+    switch (choose('follow_level', input)) {
+      case 'end_together': {
+        return answer('end_together')
+      }
+      case 'go_deeper': {
+        return answer('go_deeper', { depth: input.theirs })
+      }
+      case 'stay': {
+        return answer('stay', { depth: input.ours })
+      }
+    }
   },
 } satisfies DomainCore

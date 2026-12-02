@@ -50,15 +50,9 @@ export const Arguments = {
         searches_for_a_while: {
           seconds: 1.6,
         },
-        arrives: {
-          pace: 270,
-        },
       },
       charge_step: {
         sprints_toward_the_sound: {
-          pace: 270,
-        },
-        charges_far: {
           pace: 270,
         },
       },
@@ -68,9 +62,6 @@ export const Arguments = {
         rushes_toward_the_sound: {
           pace: 260,
         },
-        rushes_far: {
-          pace: 260,
-        },
       },
       crawl_step: {
         crawls_slowly_on_its_wall: {
@@ -78,9 +69,6 @@ export const Arguments = {
         },
       },
       lurk: {
-        reaches_the_height: {
-          pace: 260,
-        },
         lurks_for_a_while: {
           seconds: 1.4,
         },

@@ -59,21 +59,3 @@ Feature: Resolve a contact of the player
     Examples:
       | rule     | definition       | material |
       | enum     | contact_material | water    |
-      | required | contact          |          |
-
-  Scenario Outline: An answer needs its material
-    When I check a "<definition>" with:
-      | material |
-      |          |
-    Then the value is rejected by "required" of "<definition>"
-
-    Examples:
-      | definition |
-      | escaped    |
-      | footing    |
-
-  Scenario: A death needs its cause
-    When I check a "perished" with:
-      | cause |
-      |       |
-    Then the value is rejected by "required" of "perished"

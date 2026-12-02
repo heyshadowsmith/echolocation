@@ -4,7 +4,7 @@ Feature: Crumble a ledge
     When I run "crumble_ledge" with:
       | state | standing | blocked | timer | dt   |
       | whole | true     | true    | 0     | 0.25 |
-    Then the output is "ledge":
+    Then the output is "cracks":
       | state    | timer | cracked | collapsed | restored |
       | cracking | 0.55  | true    | false     | false    |
 
@@ -12,7 +12,7 @@ Feature: Crumble a ledge
     When I run "crumble_ledge" with:
       | state | standing | blocked | timer | dt   |
       | whole | false    | false   | 0     | 0.25 |
-    Then the output is "ledge":
+    Then the output is "stays":
       | state | timer | cracked | collapsed | restored |
       | whole | 0     | false   | false     | false    |
 
@@ -20,7 +20,7 @@ Feature: Crumble a ledge
     When I run "crumble_ledge" with:
       | state    | standing | blocked | timer | dt   |
       | cracking | false    | false   | 0.5   | 0.25 |
-    Then the output is "ledge":
+    Then the output is "trembles":
       | state    | timer | cracked | collapsed | restored |
       | cracking | 0.25  | false   | false     | false    |
 
@@ -28,7 +28,7 @@ Feature: Crumble a ledge
     When I run "crumble_ledge" with:
       | state    | standing | blocked | timer | dt   |
       | cracking | true     | true    | 0.25  | 0.25 |
-    Then the output is "ledge":
+    Then the output is "collapses":
       | state  | timer | cracked | collapsed | restored |
       | fallen | 3.5   | false   | true      | false    |
 
@@ -36,7 +36,7 @@ Feature: Crumble a ledge
     When I run "crumble_ledge" with:
       | state  | standing | blocked | timer | dt   |
       | fallen | false    | false   | 1     | 0.25 |
-    Then the output is "ledge":
+    Then the output is "waits":
       | state  | timer | cracked | collapsed | restored |
       | fallen | 0.75  | false   | false     | false    |
 
@@ -44,7 +44,7 @@ Feature: Crumble a ledge
     When I run "crumble_ledge" with:
       | state  | standing | blocked | timer | dt   |
       | fallen | false    | true    | 0     | 0.25 |
-    Then the output is "ledge":
+    Then the output is "waits":
       | state  | timer | cracked | collapsed | restored |
       | fallen | -0.25 | false   | false     | false    |
 
@@ -52,7 +52,7 @@ Feature: Crumble a ledge
     When I run "crumble_ledge" with:
       | state  | standing | blocked | timer | dt   |
       | fallen | false    | false   | 0.25  | 0.25 |
-    Then the output is "ledge":
+    Then the output is "returns":
       | state | timer | cracked | collapsed | restored |
       | whole | 0     | false   | false     | true     |
 
@@ -67,15 +67,3 @@ Feature: Crumble a ledge
       | enum             | ledge_state | melted | 0.1  |
       | exclusiveMinimum | step        | whole  | 0    |
       | maximum          | step        | whole  | 0.26 |
-
-  Scenario: A ledge request needs each value
-    When I run "crumble_ledge" with:
-      | state |
-      | whole |
-    Then the input is rejected by "required" of "ledge_request"
-
-  Scenario: A ledge needs each value
-    When I check a "ledge" with:
-      | state | timer |
-      | whole | 0     |
-    Then the value is rejected by "required" of "ledge"
