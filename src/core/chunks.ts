@@ -2,11 +2,14 @@ import { eyeRadius, nestRadius } from './eyes'
 import { clamp } from './geometry'
 import { between, unit } from './random'
 import type {
+  Box,
   ChimeSpot,
   EyeSpot,
   HunterSpot,
+  LockSpot,
   Platform,
   PlatformMaterial,
+  Point,
   SpiderSpot,
 } from './types'
 
@@ -27,6 +30,11 @@ export interface Piece {
   enemies: readonly HunterSpot[]
   eyes: readonly EyeSpot[]
   spiders: readonly SpiderSpot[]
+  stones: readonly Point[]
+  walls: readonly Platform[]
+  locks: readonly LockSpot[]
+  halls: readonly Box[]
+  darks: readonly Box[]
   path: readonly Platform[]
   became?: 'descend'
   end: Cursor
@@ -70,6 +78,11 @@ export const piece = (
   enemies: [],
   eyes: [],
   spiders: [],
+  stones: [],
+  walls: [],
+  locks: [],
+  halls: [],
+  darks: [],
   path,
   end,
 })
@@ -108,7 +121,7 @@ export interface Pads {
   end: Cursor
 }
 
-const padsAcross = (cursor: Cursor, roll: Roll, count: number): Pads =>
+export const padsAcross = (cursor: Cursor, roll: Roll, count: number): Pads =>
   Array.from({ length: count }).reduce<Pads>(
     (state, _, index) => {
       const gap = between(roll.seed, 10 + index, 55, 70 + 15 * roll.hard)
@@ -193,13 +206,12 @@ export const hunterChunk = (cursor: Cursor, roll: Roll): Piece => {
     ground({ x: corridor + w, y, w: 70 }, roll, 'moss'),
   ]
   return {
-    platforms: [...floors, ...catwalks(corridor, corridor + w, y)],
-    path: floors,
-    chimes: [],
+    ...piece(
+      [...floors, ...catwalks(corridor, corridor + w, y)],
+      { x: corridor + w + 70, y },
+      floors,
+    ),
     enemies: [hunter],
-    eyes: [],
-    spiders: [],
-    end: { x: corridor + w + 70, y },
   }
 }
 
@@ -221,15 +233,7 @@ export const eyeChunk = (cursor: Cursor, roll: Roll): Piece => {
     ground({ x: cursor.x + stone, y, w: moss }, roll, 'moss'),
     ground({ x: cursor.x + stone + moss, y, w: w - stone - moss }, roll),
   ]
-  return {
-    platforms: floors,
-    path: floors,
-    chimes: [],
-    enemies: [],
-    eyes: [eye],
-    spiders: [],
-    end: { x: cursor.x + w, y },
-  }
+  return { ...piece(floors, { x: cursor.x + w, y }, floors), eyes: [eye] }
 }
 
 const stairs = (cursor: Cursor, roll: Roll, step: { low: number; high: number }): Piece => {

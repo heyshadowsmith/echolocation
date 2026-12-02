@@ -41,7 +41,12 @@ export default defineConfig({
       manifest: 'contracts/cavern/cavern.manifest.yaml',
       out: 'src/core/contracts/cavern',
       core: 'src/core/cavern.ts',
-      shell: ['src/core/generator.ts', 'src/core/ledges.ts'],
+      shell: [
+        'src/core/generator.ts',
+        'src/core/ledges.ts',
+        'src/core/rooms.ts',
+        'src/core/secrets.ts',
+      ],
       features: 'contracts/cavern/features',
     },
     {
@@ -51,6 +56,7 @@ export default defineConfig({
       shell: [
         'src/core/music.ts',
         'src/core/reveal.ts',
+        'src/core/rooms.ts',
         'src/core/sonar.ts',
         'src/core/tension.ts',
         'src/core/world.ts',

@@ -1,34 +1,36 @@
 Feature: Choose and count the chunks of a cavern
 
-  Scenario Outline: A chunk is chosen by its depth, its place and a pick
+  Scenario Outline: A chunk is chosen for its depth and its place in the cavern
     When I run "choose_chunk" with:
-      | depth   | index   | pick   |
-      | <depth> | <index> | <pick> |
-    Then the output is "chunk":
-      | kind   |
-      | <kind> |
+      | depth   | count   | index   | pick   |
+      | <depth> | <count> | <index> | <pick> |
+    Then the output is "chunk"
 
     Examples:
-      | depth | index | pick | kind    |
-      | 1     | 0     | 0    | run     |
-      | 1     | 0     | 0.99 | climb   |
-      | 1     | 3     | 0.5  | moss    |
-      | 3     | 2     | 0.95 | well    |
-      | 6     | 4     | 0.7  | descend |
-      | 8     | 5     | 0.6  | hunter  |
+      | depth | count | index | pick |
+      | 1     | 5     | 0     | 0    |
+      | 1     | 5     | 0     | 0.99 |
+      | 1     | 5     | 2     | 0.5  |
+      | 1     | 5     | 3     | 0.5  |
+      | 1     | 5     | 4     | 0.99 |
+      | 3     | 7     | 5     | 0.95 |
+      | 8     | 12    | 5     | 0.6  |
+      | 8     | 12    | 10    | 0.6  |
 
   Scenario Outline: A chunk request that breaks a rule is rejected
     When I run "choose_chunk" with:
-      | depth   | index   | pick   |
-      | <depth> | <index> | <pick> |
+      | depth   | count   | index   | pick   |
+      | <depth> | <count> | <index> | <pick> |
     Then the input is rejected by "<rule>" of "<definition>"
 
     Examples:
-      | rule             | definition | depth | index | pick |
-      | minimum          | depth      | 0     | 0     | 0.5  |
-      | minimum          | index      | 1     | -1    | 0.5  |
-      | minimum          | pick       | 1     | 0     | -0.1 |
-      | exclusiveMaximum | pick       | 1     | 0     | 1    |
+      | rule                         | definition    | depth | count | index | pick |
+      | minimum                      | depth         | 0     | 5     | 0     | 0.5  |
+      | minimum                      | index         | 1     | 5     | -1    | 0.5  |
+      | minimum                      | pick          | 1     | 5     | 0     | -0.1 |
+      | exclusiveMaximum             | pick          | 1     | 5     | 0     | 1    |
+      | places_a_chunk_in_the_cavern | chunk_request | 1     | 2     | 0     | 0.5  |
+      | places_a_chunk_in_the_cavern | chunk_request | 1     | 5     | 5     | 0.5  |
 
   Scenario Outline: A chunk needs a known kind
     When I check a "chunk" with:

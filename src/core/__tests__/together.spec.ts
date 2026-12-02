@@ -17,7 +17,10 @@ import {
   worldOf,
 } from '../together'
 import type { Game, GameEvent, PartnerPose, Pebble } from '../types'
-import { idle, room, run, settled } from './fixtures'
+import { fresh, idle, room, run, settled } from './fixtures'
+import { gate, level, wall } from './room-level'
+import { openWall } from '../secrets'
+import { strikeChime } from '../sounds'
 
 const dt = 1 / 60
 const base = settled({ ...room, enemies: [] })
@@ -51,7 +54,7 @@ describe('rooms', () => {
   })
 
   it('greets a partner of the same version only, and reports a broken version', () => {
-    expect([greets(2).value, greets(1).value, greets(0).faults.length]).toStrictEqual([
+    expect([greets(3).value, greets(2).value, greets(0).faults.length]).toStrictEqual([
       true,
       false,
       1,
@@ -163,6 +166,30 @@ describe('snapshots', () => {
       fallen.value.level.platforms.includes(ledge),
       whole.value.level.platforms.includes(ledge),
     ]).toStrictEqual([false, true])
+  })
+})
+
+describe('a guest in a cavern with rooms', () => {
+  const game = fresh(level, 0)
+
+  it('takes the open walls, the open gates and the found stones of the host', () => {
+    const struck = [2, 0, 1].reduce(
+      (current, bell) => strikeChime(current, bell, 'tap'),
+      run(openWall(game, 0), idle, 1),
+    )
+    const guest = joinParty(game, false)
+    const taken = takeWorld(guest, worldOf(struck, 1), 0).value
+    expect([
+      taken.level.platforms.includes(wall),
+      taken.level.platforms.includes(gate),
+      taken.stones[0]?.found,
+    ]).toStrictEqual([false, false, true])
+  })
+
+  it('keeps its own stones when the host has another number of them', () => {
+    const guest = joinParty(game, false)
+    const taken = takeWorld(guest, { ...worldOf(game, 1), stones: [] }, 0).value
+    expect(taken.stones).toStrictEqual(guest.stones)
   })
 })
 

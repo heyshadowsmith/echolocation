@@ -7,7 +7,7 @@ import { beat, glass } from './instruments'
 import { createPad } from './pad'
 
 export interface Ambience {
-  update: (player: Player, key: Key) => void
+  update: (player: Player, key: Key, stones: number) => void
 }
 
 const startHum = (mixer: Mixer) => {
@@ -28,9 +28,9 @@ export const createAmbience = (mixer: Mixer): Ambience => {
   const hum = startHum(mixer)
   const drips = { next: 1.5, count: 0 }
   return {
-    update: (player, key) => {
+    update: (player, key, stones) => {
       const now = mixer.context.currentTime
-      pad.update(key)
+      pad.update(key, stones)
       const charge = player.charging ? chargeShare(player.charge) : 0
       hum.level.gain.setTargetAtTime(charge * 0.16, now, 0.05)
       hum.voice.frequency.setTargetAtTime(

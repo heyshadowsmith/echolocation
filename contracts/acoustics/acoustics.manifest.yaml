@@ -21,7 +21,7 @@ definitions:
     description: The acoustic material of a part of a cavern
     type: string
     rules:
-      - enum: [stone, moss, hazard, chime, exit]
+      - enum: [stone, moss, hazard, chime, exit, hollow]
 
   contact_material:
     description: A thing that the player can touch
@@ -114,12 +114,29 @@ definitions:
     rules:
       - required: [radius]
 
+  locked:
+    description: If a chime is a bell of a chime lock
+    type: boolean
+
   strike_request:
-    description: A sound that reaches a Resonance Chime
+    description: A sound that reaches a Resonance Chime, and if the chime is a bell of a chime lock
     type: object
-    properties: [verb]
+    properties: [verb, locked]
     rules:
-      - required: [verb]
+      - required: [verb, locked]
+
+  listener:
+    description: A thing that can react to a sound
+    type: string
+    rules:
+      - enum: [hunter, spider, chime, wall]
+
+  heed_request:
+    description: A sound, and a thing that it reaches
+    type: object
+    properties: [verb, listener]
+    rules:
+      - required: [verb, listener]
 
   resonance:
     description: The chime sends sonar pulses for a time
@@ -250,11 +267,13 @@ operations:
           rules: [names_the_radius]
 
   strike_chime:
-    description: Decide if a sound strikes a Resonance Chime. Only a charged clap or a pebble strikes it
+    description: >-
+      Decide if a sound strikes a Resonance Chime. Only a charged clap or a pebble strikes it.
+      A bell of a chime lock answers only a tap, so that each bell can ring alone
     input: strike_request
     output:
       - resonance:
-          when: input.verb in ['clap', 'pebble']
+          when: "input.locked ? input.verb == 'tap' : input.verb in ['clap', 'pebble']"
           rules: [rings_for_a_while]
       - no_resonance:
           when: otherwise
@@ -282,3 +301,14 @@ operations:
     input: ink_request
     output:
       - ink: [only_moss_is_dull]
+
+  heed_sound:
+    description: >-
+      Decide if a thing reacts to a sound that reaches it.
+      A hunter heeds every sound, also the roll of an eye, so an eye can pull a hunter away.
+      Everything else ignores the roll of an eye
+    input: heed_request
+    output:
+      - heeds:
+          when: input.listener == 'hunter' || input.verb != 'roll'
+      - ignores: otherwise

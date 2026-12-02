@@ -37,10 +37,13 @@ export const echoes = {
   snap_to_beat: ({ time }) =>
     answer('beat', { at: Math.max(0, Math.ceil(time / grid - 1e-9)) * grid }),
 
-  chord_at: ({ bar, mode_name }) => {
+  chord_at: ({ bar, mode_name, stones }) => {
     const progression = progressions[mode_name]
     const root = at(progression, bar)
-    return answer('chord', { degrees: [root, root + 2, root + 4] })
+    const voices = 3 + Math.min(stones, tunings.stoneVoices)
+    return answer('chord', {
+      degrees: Array.from({ length: voices }, (_, index) => root + index * 2),
+    })
   },
 
   order_echoes: ({ slots }) =>
@@ -85,10 +88,10 @@ export const echoes = {
       lasts: sweep.lasts,
     }),
 
-  plan_ink: ({ radius }) =>
+  plan_ink: ({ radius, dark }) =>
     answer('ink_plan', {
       rays: Math.round(Math.min(ink.most, Math.max(ink.fewest, radius * ink.density))),
-      lasts: ink.lasts,
+      lasts: dark ? ink.darkLasts : ink.lasts,
     }),
 
   measure_danger: ({ hunters, eyes, spiders }) =>
@@ -118,4 +121,9 @@ export const echoes = {
     answer('joins', {
       joined: gaps.map((gap) => gap <= tunings.joinGap),
     }),
+
+  echo_sound: (input) =>
+    choose('echo_sound', input) === 'returns'
+      ? answer('returns', { x: input.left + input.right - input.x })
+      : answer('fades'),
 } satisfies DomainCore

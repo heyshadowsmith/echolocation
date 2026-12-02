@@ -19,8 +19,17 @@ import { cavern } from './cavern'
 import { runOperation as runCavern, type ChunkKind } from './contracts/cavern/cavern.generated'
 import { faultOf, type Judged } from './faults'
 import { mix, unit } from './random'
+import {
+  bridgeChunk,
+  cacheChunk,
+  darkChunk,
+  denChunk,
+  hallChunk,
+  lockChunk,
+  lureChunk,
+} from './room-chunks'
 import { crumbleChunk, shaftChunk, towerChunk, wellChunk } from './wall-chunks'
-import type { Key, Level, Platform } from './types'
+import type { Key, Level, LockSpot, Platform } from './types'
 
 export type { ChunkKind } from './contracts/cavern/cavern.generated'
 
@@ -49,11 +58,24 @@ const builders: Readonly<Record<ChunkKind, (cursor: Cursor, roll: Roll) => Piece
   tower: towerChunk,
   well: wellChunk,
   crumble: crumbleChunk,
+  cache: cacheChunk,
+  den: denChunk,
+  bridge: bridgeChunk,
+  lure: lureChunk,
+  lock: lockChunk,
+  hall: hallChunk,
+  dark: darkChunk,
 }
 
-const kindOf = (seed: number, depth: number, index: number): Judged<ChunkKind> => {
+const kindOf = (
+  seed: number,
+  depth: number,
+  place: { index: number; count: number },
+): Judged<ChunkKind> => {
+  const { index, count } = place
   const result = runCavern(cavern, 'choose_chunk', {
     depth,
+    count,
     index,
     pick: unit(seed, index * 31 + 5),
   })
@@ -63,7 +85,7 @@ const kindOf = (seed: number, depth: number, index: number): Judged<ChunkKind> =
 }
 
 export const chunkKind = (seed: number, depth: number, index: number): ChunkKind =>
-  kindOf(seed, depth, index).value
+  kindOf(seed, depth, { index, count: countOf(depth).value }).value
 
 const countOf = (depth: number): Judged<number> => {
   const result = runCavern(cavern, 'count_chunks', { depth })
@@ -136,9 +158,27 @@ export const checkPiece = (piece: Piece, placed: Placed): readonly string[] => {
     nests: piece.eyes.filter((eye) => eye.nest === true).length,
     spiders: piece.spiders.length,
     chimes: piece.chimes.length,
+    stones: piece.stones.length,
+    walls: piece.walls.length,
   })
   return result.ok ? [] : [faultOf('check_chunk', result.failures)]
 }
+
+const locksOf = (pieces: readonly Piece[]): readonly LockSpot[] =>
+  pieces.reduce<{ locks: readonly LockSpot[]; chimes: number }>(
+    (state, item) => ({
+      locks: [
+        ...state.locks,
+        ...item.locks.map((lock) => ({
+          ...lock,
+          bells: lock.bells.map((bell) => bell + state.chimes),
+          order: lock.order.map((bell) => bell + state.chimes),
+        })),
+      ],
+      chimes: state.chimes + item.chimes.length,
+    }),
+    { locks: [], chimes: 0 },
+  ).locks
 
 interface Built {
   pieces: readonly Piece[]
@@ -154,7 +194,7 @@ export const generateLevel = (seed: number, depth: number): Level => {
   const { pieces, cursor, faults } = Array.from({ length: count.value }).reduce<Built>(
     (built, _, index) => {
       const roll: Roll = { seed: mix(levelSeed, index + 1), hard, height }
-      const kind = kindOf(levelSeed, depth, index)
+      const kind = kindOf(levelSeed, depth, { index, count: count.value })
       const next = builders[kind.value](built.cursor, roll)
       const checked = checkPiece(next, { kind: kind.value, depth, index, cursor: built.cursor })
       return {
@@ -181,6 +221,10 @@ export const generateLevel = (seed: number, depth: number): Level => {
     enemies: pieces.flatMap((item) => item.enemies),
     eyes: pieces.flatMap((item) => item.eyes),
     spiders: pieces.flatMap((item) => item.spiders),
+    stones: pieces.flatMap((item) => item.stones),
+    locks: locksOf(pieces),
+    halls: pieces.flatMap((item) => item.halls),
+    darks: pieces.flatMap((item) => item.darks),
     key: key.value,
     exit,
     faults,

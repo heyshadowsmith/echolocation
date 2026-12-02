@@ -51,6 +51,11 @@ const moments = {
   escaped: { text: 'Threshold reached', color: 'text-[#FFD166]' },
 } as const
 
+const stoneLine = computed(() => {
+  const stones = view.value?.stones
+  return stones && stones.total > 0 ? `Echo stones ${stones.found} / ${stones.total}` : undefined
+})
+
 const moment = computed(() => {
   const status = view.value?.status
   return status === 'dead' || status === 'escaped' ? moments[status] : undefined
@@ -202,9 +207,10 @@ onBeforeUnmount(() => {
       <button
         v-if="playing && view?.status === 'escaped' && !paused"
         type="button"
-        class="onward absolute inset-0 flex items-end justify-center pb-[max(2.5rem,env(safe-area-inset-bottom))] text-xs tracking-[0.3em] text-white/70 uppercase focus-visible:outline-none"
+        class="onward absolute inset-0 flex flex-col items-center justify-end gap-3 pb-[max(2.5rem,env(safe-area-inset-bottom))] text-xs tracking-[0.3em] text-white/70 uppercase focus-visible:outline-none"
         @click="proceed"
       >
+        <span v-if="stoneLine" class="text-[#FFD166]">{{ stoneLine }}</span>
         <span>{{ device.touch ? 'Tap to continue' : 'Press Space to continue' }}</span>
       </button>
 

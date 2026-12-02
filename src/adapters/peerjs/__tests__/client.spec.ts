@@ -200,6 +200,9 @@ describe('the message schema', () => {
           spiders: [],
           chimes: [],
           ledges: [{ state: 'whole', timer: 0 }],
+          stones: [{ x: 1, y: 2, found: true, revealed: 0 }],
+          walls: [true],
+          locks: [{ open: false, progress: 1, shown: true }],
         },
       },
       { kind: 'advance', depth: 2, won: false },
@@ -223,7 +226,7 @@ describe('the message schema', () => {
 describe('the longest name', () => {
   const longest = 'N'.repeat(promises.longestName)
   const tooLong = `${longest}N`
-  const greets = (name: string) => parseMessage({ kind: 'hello', version: 2, name }) !== undefined
+  const greets = (name: string) => parseMessage({ kind: 'hello', version: 3, name }) !== undefined
 
   it('is the longest name that the party contract keeps', () => {
     expect([nameFrom(longest).value, nameFrom(tooLong).value]).toStrictEqual([longest, undefined])

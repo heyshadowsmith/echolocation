@@ -53,6 +53,7 @@ const inks: Readonly<Record<Material, { color: string; reflects: boolean }>> = {
   hazard: { color: ink.hazard, reflects: true },
   chime: { color: ink.chime, reflects: true },
   exit: { color: ink.exit, reflects: true },
+  hollow: { color: ink.hollow, reflects: true },
 }
 
 export const acoustics = {
@@ -88,4 +89,7 @@ export const acoustics = {
   },
 
   ink_signature: ({ material }) => answer('ink', inks[material]),
+
+  heed_sound: (input) =>
+    choose('heed_sound', input) === 'heeds' ? answer('heeds') : answer('ignores'),
 } satisfies DomainCore

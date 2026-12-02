@@ -96,7 +96,7 @@ To play without the browser bar, select **Play fullscreen**, or add the game to 
 
 Select **Endless descent** to play caverns that the game makes from a seed.
 Each exit takes you one depth deeper, into a new cavern.
-Deeper caverns are longer, with wider gaps, more chime gauntlets and more hunters.
+Deeper caverns are longer, and their peaks combine more dangers.
 The seed and the depth show on the screen and in the address, for example `?seed=33&depth=3`.
 The address changes each time that you go one depth deeper.
 To play a cavern again, or to give it to a friend, open the same address and select **Endless descent**.
@@ -118,6 +118,34 @@ From depth 3, a spider can guard the cliff of a climb.
 From depth 2, bridges of crumbling ledges cross spike pits, and some stepping stones crumble too.
 Each gap and step stays in the limits of a jump, a flap or a wall kick.
 A test runs a bot through 144 generated caverns, and the bot must finish each one.
+
+### The shape of a cavern
+
+Each cavern has a shape, like a piece of music.
+It opens with a calm chunk, builds up, and reaches one peak before the end.
+Then a calm chunk leads to the exit.
+The peak is a signature room, and only the peak is one.
+New dangers come in order: first alone, and deeper down in combinations.
+
+These rooms can be the peak:
+
+| Room                           | What happens                                                                         |
+| ------------------------------ | ------------------------------------------------------------------------------------ |
+| Hunter corridor, tower or well | The climbs and corridors from before. From depth 3, a well always has a spider       |
+| Den                            | A hunter hears the roll of an eye, and follows it away from you                      |
+| Bridge                         | Each crack of a crumbling ledge wakes the hunter that waits on the far side          |
+| Lure                           | A hunter guards a stone corridor below you, and a pebble behind it pulls it away     |
+| Chime lock                     | Three bells ring in an order when you enter. Tap them in that order to open the gate |
+| Echo hall                      | Each sound comes back from across the hall two seconds later                         |
+| Dark run                       | The ink of each sound fades almost at once                                           |
+
+### Secrets
+
+A cache hides an echo stone in a nook behind a hollow wall.
+A hollow wall shows in a dull gold ink.
+The ripple of a clap or a pebble breaks it.
+A found stone stacks one more voice on the chords of the cavern, up to four.
+At the threshold, the view marks each stone that you missed, and a line shows how many you found.
 
 ## How the code works
 

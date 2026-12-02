@@ -13,7 +13,7 @@ export const createLedges = (level: Level): readonly Ledge[] =>
 const standingOn = (player: Player, platform: Platform): boolean =>
   player.grounded && overlaps({ x: player.x, y: player.y + player.h, w: player.w, h: 2 }, platform)
 
-const bodiesOf = (game: Game): readonly Player[] => {
+export const bodiesOf = (game: Game): readonly Player[] => {
   const partner = game.party?.partner
   const pose = partner?.present === true ? partner.pose : undefined
   return [

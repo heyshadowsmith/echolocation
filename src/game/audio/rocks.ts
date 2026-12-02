@@ -48,12 +48,16 @@ const skitter = (mixer: Mixer, at: Point, listener: Point) => {
   }
 }
 
-type WorldEvent = Extract<GameEvent, { kind: 'slain' | 'collapse' | 'skitter' }>
+type WorldEvent = Extract<GameEvent, { kind: 'slain' | 'collapse' | 'skitter' | 'opened' }>
 
 export const playWorld = (mixer: Mixer, event: WorldEvent, listener: Point) => {
   switch (event.kind) {
     case 'slain': {
       playCry(mixer, event, listener)
+      return
+    }
+    case 'opened': {
+      collapse(mixer, { x: event.x, y: event.y + event.h / 2 }, listener)
       return
     }
     case 'collapse': {

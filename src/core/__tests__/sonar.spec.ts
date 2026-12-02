@@ -48,7 +48,7 @@ describe('sonarStrokes', () => {
   ]
 
   it('draws ink on each surface in range, after the sound reaches it', () => {
-    const strokes = sonarStrokes(room, { x: 0, y: 0, radius: 400, time: 2 }).value
+    const strokes = sonarStrokes(room, { x: 0, y: 0, radius: 400, time: 2, dark: false }).value
     expect(new Set(strokes.map((stroke) => stroke.mat))).toStrictEqual(
       new Set(['stone', 'hazard', 'moss']),
     )
@@ -57,14 +57,16 @@ describe('sonarStrokes', () => {
 
   it('draws a short dot where one ray touches a small surface', () => {
     const post: Platform = { x: 300, y: -1, w: 4, h: 2, mat: 'stone' }
-    const strokes = sonarStrokes([post], { x: 0, y: 0, radius: 400, time: 0 }).value
+    const strokes = sonarStrokes([post], { x: 0, y: 0, radius: 400, time: 0, dark: false }).value
     expect(
       strokes.map((stroke) => Math.hypot(stroke.x2 - stroke.x1, stroke.y2 - stroke.y1)),
     ).toStrictEqual([8])
   })
 
   it('draws nothing out of range', () => {
-    expect(sonarStrokes(room, { x: 0, y: 0, radius: 50, time: 0 }).value).toStrictEqual([])
+    expect(
+      sonarStrokes(room, { x: 0, y: 0, radius: 50, time: 0, dark: false }).value,
+    ).toStrictEqual([])
   })
 })
 

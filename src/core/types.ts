@@ -1,4 +1,4 @@
-export type PlatformMaterial = 'stone' | 'moss' | 'hazard'
+export type PlatformMaterial = 'stone' | 'moss' | 'hazard' | 'hollow'
 export type InkMaterial = PlatformMaterial | 'chime' | 'exit'
 export type SoundVerb =
   'footstep' | 'landing' | 'tap' | 'clap' | 'pebble' | 'chime' | 'roll' | 'flap' | 'cry' | 'crack'
@@ -34,6 +34,13 @@ export interface EyeSpot extends Point {
   nest?: true
 }
 
+export interface LockSpot {
+  bells: readonly number[]
+  order: readonly number[]
+  gate: Platform
+  entry: number
+}
+
 export interface SpiderSpot extends Point {
   side: -1 | 1
   minY: number
@@ -57,6 +64,10 @@ export interface Level {
   enemies: readonly HunterSpot[]
   eyes: readonly EyeSpot[]
   spiders: readonly SpiderSpot[]
+  stones: readonly Point[]
+  locks: readonly LockSpot[]
+  halls: readonly Box[]
+  darks: readonly Box[]
   key: Key
   exit: Box
   faults: readonly string[]
@@ -162,6 +173,22 @@ export interface Ledge {
   timer: number
 }
 
+export interface Stone extends Point {
+  found: boolean
+  revealed: number
+}
+
+export interface Wall {
+  platform: Platform
+  open: boolean
+}
+
+export interface Lock extends LockSpot {
+  open: boolean
+  progress: number
+  shown: boolean
+}
+
 export interface Chime extends ChimeSpot {
   remaining: number
   pulseTimer: number
@@ -172,6 +199,9 @@ export type Pending =
   | { kind: 'alert'; at: number; hunter: number; target: Point }
   | { kind: 'strike'; at: number; chime: number; verb: SoundVerb }
   | { kind: 'skitter'; at: number; spider: number; target: Point }
+  | { kind: 'echo'; at: number; sound: Sound }
+  | { kind: 'demo'; at: number; chime: number }
+  | { kind: 'break'; at: number; wall: number }
 
 export type GameEvent =
   | {
@@ -194,6 +224,8 @@ export type GameEvent =
   | { kind: 'slain'; creature: Creature; x: number; y: number }
   | { kind: 'skitter'; x: number; y: number }
   | { kind: 'collapse'; x: number; y: number; w: number }
+  | { kind: 'found'; x: number; y: number }
+  | { kind: 'opened'; x: number; y: number; h: number }
   | { kind: 'death'; cause: string }
   | { kind: 'escape' }
   | { kind: 'violation'; message: string }
@@ -207,6 +239,7 @@ export interface Sound extends Point {
   surface: SoundSurface
   intensity: number
   heard?: boolean
+  echo?: boolean
 }
 
 export interface PartnerPose extends Pick<
@@ -250,6 +283,9 @@ export interface WorldSnapshot {
   spiders: readonly Spider[]
   chimes: readonly Chime[]
   ledges: readonly Pick<Ledge, 'state' | 'timer'>[]
+  stones: readonly Stone[]
+  walls: readonly boolean[]
+  locks: readonly Pick<Lock, 'open' | 'progress' | 'shown'>[]
 }
 
 export interface Game {
@@ -263,6 +299,9 @@ export interface Game {
   eyes: readonly Eye[]
   spiders: readonly Spider[]
   ledges: readonly Ledge[]
+  stones: readonly Stone[]
+  walls: readonly Wall[]
+  locks: readonly Lock[]
   pebbles: readonly Pebble[]
   chimes: readonly Chime[]
   waves: readonly Wave[]

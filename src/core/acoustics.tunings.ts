@@ -18,5 +18,6 @@ export const tunings = {
     hazard: '#FF2A4B',
     chime: '#00F0FF',
     exit: '#FFD166',
+    hollow: '#C9A66B',
   },
 } as const

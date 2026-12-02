@@ -15,6 +15,7 @@ import { drawPlayer } from './sprites/player'
 import { partnerBody } from '@/core/together'
 import { drawRemains, drawRubble } from './sprites/remains'
 import { drawSpider } from './sprites/spider'
+import { drawStones } from './sprites/stone'
 
 type Context = CanvasRenderingContext2D
 
@@ -156,6 +157,7 @@ export const render = (context: Context, game: Game, frame: Frame) => {
   drawReveal(context, frame.fx, game)
   drawExit(context, game)
   drawChimes(context, game)
+  drawStones(context, game)
   for (const hunter of game.hunters) drawHunterOf(context, hunter, game.time)
   for (const eye of game.eyes) drawEye(context, eye)
   for (const spider of game.spiders) drawSpider(context, spider)
