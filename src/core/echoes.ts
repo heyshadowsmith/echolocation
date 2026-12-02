@@ -1,5 +1,5 @@
-import { answer, Arguments, type DomainCore } from './contracts/echoes/echoes.generated'
-
+import { answer, type DomainCore } from './contracts/echoes/echoes.generated'
+import { Arguments } from './echoes.numbers'
 const { outputs } = Arguments
 const modes = outputs.place_note.note.follows_the_scale.scales
 const progressions = outputs.chord_at.chord.follows_the_progression.progressions

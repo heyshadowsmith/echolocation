@@ -1,5 +1,5 @@
-import { answer, Arguments, type DomainCore } from './contracts/party/party.generated'
-
+import { answer, type DomainCore } from './contracts/party/party.generated'
+import { Arguments } from './party.numbers'
 const { outputs } = Arguments
 const room = outputs.check_room.room.makes_a_room
 const pace = outputs.pace_share.send.shares_at_its_pace

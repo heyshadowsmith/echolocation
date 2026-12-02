@@ -1,12 +1,11 @@
 import {
   answer,
-  Arguments,
   type ContactMaterial,
   type DomainCore,
   type Material,
   type Verb,
 } from './contracts/acoustics/acoustics.generated'
-
+import { Arguments } from './acoustics.numbers'
 const absorbedVerbs: ReadonlySet<Verb> = new Set(['footstep', 'landing', 'pebble', 'roll'])
 const strikingVerbs: ReadonlySet<Verb> = new Set(['clap', 'pebble'])
 const lethal: ReadonlySet<ContactMaterial> = new Set(['hazard', 'hunter', 'eye', 'spider'])

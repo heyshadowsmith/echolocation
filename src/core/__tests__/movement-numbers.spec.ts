@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { Arguments } from '../contracts/movement/movement.generated'
-
+import { Arguments } from '../movement.numbers'
 const { outputs } = Arguments
 
 describe('the numbers of the movement contract', () => {

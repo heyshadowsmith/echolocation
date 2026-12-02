@@ -1,5 +1,5 @@
-import { answer, Arguments, type DomainCore } from './contracts/creatures/creatures.generated'
-
+import { answer, type DomainCore } from './contracts/creatures/creatures.generated'
+import { Arguments } from './creatures.numbers'
 const { outputs } = Arguments
 const hunter = {
   patrol: outputs.move_hunter.patrol_step.walks_slowly_on_its_beat.pace,

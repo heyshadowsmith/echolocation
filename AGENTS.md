@@ -255,7 +255,7 @@ It also fails if the lock file contains a version that is less than 24 hours old
 Run `pnpm dedupe` to correct the lock file.
 CI runs this check, and lint-staged runs it when `package.json` or `pnpm-lock.yaml` changes.
 
-`pnpm.overrides` in `package.json` forces fixed versions of five transitive dependencies.
+`pnpm.overrides` in `package.json` forces fixed versions of seven transitive dependencies.
 Remove an override when its parent package uses a fixed version.
 
 Do not use `pnpm audit --ignore-unfixable`.
