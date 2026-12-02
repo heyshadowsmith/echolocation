@@ -97,10 +97,6 @@ definitions:
     rules:
       - required: [jump, pulse]
 
-  distance:
-    description: A distance in pixels
-    type: number
-
   seconds:
     description: A time in seconds
     type: number
@@ -180,19 +176,19 @@ definitions:
 rules:
   steers_with_keys_or_the_pad:
     description: >-
-      A key, or a drag on the move pad past its reach to one side, runs that way
-    parameters: { reach: offset }
+      A key runs that way, and a drag on the move pad runs only the way of the drag
     rule: >-
-      output.left == (input.left_key || input.drag < -reach) && output.right == (input.right_key || input.drag > reach)
-    failure_message: The wanderer must run the way of the key or of a drag past {reach}
+      (!input.left_key || output.left) && (!input.right_key || output.right)
+      && (input.left_key || !output.left || input.drag < 0.0)
+      && (input.right_key || !output.right || input.drag > 0.0)
+    failure_message: The wanderer must run the way of the key or of the drag
 
   slows_the_moment_of_death:
     description: >-
-      For a moment after a death the game runs slowly, and else at full speed
-    parameters: { seconds: seconds, slow: offset }
+      For a moment after a death the game can run slowly, and else it runs at full speed
     rule: >-
-      output.pace == (input.status == 'dead' && input.status_time < seconds ? slow : 1.0)
-    failure_message: Only the first {seconds} seconds of a death run at {slow} of the speed
+      output.pace > 0.0 && output.pace <= 1.0 && (input.status == 'dead' || output.pace == 1.0)
+    failure_message: Only a death can slow the game
 
   has_lingered:
     description: The wanderer has stood at the threshold for a while
@@ -211,19 +207,21 @@ rules:
 
   reads_the_touch:
     description: >-
-      A started gesture stays. A touch that has moved less than its distance waits. A move mostly upward is a pulse, and a move in any other way is an aim
-    parameters: [distance]
+      A started gesture stays. A short move waits. A move mostly upward is a pulse, and a move in any other way is an aim
     rule: >-
-      cel.bind(moved, input.dx * input.dx + input.dy * input.dy, output.gesture == (input.gesture != 'pending' ? input.gesture : (moved < distance * distance ? 'pending' : (input.dy < 0.0 && math.abs(input.dy) > math.abs(input.dx) ? 'pulse' : 'aim'))))
-    failure_message: The gesture must follow the move of the finger past {distance} pixels
+      input.gesture != 'pending'
+      ? output.gesture == input.gesture
+      : (output.gesture == 'pending' || output.gesture == (input.dy < 0.0 && math.abs(input.dy) > math.abs(input.dx) ? 'pulse' : 'aim'))
+    failure_message: The gesture must follow the move of the finger
 
   aims_away_from_the_pull:
     description: >-
-      A pull aims the other way, and its strength grows to full at its distance
-    parameters: [distance]
+      A pull aims the other way, with a strength up to full
     rule: >-
-      cel.bind(pulled, input.dx * input.dx + input.dy * input.dy, pulled <= 1.0 ? (math.abs(output.x + input.dx / distance) <= 0.000001 && math.abs(output.y + input.dy / distance) <= 0.000001) : (math.abs(output.x * output.x + output.y * output.y - math.least(1.0, pulled / (distance * distance))) <= 0.000001 && math.abs(output.x * input.dy - output.y * input.dx) <= 0.000001 * (1.0 + math.abs(input.dx) + math.abs(input.dy)) && output.x * input.dx + output.y * input.dy <= 0.0))
-    failure_message: A pull must aim the other way, with a strength that grows to {distance} pixels
+      output.x * output.x + output.y * output.y <= 1.000001
+      && math.abs(output.x * input.dy - output.y * input.dx) <= 0.000001 * (1.0 + math.abs(input.dx) + math.abs(input.dy))
+      && output.x * input.dx + output.y * input.dy <= 0.0
+    failure_message: A pull must aim the other way
 
   aims_with_the_keys:
     description: The arrow keys aim right, left, down and up, and opposite keys cancel
@@ -263,13 +261,13 @@ operations:
     description: Decide what a touch on the sound pad does as the finger moves
     input: gesture_request
     output:
-      - gesture: [reads_the_touch: 16]
+      - gesture: [reads_the_touch]
 
   pull_aim:
     description: Give the aim of a pebble from a pull back on the sound pad
     input: pull_request
     output:
-      - aim: [aims_away_from_the_pull: 70]
+      - aim: [aims_away_from_the_pull]
 
   key_aim:
     description: Give the aim of a pebble from the arrow keys
@@ -320,13 +318,13 @@ operations:
     description: Decide if the wanderer runs left or right from the keys and the move pad
     input: steer_request
     output:
-      - steering: [steers_with_keys_or_the_pad: 0.3]
+      - steering: [steers_with_keys_or_the_pad]
 
   pace_time:
     description: Give how fast the game runs
     input: moment_request
     output:
-      - pace: [slows_the_moment_of_death: { seconds: 0.4, slow: 0.3 }]
+      - pace: [slows_the_moment_of_death]
 
   return_from_death:
     description: Decide if a dead wanderer comes back to the start of the cave. It comes back 1.2 seconds after a death

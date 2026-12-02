@@ -12,7 +12,7 @@ export interface PebbleStep {
   faults: readonly string[]
 }
 
-const pebbleSize = bodySizes.pebble_size
+const pebbleSize = bodySizes.pebble.w
 
 export const pebbleBox = (pebble: Point): Box => ({
   x: pebble.x - pebbleSize / 2,

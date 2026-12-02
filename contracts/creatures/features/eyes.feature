@@ -1,30 +1,30 @@
 Feature: Roll an eye
 
-  Scenario: An eye rolls at 95 pixels per second
+  Scenario: An eye rolls on
     When I run "roll_eye" with:
-      | kind | x   | radius | dir | min_x | max_x | clatter | dt  |
+      | kind | x   | radius | dir | min_x | max_x | clatter | dt   |
       | eye  | 200 | 12     | 1   | 40    | 620   | 0.5     | 0.25 |
     Then the output is "rolled":
-      | x      | dir | clatter | clatters |
-      | 223.75 | 1   | 0.25    | false    |
+      | dir | clatter | clatters |
+      | 1   | 0.25    | false    |
 
-  Scenario: An eye clatters when its time comes, and waits 0.42 seconds for the next
+  Scenario: An eye clatters when its time comes
     When I run "roll_eye" with:
       | kind | x   | radius | dir | min_x | max_x | clatter | dt  |
       | eye  | 200 | 12     | -1  | 40    | 620   | 0.1     | 0.2 |
     Then the output is "rolled":
-      | x   | dir | clatter | clatters |
-      | 181 | -1  | 0.42    | true     |
+      | dir | clatters |
+      | -1  | true     |
 
-  Scenario: A nest eye rolls at 70 percent
+  Scenario: A nest eye rolls on
     When I run "roll_eye" with:
       | kind | x   | radius | dir | min_x | max_x | clatter | dt  |
       | nest | 200 | 17     | 1   | 40    | 620   | 1       | 0.2 |
     Then the output is "rolled":
-      | x     | dir | clatter | clatters |
-      | 213.3 | 1   | 0.8     | false    |
+      | dir | clatter | clatters |
+      | 1   | 0.8     | false    |
 
-  Scenario: A hatchling rolls at 170 percent, and turns at the end of its floor
+  Scenario: A hatchling turns at the end of its floor
     When I run "roll_eye" with:
       | kind      | x   | radius | dir | min_x | max_x | clatter | dt  |
       | hatchling | 600 | 7      | 1   | 40    | 620   | 1       | 0.2 |
@@ -47,7 +47,5 @@ Feature: Roll an eye
     Then the input is rejected by "<rule>" of "<definition>"
 
     Examples:
-      | rule          | definition | kind  | radius |
-      | enum          | eye_kind   | giant | 12     |
-      | sized_by_kind | eye_roll   | nest  | 12     |
-      | sized_by_kind | eye_roll   | eye   | 7      |
+      | rule | definition | kind  | radius |
+      | enum | eye_kind   | giant | 12     |

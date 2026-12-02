@@ -1,6 +1,6 @@
 Feature: Steer with the pad, slow the moment of death, and come back
 
-  Scenario Outline: A key, or a drag of more than 0.3, runs that way
+  Scenario Outline: A key, or a drag far to one side, runs that way
     When I run "steer_pad" with:
       | left_key   | right_key   | drag   |
       | <left_key> | <right_key> | <drag> |
@@ -9,29 +9,31 @@ Feature: Steer with the pad, slow the moment of death, and come back
       | <left> | <right> |
 
     Examples:
-      | left_key | right_key | drag  | left  | right |
-      | false    | false     | 0     | false | false |
-      | false    | false     | -0.3  | false | false |
-      | false    | false     | -0.31 | true  | false |
-      | false    | false     | 0.3   | false | false |
-      | false    | false     | 0.31  | false | true  |
-      | true     | true      | 0     | true  | true  |
+      | left_key | right_key | drag | left  | right |
+      | false    | false     | 0    | false | false |
+      | false    | false     | -0.9 | true  | false |
+      | false    | false     | 0.9  | false | true  |
+      | true     | true      | 0    | true  | true  |
 
-  Scenario Outline: The first 0.4 seconds of a death run at 0.3 of the speed
+  Scenario Outline: The game runs at full speed, except for a moment after a death
     When I run "pace_time" with:
       | status   | status_time   |
       | <status> | <status_time> |
     Then the output is "pace":
-      | pace   |
-      | <pace> |
+      | pace |
+      | 1    |
 
     Examples:
-      | status  | status_time | pace |
-      | dead    | 0           | 0.3  |
-      | dead    | 0.39        | 0.3  |
-      | dead    | 0.4         | 1    |
-      | playing | 0           | 1    |
-      | escaped | 0.1         | 1    |
+      | status  | status_time |
+      | dead    | 5           |
+      | playing | 0           |
+      | escaped | 0.1         |
+
+  Scenario: The moment of a death can run slowly
+    When I run "pace_time" with:
+      | status | status_time |
+      | dead   | 0           |
+    Then the output is "pace"
 
   Scenario: A moment must be playing, dead or escaped
     When I run "pace_time" with:

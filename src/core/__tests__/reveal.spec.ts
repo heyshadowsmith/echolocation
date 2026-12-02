@@ -1,4 +1,4 @@
-import { Arguments } from '../echoes.numbers'
+import { tunings } from '../echoes.tunings'
 import { revealTime } from '../acts'
 import { describe, expect, it } from 'vitest'
 import { revealCave } from '../reveal'
@@ -25,9 +25,7 @@ describe('revealCave', () => {
     expect([
       Math.min(...borns) < 0.2,
       Math.max(...borns) <= 2,
-      revealed.strokes.every(
-        (stroke) => stroke.lasts === Arguments.outputs.sweep_cave.sweep.sweeps_the_whole_cave.lasts,
-      ),
+      revealed.strokes.every((stroke) => stroke.lasts === tunings.sweep.lasts),
     ]).toStrictEqual([true, true, true])
   })
 

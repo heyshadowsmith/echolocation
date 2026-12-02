@@ -1,31 +1,11 @@
 import { answer, choose, type DomainCore } from './contracts/creatures/creatures.generated'
-import { Arguments } from './creatures.numbers'
-const { outputs } = Arguments
-const hunter = {
-  patrol: outputs.move_hunter.patrol_step.walks_slowly_on_its_beat.pace,
-  charge: outputs.move_hunter.charge_step.sprints_toward_the_sound.pace,
-  search: outputs.move_hunter.arrival.searches_for_a_while.seconds,
-}
-const roll = outputs.roll_eye.rolled.rolls_at_its_speed
-const clatterTime = outputs.roll_eye.rolled.clatters_steadily.seconds
-const spider = {
-  crawl: outputs.move_spider.crawl_step.crawls_slowly_on_its_wall.pace,
-  rush: outputs.move_spider.rush_step.rushes_toward_the_sound.pace,
-  wait: outputs.move_spider.lurk.lurks_for_a_while.seconds,
-}
-const young = outputs.hit_creature.hatched.bursts_into_two
-const sizes = outputs.size_body.body_size.sized_by_body
-
-const bodySize = (body: 'wanderer' | 'hunter' | 'pebble') => {
-  if (body === 'wanderer') return { w: sizes.wanderer_w, h: sizes.wanderer_h }
-  return body === 'hunter'
-    ? { w: sizes.hunter_w, h: sizes.hunter_h }
-    : { w: sizes.pebble_size, h: sizes.pebble_size }
-}
+import { promises } from './creatures.promises'
+import { tunings } from './creatures.tunings'
+const { eye } = tunings
 
 const eyeFactor = (kind: 'eye' | 'nest' | 'hatchling'): number => {
-  if (kind === 'nest') return roll.nest_pace
-  return kind === 'hatchling' ? roll.hatchling_pace : 1
+  if (kind === 'nest') return eye.nestPace
+  return kind === 'hatchling' ? eye.hatchlingPace : 1
 }
 
 const toward = (from: number, target: number, stride: number) => {
@@ -44,17 +24,17 @@ export const creatures = {
     const { x, w, min_x, max_x, dir, target_x, timer, dt } = input
     switch (choose('move_hunter', input)) {
       case 'patrol_step': {
-        const next = x + dir * hunter.patrol * dt
+        const next = x + dir * tunings.hunter.patrol * dt
         if (next <= min_x) return answer('patrol_step', { x: min_x, dir: 1 })
         if (next + w >= max_x) return answer('patrol_step', { x: max_x - w, dir: -1 })
         return answer('patrol_step', { x: next, dir })
       }
       case 'charge_step': {
-        const step = toward(x, target_x, hunter.charge * dt)
+        const step = toward(x, target_x, promises.chargeSpeed * dt)
         return answer('charge_step', { x: step.at, dir: step.dir })
       }
       case 'arrival': {
-        return answer('arrival', { x: target_x, timer: hunter.search })
+        return answer('arrival', { x: target_x, timer: tunings.hunter.search })
       }
       case 'search_step': {
         return answer('search_step', { timer: timer - dt })
@@ -69,13 +49,13 @@ export const creatures = {
     answer('charge_order', { target_x: Math.min(max_x - w, Math.max(min_x, target_x - w / 2)) }),
 
   roll_eye: ({ kind, x, radius, dir, min_x, max_x, clatter, dt }) => {
-    const next = x + dir * roll.pace * eyeFactor(kind) * dt
+    const next = x + dir * eye.pace * eyeFactor(kind) * dt
     const bounced = bounce(next, dir, { low: min_x + radius, high: max_x - radius })
     const remaining = clatter - dt
     const clatters = remaining <= 0
     return answer('rolled', {
       ...bounced,
-      clatter: clatters ? clatterTime : remaining,
+      clatter: clatters ? eye.clatter : remaining,
       clatters,
     })
   },
@@ -84,17 +64,17 @@ export const creatures = {
     const { y, dir, min_y, max_y, target_y, timer, dt } = input
     switch (choose('move_spider', input)) {
       case 'crawl_step': {
-        const next = y + dir * spider.crawl * dt
+        const next = y + dir * tunings.spider.crawl * dt
         if (next <= min_y) return answer('crawl_step', { y: min_y, dir: 1 })
         if (next >= max_y) return answer('crawl_step', { y: max_y, dir: -1 })
         return answer('crawl_step', { y: next, dir })
       }
       case 'rush_step': {
-        const step = toward(y, target_y, spider.rush * dt)
+        const step = toward(y, target_y, promises.rushSpeed * dt)
         return answer('rush_step', { y: step.at, dir: step.dir })
       }
       case 'lurk': {
-        return answer('lurk', { y: target_y, timer: spider.wait })
+        return answer('lurk', { y: target_y, timer: tunings.spider.lurk })
       }
       case 'wait_step': {
         return answer('wait_step', { timer: timer - dt })
@@ -115,8 +95,8 @@ export const creatures = {
 
   hit_creature: (input) =>
     choose('hit_creature', input) === 'hatched'
-      ? answer('hatched', { young: 2, radius: young.hatchling_radius, speed: young.hatchling_pace })
+      ? answer('hatched', { young: 2, radius: eye.radius.hatchling, speed: eye.hatchlingPace })
       : answer('slain', { creature: input.creature }),
 
-  size_body: ({ body }) => answer('body_size', bodySize(body)),
+  size_body: ({ body }) => answer('body_size', tunings.body[body]),
 } satisfies DomainCore

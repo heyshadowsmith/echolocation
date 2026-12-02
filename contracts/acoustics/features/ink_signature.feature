@@ -1,20 +1,20 @@
 Feature: The ink signature of a material
 
-  Scenario Outline: Each material shows its own ink
+  Scenario Outline: Only the ink of moss does not reflect
     When I run "ink_signature" with:
       | material   |
       | <material> |
     Then the output is "ink":
-      | color   | reflects   |
-      | <color> | <reflects> |
+      | reflects   |
+      | <reflects> |
 
     Examples:
-      | material | color   | reflects |
-      | stone    | #F5F5F5 | true     |
-      | moss     | #3A5A40 | false    |
-      | hazard   | #FF2A4B | true     |
-      | chime    | #00F0FF | true     |
-      | exit     | #FFD166 | true     |
+      | material | reflects |
+      | stone    | true     |
+      | moss     | false    |
+      | hazard   | true     |
+      | chime    | true     |
+      | exit     | true     |
 
   Scenario Outline: An ink request that breaks a rule is rejected
     When I run "ink_signature" with:
@@ -23,8 +23,8 @@ Feature: The ink signature of a material
     Then the input is rejected by "<rule>" of "<definition>"
 
     Examples:
-      | rule     | definition  | material |
-      | enum     | material    | glass    |
+      | rule | definition | material |
+      | enum | material   | glass    |
 
   Scenario Outline: An ink needs a color in hexadecimal
     When I check an "ink" with:
@@ -33,5 +33,5 @@ Feature: The ink signature of a material
     Then the value is rejected by "<rule>" of "<definition>"
 
     Examples:
-      | rule     | definition | color   |
-      | pattern  | color      | white   |
+      | rule    | definition | color |
+      | pattern | color      | white |

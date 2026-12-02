@@ -5,8 +5,8 @@ Feature: Crumble a ledge
       | state | standing | blocked | timer | dt   |
       | whole | true     | true    | 0     | 0.25 |
     Then the output is "cracks":
-      | state    | timer | cracked | collapsed | restored |
-      | cracking | 0.55  | true    | false     | false    |
+      | state    | cracked | collapsed | restored |
+      | cracking | true    | false     | false    |
 
   Scenario: A whole ledge with no one on it stays
     When I run "crumble_ledge" with:
@@ -29,8 +29,8 @@ Feature: Crumble a ledge
       | state    | standing | blocked | timer | dt   |
       | cracking | true     | true    | 0.25  | 0.25 |
     Then the output is "collapses":
-      | state  | timer | cracked | collapsed | restored |
-      | fallen | 3.5   | false   | true      | false    |
+      | state  | cracked | collapsed | restored |
+      | fallen | false   | true      | false    |
 
   Scenario: A fallen ledge stays down while its time lasts
     When I run "crumble_ledge" with:

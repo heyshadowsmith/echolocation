@@ -4,11 +4,10 @@ import {
   type ChunkKind,
   type DomainCore,
 } from './contracts/cavern/cavern.generated'
-import { Arguments } from './cavern.numbers'
-const { outputs } = Arguments
-const { early, deep } = outputs.choose_chunk.chunk.opens_gently
-const count = outputs.count_chunks.chunk_count.grows_with_depth
-const ledge = outputs.crumble_ledge
+import { promises } from './cavern.promises'
+import { tunings } from './cavern.tunings'
+const { chunks, ledge } = tunings
+const { earlyDepth: early, deepDepth: deep } = promises
 
 const weightsFor = (depth: number, index: number): readonly (readonly [ChunkKind, number])[] => {
   const hard = Math.min(1, depth / 5)
@@ -52,7 +51,7 @@ export const cavern = {
     answer('chunk', { kind: pickFrom(weightsFor(depth, index), pick) }),
 
   count_chunks: ({ depth }) =>
-    answer('chunk_count', { chunks: Math.min(count.most, count.first + depth) }),
+    answer('chunk_count', { chunks: Math.min(chunks.most, chunks.first + depth) }),
 
   key_of_depth: ({ depth, pick }) =>
     answer('cavern_key', {
@@ -69,7 +68,7 @@ export const cavern = {
         return answer('cracks', {
           ...quiet,
           state: 'cracking',
-          timer: ledge.cracks.cracks_under_the_player.crack_time,
+          timer: ledge.crackTime,
           cracked: true,
         })
       }
@@ -83,7 +82,7 @@ export const cavern = {
         return answer('collapses', {
           ...quiet,
           state: 'fallen',
-          timer: ledge.collapses.collapses_for_a_while.return_time,
+          timer: ledge.returnTime,
           collapsed: true,
         })
       }

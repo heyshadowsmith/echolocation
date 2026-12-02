@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { chasmChunk, climbChunk, descendChunk, ledgeChunk, level } from '../chunks'
 import { shaftChunk, towerChunk, wellChunk } from '../wall-chunks'
-import { Arguments } from '../movement.numbers'
+import { tunings } from '../movement.tunings'
 const moves = {
-  jumpSpeed: Arguments.outputs.take_off.jump.jump_is_full.rise,
-  flapSpeed: Arguments.outputs.take_off.flap.flap_is_a_small_hop.rise,
-  runSpeed: Arguments.outputs.steer.run.accelerates_toward_the_target.speed,
-  gravity: Arguments.outputs.fall.falling.falls_with_gravity.accel,
+  jumpSpeed: tunings.jumpRise,
+  flapSpeed: tunings.flapRise,
+  runSpeed: tunings.run.speed,
+  gravity: tunings.gravity,
 }
 import { checkPiece, chunkCount, chunkKind, generateLevel, keyFor } from '../generator'
 import { between, mix, unit } from '../random'

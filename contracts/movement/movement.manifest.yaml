@@ -33,14 +33,6 @@ definitions:
     description: A yes or no
     type: boolean
 
-  speed:
-    description: A speed in pixels per second, as a size without a direction
-    type: number
-
-  share:
-    description: A part of a value, from 0 to 1
-    type: number
-
   loudness:
     description: The force of a landing, from 0 to 1
     type: number
@@ -329,11 +321,10 @@ rules:
     description: >-
       A fresh press waits a moment for footing, and footing stays a moment after the wanderer leaves the ground.
       Each grace counts down to 0
-    parameters: { buffer_time: seconds, coyote_time: seconds }
     rule: >-
-      output.buffer == (input.pressed ? buffer_time : math.greatest(0.0, input.buffer - input.dt))
-      && output.coyote == (input.grounded ? coyote_time : math.greatest(0.0, input.coyote - input.dt))
-    failure_message: A press must wait {buffer_time} seconds, and footing must stay {coyote_time} seconds
+      (input.pressed ? output.buffer > 0.0 : output.buffer == math.greatest(0.0, input.buffer - input.dt))
+      && (input.grounded ? output.coyote > 0.0 : output.coyote == math.greatest(0.0, input.coyote - input.dt))
+    failure_message: A press must wait a moment for footing, footing must stay a moment, and each must count down
 
   overlaps_the_solid:
     description: A body only collides with a solid that it is inside of along the axis
@@ -367,68 +358,54 @@ rules:
   can_kick:
     description: A wanderer beside a wall can kick off it, or cling to it, while it clings already or falls fast
     rule: input.wall != 0 && (input.clinging || input.fall_speed > 100.0)
-  jump_is_full:
-    description: A jump rises at the speed of a jump
-    parameters: { rise: speed }
-    rule: output.rise == -rise
-    failure_message: A jump must rise at {rise} pixels per second
-  kick_goes_up_and_away:
-    description: A kick rises at its speed, pushes away from the wall at its speed, and holds its course for its time
-    parameters: { rise: speed, push: speed, seconds: seconds }
-    rule: output.rise == -rise && output.push == -push * double(input.wall) && output.lock == seconds
-    failure_message: A wall kick must rise at {rise} and push {push} away from the wall for {seconds} seconds
-  flap_is_a_small_hop:
-    description: A flap rises at the speed of a flap
-    parameters: { rise: speed }
-    rule: output.rise == -rise
-    failure_message: A flap must rise at {rise} pixels per second
+  rises:
+    description: A jump or a flap goes up
+    rule: output.rise < 0.0
+    failure_message: A jump or a flap must go up
+  kicks_up_and_away:
+    description: A wall kick goes up, pushes away from the wall, and holds its course for a while
+    rule: output.rise < 0.0 && output.push * double(input.wall) < 0.0 && output.lock > 0.0
+    failure_message: A wall kick must go up and away from the wall, and hold its course
   keeps_the_fall:
     description: The answer keeps the vertical speed
     rule: output.fall_speed == input.fall_speed
     failure_message: The vertical speed must not change
 
   cuts_or_keeps:
-    description: A release while rising, not on a flap, cuts the rise to its share, and else the rise stays
-    parameters: { share: share }
+    description: A release while rising, not on a flap, cuts the rise to a part of it, and else the rise stays
     rule: >-
       (!input.held && input.rise_speed < 0.0 && !input.flapped)
-      ? output.factor == share : output.factor == 1.0
-    failure_message: The rise must be cut to {share} of its speed only on a release while rising
+      ? (output.factor > 0.0 && output.factor < 1.0) : output.factor == 1.0
+    failure_message: The rise must be cut only on a release while rising
 
   slides_slowly:
-    description: A cling slides down at the speed of a slide or slower, on the wall it holds
-    parameters: { speed: speed }
-    rule: output.slide == math.least(input.fall_speed, speed) && output.wall == input.wall
-    failure_message: A cling must slide at {speed} pixels per second or slower
+    description: A cling slides down no faster than the fall, on the wall it holds
+    rule: output.slide > 0.0 && output.slide <= input.fall_speed && output.wall == input.wall
+    failure_message: A cling must slide down the wall it holds, no faster than the fall
 
-  grows_with_the_fall:
-    description: The force grows from 0 at the speed of a loud landing to 1 at the highest fall speed
-    parameters: { speed: speed, cap: speed }
-    rule: output.intensity == math.least(1.0, (input.fall_speed - speed) / (cap - speed))
-    failure_message: The force must grow from {speed} to {cap} pixels per second
+  is_heard:
+    description: A thud has some force
+    rule: output.intensity > 0.0
+    failure_message: A thud must have some force
 
   holds_the_course:
     description: While a wall kick holds its course, the run speed does not change
     rule: output.speed == input.speed
     failure_message: A locked run must keep its speed
-  accelerates_toward_the_target:
+  runs_the_way_of_the_keys:
     description: >-
-      The run speed moves toward the run speed in the direction of the keys,
-      by the change on the ground or in the air, and does not pass the target
-    parameters: { speed: speed, ground_accel: speed, air_accel: speed }
+      With a key, the run speed never moves away from the way of the key.
+      With no key, the run slows down and does not turn
     rule: >-
-      cel.bind(target, double(input.direction) * speed,
-      cel.bind(change, (input.grounded ? ground_accel : air_accel) * input.dt,
-      math.abs(output.speed - input.speed) <= change + 0.000001
-      && math.abs(output.speed - target) <= math.abs(input.speed - target) + 0.000001
-      && (output.speed == target || math.abs(output.speed - input.speed) >= change - 0.000001)))
-    failure_message: The run speed must move toward the target by the acceleration of the step
+      input.direction == 0
+      ? (math.abs(output.speed) <= math.abs(input.speed) && output.speed * input.speed >= 0.0)
+      : double(input.direction) * output.speed >= math.least(double(input.direction) * input.speed, 0.0)
+    failure_message: The run speed must follow the keys
 
-  falls_with_gravity:
-    description: Gravity adds its change in each second, up to the highest fall speed
-    parameters: { accel: speed, cap: speed }
-    rule: output.fall_speed == math.least(cap, input.fall_speed + accel * input.dt)
-    failure_message: The fall must grow by {accel} per second, up to {cap}
+  pulls_down:
+    description: Gravity makes the fall faster, or the wanderer falls already at the highest speed
+    rule: output.fall_speed > input.fall_speed || output.fall_speed > 0.0
+    failure_message: Gravity must pull the wanderer down
 
 operations:
   take_off:
@@ -437,13 +414,13 @@ operations:
     output:
       - jump:
           when: has_footing()
-          rules: [jump_is_full: 700]
+          rules: [rises]
       - wall_kick:
           when: input.pressed && !input.grounded && can_kick()
-          rules: [kick_goes_up_and_away: { rise: 620, push: 270, seconds: 0.2 }]
+          rules: [kicks_up_and_away]
       - flap:
           when: input.pressed && !input.grounded && !input.flapped
-          rules: [flap_is_a_small_hop: 540]
+          rules: [rises]
       - no_take_off:
           when: otherwise
           rules: [keeps_the_fall]
@@ -453,7 +430,7 @@ operations:
     input: cut_request
     output:
       - speed_change: []
-    rules: [cuts_or_keeps: 0.45]
+    rules: [cuts_or_keeps]
 
   grip_wall:
     description: Decide if the wanderer clings to a wall, and how fast it slides
@@ -461,7 +438,7 @@ operations:
     output:
       - cling:
           when: input.pushing == input.wall && !input.grounded && input.fall_speed > 0.0 && can_kick()
-          rules: [slides_slowly: 60]
+          rules: [slides_slowly]
       - let_go:
           when: otherwise
           rules: [keeps_the_fall]
@@ -472,7 +449,7 @@ operations:
     output:
       - thud:
           when: input.landed && input.fall_speed > 200.0
-          rules: [grows_with_the_fall: { speed: 200, cap: 1300 }]
+          rules: [is_heard]
       - soft_landing:
           when: otherwise
           rules: [keeps_the_fall]
@@ -486,14 +463,13 @@ operations:
           rules: [holds_the_course]
       - run:
           when: otherwise
-          rules:
-            [accelerates_toward_the_target: { speed: 230, ground_accel: 2600, air_accel: 1500 }]
+          rules: [runs_the_way_of_the_keys]
 
   fall:
     description: Give the vertical speed of the wanderer after one step of gravity
     input: fall_request
     output:
-      - falling: [falls_with_gravity: { accel: 2100, cap: 1300 }]
+      - falling: [pulls_down]
 
   collide:
     description: Stop a body that moved into a solid along one axis
@@ -521,4 +497,4 @@ operations:
     description: Count down the time that a press waits for footing, and that footing stays
     input: grace_request
     output:
-      - grace: [keeps_a_moment_of_grace: { buffer_time: 0.12, coyote_time: 0.09 }]
+      - grace: [keeps_a_moment_of_grace]

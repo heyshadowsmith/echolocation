@@ -324,6 +324,42 @@ These parts stay outside the contracts, because they decide nothing in play:
 When you finish a change, tell which contract has each new rule.
 If a rule stays outside a contract, tell why.
 
+### Promises and tunings
+
+Each number of a rule is a promise or a tuning.
+A number is a promise when something outside its core depends on its exact value.
+That can be another domain, the other device, the level design or the game design document.
+A number in a `when` is also a promise, because it decides the output.
+Any other number is a tuning, because only the feel of the game changes with it.
+
+Write a promise in the manifest as an exact number.
+A change of a promise is a change of the contract, thus gate 5 asks a person for a new version.
+
+Do not write a tuning in the manifest.
+Write a property that stays true for each good value, for example `output.rise < 0.0` for a jump.
+A scenario does not pin a tuning either.
+Leave the column of a tuning out of the table, or write `Then the output is "<output>"` with no table.
+
+A tuning becomes a promise when something outside its core starts to depend on its exact value.
+For example, if a level needs a jump of exactly 3 tiles, the jump speed becomes a promise.
+Then move the number into the manifest.
+
+The code reads these numbers from two files in `src/core/`:
+
+| File                   | What it holds                                                                   |
+| ---------------------- | ------------------------------------------------------------------------------- |
+| `<domain>.tunings.ts`  | Each tuning of the domain, for example the speed of a jump or the color of moss |
+| `<domain>.promises.ts` | Each promise of the domain that the code reads, as a copy of the manifest       |
+
+Each file exports one constant, `tunings` or `promises`.
+Give each number a name that tells what it is, not the name of a rule.
+A domain with no such number has no file, for example the party domain has no tunings.
+
+The harness checks each answer that uses a copy against the manifest.
+To tune the game, change only `<domain>.tunings.ts`.
+Each scenario must still pass, because no scenario depends on a tuning.
+A core test can compare tunings of two domains, as `src/core/__tests__/shared-tunings.spec.ts` does.
+
 ### Use a contract
 
 Do not edit a generated file.

@@ -1,28 +1,24 @@
 Feature: Keep and join the strokes of ink
 
-  Scenario Outline: The cave keeps the newest 5000 strokes
+  Scenario Outline: The cave keeps the newest strokes
     When I run "keep_strokes" with:
       | count   |
       | <count> |
-    Then the output is "kept":
-      | count  |
-      | <kept> |
+    Then the output is "kept"
 
     Examples:
-      | count | kept |
-      | 0     | 0    |
-      | 5000  | 5000 |
-      | 5001  | 5000 |
+      | count |
+      | 0     |
+      | 5000  |
+      | 5001  |
 
-  Scenario Outline: One stroke joins hits on one surface 48 pixels apart or nearer
+  Scenario Outline: One stroke joins near hits on one surface
     When I run "join_hits" with:
       | gaps   |
       | <gaps> |
-    Then the output is "joins":
-      | joined   |
-      | <joined> |
+    Then the output is "joins"
 
     Examples:
-      | gaps           | joined              |
-      | [0, 48, 48.5]  | [true, true, false] |
-      | []             | []                  |
+      | gaps          |
+      | [0, 48, 48.5] |
+      | []            |

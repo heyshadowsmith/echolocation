@@ -1,7 +1,7 @@
 import { bodySizes } from './hunters'
 import type { Controls, PartnerPose, Platform, Player, Point, Sound } from './types'
 import { runOperation, type OperationResult } from './contracts/movement/movement.generated'
-import { Arguments } from './movement.numbers'
+import { tunings } from './movement.tunings'
 import { faultOf, type Judged } from './faults'
 import { movement } from './movement'
 import { kickSound, moveBody, wallBeside, type Wall } from './walls'
@@ -18,8 +18,8 @@ export interface PlayerStep {
 export const createPlayer = (spawn: Point): Player => ({
   x: spawn.x,
   y: spawn.y,
-  w: bodySizes.wanderer_w,
-  h: bodySizes.wanderer_h,
+  w: bodySizes.wanderer.w,
+  h: bodySizes.wanderer.h,
   vx: 0,
   vy: 0,
   facing: 1,
@@ -229,10 +229,7 @@ export const stepPlayer = (
       ...(flapped ? flapOf(jumped.value) : []),
       ...(kicked ? [kickSound(player, wall)] : []),
     ],
-    jumped:
-      jumped.value.vy < 0 &&
-      player.vy >= 0 &&
-      jumped.value.vy === -Arguments.outputs.take_off.jump.jump_is_full.rise,
+    jumped: jumped.value.vy < 0 && player.vy >= 0 && jumped.value.vy === -tunings.jumpRise,
     flapped,
     kicked,
     faults: [

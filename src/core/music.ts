@@ -1,19 +1,15 @@
 import { runOperation } from './contracts/echoes/echoes.generated'
-import { Arguments } from './echoes.numbers'
 import { echoes } from './echoes'
+import { promises } from './echoes.promises'
+import { tunings } from './echoes.tunings'
 import type { EchoNote, Key, Stroke } from './types'
 
-const { outputs } = Arguments
-const beat = outputs.snap_to_beat.beat.waits_for_the_grid
-const modes = outputs.place_note.note.follows_the_scale.scales
-const progressions = outputs.chord_at.chord.follows_the_progression.progressions
-
-export const grid = 60 / beat.tempo / beat.slices
+export const grid = 60 / tunings.tempo / tunings.stepsInABeat
 export const tonic = 130.81
 
 export const defaultKey: Key = { root: 0, mode: 'minor' }
 
-export const scaleOf = (key: Key): readonly number[] => modes[key.mode]
+export const scaleOf = (key: Key): readonly number[] => promises.scales[key.mode]
 
 const baseOf = (key: Key): number => tonic * 2 ** (key.root / 12)
 
@@ -64,7 +60,7 @@ export const echoNotes = (
 
 export const chordBeats = 8
 
-export const progressionOf = (key: Key): readonly number[] => progressions[key.mode]
+export const progressionOf = (key: Key): readonly number[] => tunings.progressions[key.mode]
 
 export const chordOf = (degree: number): readonly number[] => [degree, degree + 2, degree + 4]
 

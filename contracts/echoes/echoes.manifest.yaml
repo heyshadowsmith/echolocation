@@ -102,15 +102,6 @@ definitions:
     type: map
     values: steps
 
-  progressions:
-    description: The roots of the chords of each mode, one for each bar
-    type: map
-    values: steps
-
-  factor:
-    description: A number with no unit, for example a ratio or a rate
-    type: number
-
   flag:
     description: A yes or no
     type: boolean
@@ -422,18 +413,15 @@ definitions:
 
 rules:
   keeps_the_newest:
-    description: The cave keeps the newest strokes, up to its most
-    parameters: { most_strokes: count }
-    rule: output.count == math.least(input.count, most_strokes)
-    failure_message: The cave must keep the newest {most_strokes} strokes
+    description: The cave keeps some of the newest strokes, and never more than it has
+    rule: output.count <= input.count && (input.count == 0 || output.count > 0)
+    failure_message: The cave must keep some of its strokes
   joins_near_hits:
-    description: One stroke joins two hits on one surface when they are near
-    parameters: { gap: distance }
+    description: One stroke joins two hits on one surface when they are near, so a hit that joins means each nearer hit joins too
     rule: >-
       size(output.joined) == size(input.gaps)
-      && output.joined.all(i, joined, joined == (input.gaps[i] <= gap))
-    failure_message: Only hits that are {gap} pixels apart or nearer join
-
+      && output.joined.all(i, joined, !joined || input.gaps.all(k, gap, gap > input.gaps[i] || output.joined[k]))
+    failure_message: Nearer hits must join before farther hits
   follows_the_scale:
     description: >-
       A degree climbs the scale of the mode from the root, and each full scale adds an octave of 12 semitones
@@ -446,40 +434,24 @@ rules:
     failure_message: The note must follow the scale of the mode from the root
 
   waits_for_the_grid:
-    description: >-
-      A note waits for the next step of the grid, which has its steps in each beat at the tempo
-    parameters: { tempo: factor, slices: factor }
-    rule: >-
-      cel.bind(grid, 60.0 / tempo / slices,
-      output.at >= input.time - 0.000001 && output.at - input.time < grid
-      && math.abs(output.at / grid - math.floor(output.at / grid + 0.5)) < 0.000001)
-    failure_message: A note must wait for the next step of a grid of {slices} steps to the beat at {tempo} beats a minute
-
+    description: A note waits for the next step of the beat grid, and never plays early
+    rule: output.at >= input.time - 0.000001
+    failure_message: A note must not play before its time
   follows_the_progression:
-    description: >-
-      Each bar plays a triad on the next root of the progression of the mode, which repeats when it ends
-    parameters: [progressions]
-    rule: >-
-      cel.bind(progression, progressions[input.mode_name],
-      cel.bind(root, progression[((input.bar % size(progression)) + size(progression)) % size(progression)],
-      output.degrees == [root, root + 2, root + 4]))
-    failure_message: The chord must follow the progression of the mode
-
+    description: Each bar plays a triad
+    rule: size(output.degrees) == 3 && output.degrees[1] == output.degrees[0] + 2 && output.degrees[2] == output.degrees[0] + 4
+    failure_message: A chord must be a triad
   rings_in_order:
     description: >-
-      The echo rings at most its limit of notes, one for each step of the grid that a stroke falls on, in time order
-    parameters: { limit: count }
+      The echo rings some of the steps of the grid that a stroke falls on, the first ones, in time order
     rule: >-
-      size(output.slots) == math.least(limit, input.slots.transformList(i, slot, input.slots.exists(j, other, j < i && other == slot) ? 0 : 1).sum()) && output.slots.all(i, slot, input.slots.exists(other, other == slot) && (i == 0 || slot > output.slots[i - 1]) && input.slots.filter(other, other < slot).all(other, output.slots.exists(kept, kept == other)))
-    failure_message: The echo must ring the first {limit} steps of the grid, in order
-
+      (size(input.slots) == 0 || size(output.slots) > 0) && output.slots.all(i, slot, input.slots.exists(other, other == slot) && (i == 0 || slot > output.slots[i - 1]) && input.slots.filter(other, other < slot).all(other, output.slots.exists(kept, kept == other)))
+    failure_message: The echo must ring the first steps of the grid, in order
   lights_the_ridges:
     description: >-
-      A clap, or a loud sound, lights the ridges from the softest light for the softest clap to 1 past its span, and never dims a brighter glow
-    parameters: { softest: level, quietest: distance, span: distance }
-    rule: >-
-      output.strength == math.greatest(input.current, math.least(1.0, softest + (1.0 - softest) * (input.radius - quietest) / span))
-    failure_message: A clap or a loud sound must light the ridges by its size
+      A clap, or a loud sound, lights the ridges, and never dims a brighter glow
+    rule: output.strength > 0.0 && output.strength >= input.current
+    failure_message: A clap or a loud sound must light the ridges
   keeps_the_glow:
     description: >-
       A quieter sound leaves the glow as it is
@@ -488,67 +460,44 @@ rules:
 
   fades_slowly:
     description: >-
-      The glow rises smoothly over its rise, then fades to black over its fade
-    parameters: { rise: seconds, fade: seconds }
-    rule: >-
-      cel.bind(up, input.age / rise, cel.bind(down, 1.0 - (input.age - rise) / fade,
-      math.abs(output.light - (input.age < 0.0 || input.age > rise + fade ? 0.0
-      : (input.age < rise ? input.strength * up * up * (3.0 - 2.0 * up)
-      : input.strength * down * down))) <= 0.000000001))
-    failure_message: The ridges must rise in {rise} seconds and fade over {fade} seconds
-
+      The glow rises, then fades to black, and is never brighter than the light of its sound
+    rule: output.light >= 0.0 && output.light <= input.strength + 0.000000001 && (input.age >= 0.0 || output.light == 0.0)
+    failure_message: The ridges must glow no brighter than their light, and only after the sound
   pulls_back_over_the_cave:
     description: >-
-      At the threshold the camera pulls back smoothly, widening its view and moving its center evenly from the wanderer to the whole cave. The ink grows thicker as the view widens, and a much wider view drops the dust and the glow of the ink
-    parameters: { pull: seconds, sparse_at: factor, thicken: factor }
+      At the threshold the camera pulls back, widening its view and moving its center evenly from the wanderer to the whole cave.
+      The ink grows thicker as the view widens
     rule: >-
-      cel.bind(t, math.least(1.0, input.lingered / pull), cel.bind(amount, t * t * (3.0 - 2.0 * t), cel.bind(scale, 1.0 / ((1.0 - amount) / input.scale + amount / input.whole), math.abs(output.amount - amount) <= 0.000000001 && math.abs(output.scale - scale) <= 0.000000001 * input.scale && math.abs(output.x - (input.from_x + (input.to_x - input.from_x) * amount)) <= 0.000001 && math.abs(output.y - (input.from_y + (input.to_y - input.from_y) * amount)) <= 0.000001 && math.abs(output.thickness - math.greatest(1.0, input.scale / scale * thicken)) <= 0.000001 && output.sparse == (input.scale / scale > sparse_at))))
-    failure_message: The camera must pull back over {pull} seconds to the whole cave
-
+      output.amount >= 0.0 && output.amount <= 1.0 && (input.lingered > 0.0 || output.amount == 0.0)
+      && math.abs(output.scale - 1.0 / ((1.0 - output.amount) / input.scale + output.amount / input.whole)) <= 0.000000001 * input.scale
+      && math.abs(output.x - (input.from_x + (input.to_x - input.from_x) * output.amount)) <= 0.000001
+      && math.abs(output.y - (input.from_y + (input.to_y - input.from_y) * output.amount)) <= 0.000001
+      && output.thickness >= 1.0
+    failure_message: The camera must pull back evenly from the wanderer to the whole cave
   sweeps_the_whole_cave:
     description: >-
-      At the threshold, ink spreads from the exit to the farthest surface in its time, never slower than a sound, and it stays
-    parameters: { speed: speed, seconds: seconds, lasts: seconds }
-    rule: >-
-      output.speed == math.greatest(speed, input.farthest / seconds) && output.lasts == lasts
-    failure_message: The last ink must reach the whole cave in {seconds} seconds and stay for {lasts} seconds
-
+      At the threshold, ink spreads from the exit to the farthest surface, never slower than a sound, and it stays
+    parameters: { speed: speed }
+    rule: output.speed >= speed && output.lasts > 0.0
+    failure_message: The last ink must spread at {speed} pixels per second or faster, and stay
   casts_rays_for_its_size:
     description: >-
-      A sound casts rays for each pixel of its radius, between its fewest and most rays, and its ink lasts for a while
-    parameters: { density: factor, fewest: factor, most: factor, lasts: seconds }
-    rule: >-
-      double(output.rays) == math.floor(math.least(most, math.greatest(fewest, input.radius * density)) + 0.5)
-      && output.lasts == lasts
-    failure_message: A sound must cast {fewest} to {most} rays, and its ink must last {lasts} seconds
-
+      A sound casts rays, and its ink lasts for a while
+    rule: output.rays > 0 && output.lasts > 0.0
+    failure_message: A sound must cast rays, and its ink must last
   rises_with_the_nearest_threat:
     description: >-
-      The music is as tense as the nearest threat. A charging hunter, a rushing spider and a searching hunter each have their tension. A hunter on patrol, an eye or another spider adds tension that grows as it comes near
-    parameters:
-      {
-        charge_threat: level,
-        search_threat: level,
-        patrol_threat: level,
-        hunter_reach: distance,
-        rush_threat: level,
-        spider_threat: level,
-        spider_reach: distance,
-        eye_threat: level,
-        eye_reach: distance,
-      }
+      The music is calm with no threat, and tense while a hunter charges or searches or a spider rushes
     rule: >-
-      output.tension >= 0.0 && input.hunters.all(h, output.tension >= (h.mode == 'charge' ? charge_threat : (h.mode == 'search' ? search_threat : math.greatest(0.0, patrol_threat * (1.0 - h.distance / hunter_reach)))) - 0.000001) && input.spiders.all(s, output.tension >= (s.mode == 'rush' ? rush_threat : math.greatest(0.0, spider_threat * (1.0 - s.distance / spider_reach))) - 0.000001) && input.eyes.all(d, output.tension >= math.greatest(0.0, eye_threat * (1.0 - d / eye_reach)) - 0.000001) && (output.tension == 0.0 || input.hunters.exists(h, math.abs(output.tension - (h.mode == 'charge' ? charge_threat : (h.mode == 'search' ? search_threat : math.greatest(0.0, patrol_threat * (1.0 - h.distance / hunter_reach))))) <= 0.000001) || input.spiders.exists(s, math.abs(output.tension - (s.mode == 'rush' ? rush_threat : math.greatest(0.0, spider_threat * (1.0 - s.distance / spider_reach)))) <= 0.000001) || input.eyes.exists(d, math.abs(output.tension - math.greatest(0.0, eye_threat * (1.0 - d / eye_reach))) <= 0.000001))
-    failure_message: The tension must be the tension of the nearest threat
-
+      (size(input.hunters) + size(input.spiders) + size(input.eyes) > 0 || output.tension == 0.0)
+      && (!(input.hunters.exists(h, h.mode != 'patrol') || input.spiders.exists(sp, sp.mode == 'rush')) || output.tension > 0.0)
+    failure_message: The tension must follow the threats
   glows_after_a_wave:
     description: >-
       A wave lights the exit for a while, and the light counts down to 0
-    parameters: [seconds]
     rule: >-
-      output.lit == (input.touched ? seconds : math.greatest(0.0, input.lit - input.dt))
-    failure_message: A wave must light the exit for {seconds} seconds
-
+      input.touched ? output.lit > 0.0 : output.lit == math.greatest(0.0, input.lit - input.dt)
+    failure_message: A wave must light the exit for a while, and the light must count down
   spreads_at_its_pace:
     description: >-
       The front of a wave moves out at its speed
@@ -573,25 +522,18 @@ operations:
     description: Give the next step of the beat grid
     input: beat_request
     output:
-      - beat: [waits_for_the_grid: { tempo: 72, slices: 8 }]
+      - beat: [waits_for_the_grid]
 
   chord_at:
     description: Give the chord of a bar
     input: chord_request
     output:
-      - chord:
-          - follows_the_progression:
-              minor: [0, 3, 1, 4]
-              dorian: [0, 6, 3, 4]
-              phrygian: [0, 1, 6, 5]
-              lydian: [0, 1, 5, 1]
-              wholetone: [0, 1, 2, 1]
-
+      - chord: [follows_the_progression]
   order_echoes:
     description: Choose the steps of the grid on which the echo of a wave rings
     input: echo_request
     output:
-      - echo_order: [rings_in_order: 8]
+      - echo_order: [rings_in_order]
 
   light_ridges:
     description: >-
@@ -601,7 +543,7 @@ operations:
     output:
       - lit:
           when: input.verb == 'clap' || input.radius >= 400.0
-          rules: [lights_the_ridges: { softest: 0.4, quietest: 210, span: 440 }]
+          rules: [lights_the_ridges]
       - unlit:
           when: otherwise
           rules: [keeps_the_glow]
@@ -610,47 +552,36 @@ operations:
     description: Give how bright the ridges in the background glow now
     input: ridge_request
     output:
-      - ridge_light: [fades_slowly: { rise: 0.3, fade: 8 }]
+      - ridge_light: [fades_slowly]
 
   frame_threshold:
     description: Give the view of the camera while the wanderer stands at the threshold
     input: view_request
     output:
-      - view: [pulls_back_over_the_cave: { pull: 2, sparse_at: 1.5, thicken: 0.8 }]
+      - view: [pulls_back_over_the_cave]
 
   sweep_cave:
     description: Plan the ink that draws the whole cave when the wanderer reaches the threshold
     input: sweep_request
     output:
-      - sweep: [sweeps_the_whole_cave: { speed: 720, seconds: 2, lasts: 3600 }]
+      - sweep: [sweeps_the_whole_cave: 720]
 
   plan_ink:
     description: Give how many rays a sound casts, and how long its ink lasts
     input: ink_request
     output:
-      - ink_plan: [casts_rays_for_its_size: { density: 0.4, fewest: 48, most: 240, lasts: 4 }]
+      - ink_plan: [casts_rays_for_its_size]
 
   measure_danger:
     description: Give how tense the music is from the threats around the player
     input: danger_request
     output:
-      - danger:
-          - rises_with_the_nearest_threat:
-              charge_threat: 1
-              search_threat: 0.7
-              patrol_threat: 0.35
-              hunter_reach: 320
-              rush_threat: 0.8
-              spider_threat: 0.5
-              spider_reach: 260
-              eye_threat: 0.5
-              eye_reach: 260
-
+      - danger: [rises_with_the_nearest_threat]
   light_exit:
     description: Give how long the exit stays lit after one step
     input: glow_request
     output:
-      - glow: [glows_after_a_wave: 2.5]
+      - glow: [glows_after_a_wave]
 
   fade_wave:
     description: Decide if a wave still spreads. A wave is gone when its front passes its radius by 60 pixels
@@ -667,10 +598,10 @@ operations:
     description: Give how many of the newest strokes of ink stay in the cave
     input: stroke_count
     output:
-      - kept: [keeps_the_newest: 5000]
+      - kept: [keeps_the_newest]
 
   join_hits:
     description: Decide which hits on one surface one stroke joins
     input: hit_gaps
     output:
-      - joins: [joins_near_hits: 48]
+      - joins: [joins_near_hits]

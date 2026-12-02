@@ -36,10 +36,6 @@ definitions:
       - maximum: 1
       - not_still
 
-  factor:
-    description: A part of a speed, with no unit
-    type: number
-
   flag:
     description: A yes or no
     type: boolean
@@ -165,7 +161,6 @@ definitions:
       - dt: step
     rules:
       - required: [kind, x, radius, dir, min_x, max_x, clatter, dt]
-      - sized_by_kind: { nest_radius: 17, hatchling_radius: 7, eye_radius: 12 }
 
   rolled:
     description: The eye after one step
@@ -322,32 +317,16 @@ definitions:
       - required: [w, h]
 
 rules:
-  sized_by_body:
-    description: The wanderer, a hunter and a pebble each have the width and the height of their kind
-    parameters:
-      { wanderer_w: size, wanderer_h: size, hunter_w: size, hunter_h: size, pebble_size: size }
-    rule: >-
-      output.w == (input.body == 'wanderer' ? wanderer_w : (input.body == 'hunter' ? hunter_w : pebble_size))
-      && output.h == (input.body == 'wanderer' ? wanderer_h : (input.body == 'hunter' ? hunter_h : pebble_size))
-    failure_message: A body must have the size of its kind
-
   not_still:
     description: A creature always moves one way or the other
     rule: self != 0
     failure_message: A direction must be -1 or 1
-  sized_by_kind:
-    description: An eye, a nest eye and a hatchling each have the radius of their kind
-    parameters: { nest_radius: size, hatchling_radius: size, eye_radius: size }
-    rule: "self.radius == (self.kind == 'nest' ? nest_radius : (self.kind == 'hatchling' ? hatchling_radius : eye_radius))"
-    failure_message: The radius must match the kind of eye
 
-  walks_slowly_on_its_beat:
-    description: A patrol walks at its pace or slower, and stays on its beat
-    parameters: [pace]
+  stays_on_its_beat:
+    description: A patrol stays on its beat
     rule: >-
-      math.abs(output.x - input.x) <= pace * input.dt + 0.000001
-      && output.x >= input.min_x && output.x + input.w <= input.max_x + 0.000001
-    failure_message: A patrol must walk at {pace} pixels per second on its beat
+      output.x >= input.min_x && output.x + input.w <= input.max_x + 0.000001
+    failure_message: A patrol must stay on its beat
   sprints_toward_the_sound:
     description: A charge moves at its pace toward the sound
     parameters: [pace]
@@ -358,9 +337,8 @@ rules:
     failure_message: A charge must move {pace} pixels per second toward the sound
   searches_for_a_while:
     description: A hunter that arrives stands at the sound and searches for a while
-    parameters: [seconds]
-    rule: output.x == input.target_x && output.timer == seconds
-    failure_message: An arrival must search at the sound for {seconds} seconds
+    rule: output.x == input.target_x && output.timer > 0.0
+    failure_message: An arrival must search at the sound for a while
   keeps_searching:
     description: A search goes on while its time is not over
     rule: output.timer == input.timer - input.dt
@@ -377,30 +355,23 @@ rules:
       math.greatest(input.min_x, input.target_x - input.w / 2.0))
     failure_message: A hunter must charge to the origin of the sound inside its beat
 
-  rolls_at_its_speed:
-    description: An eye rolls at its pace, a nest eye and a hatchling at their part of it, and each stays on its floor
-    parameters: { pace: pace, nest_pace: factor, hatchling_pace: factor }
+  rolls_on_its_floor:
+    description: An eye, a nest eye and a hatchling each stay on their floor
     rule: >-
-      cel.bind(speed, pace * (input.kind == 'nest' ? nest_pace : (input.kind == 'hatchling' ? hatchling_pace : 1.0)),
-      math.abs(output.x - input.x) <= speed * input.dt + 0.000001
-      && output.x >= input.min_x + input.radius - 0.000001
-      && output.x <= input.max_x - input.radius + 0.000001)
-    failure_message: An eye must roll at the speed of its kind and stay on its floor
+      output.x >= input.min_x + input.radius - 0.000001
+      && output.x <= input.max_x - input.radius + 0.000001
+    failure_message: An eye must stay on its floor
   clatters_steadily:
-    description: An eye clatters at a steady time
-    parameters: [seconds]
+    description: An eye clatters when its time comes, and then waits again
     rule: >-
       output.clatters == (input.clatter - input.dt <= 0.0)
-      && output.clatter == (output.clatters ? seconds : input.clatter - input.dt)
-    failure_message: An eye must clatter each {seconds} seconds
+      && (output.clatters ? output.clatter > 0.0 : output.clatter == input.clatter - input.dt)
+    failure_message: An eye must clatter again and again
 
-  crawls_slowly_on_its_wall:
-    description: A crawl moves at its pace or slower, and stays on its wall
-    parameters: [pace]
-    rule: >-
-      math.abs(output.y - input.y) <= pace * input.dt + 0.000001
-      && output.y >= input.min_y && output.y <= input.max_y
-    failure_message: A crawl must move at {pace} pixels per second on its wall
+  crawls_on_its_wall:
+    description: A crawl stays on its wall
+    rule: output.y >= input.min_y && output.y <= input.max_y
+    failure_message: A crawl must stay on its wall
   rushes_toward_the_sound:
     description: A rush moves at its pace toward the height of the sound
     parameters: [pace]
@@ -411,9 +382,8 @@ rules:
     failure_message: A rush must move {pace} pixels per second toward the sound
   lurks_for_a_while:
     description: A spider that arrives waits at that height for a while
-    parameters: [seconds]
-    rule: output.y == input.target_y && output.timer == seconds
-    failure_message: An arrival must wait at the sound for {seconds} seconds
+    rule: output.y == input.target_y && output.timer > 0.0
+    failure_message: An arrival must wait at the sound for a while
   keeps_waiting:
     description: A wait goes on while its time is not over
     rule: output.timer == input.timer - input.dt
@@ -434,10 +404,9 @@ rules:
     failure_message: The answer names another creature
 
   bursts_into_two:
-    description: A pebble bursts a nest eye into two hatchlings with a radius of 7 that roll at 170 percent
-    parameters: { hatchling_radius: size, hatchling_pace: factor }
-    rule: output.young == 2.0 && output.radius == hatchling_radius && output.speed == hatchling_pace
-    failure_message: A nest eye must burst into two small, fast hatchlings
+    description: A pebble bursts a nest eye into two hatchlings that roll faster than an eye
+    rule: output.young == 2.0 && output.speed > 1.0
+    failure_message: A nest eye must burst into two fast hatchlings
 
 operations:
   move_hunter:
@@ -446,13 +415,13 @@ operations:
     output:
       - patrol_step:
           when: input.mode == 'patrol'
-          rules: [walks_slowly_on_its_beat: 55]
+          rules: [stays_on_its_beat]
       - charge_step:
           when: input.mode == 'charge' && math.abs(input.target_x - input.x) > 270.0 * input.dt
           rules: [sprints_toward_the_sound: 270]
       - arrival:
           when: input.mode == 'charge'
-          rules: [searches_for_a_while: 1.6]
+          rules: [searches_for_a_while]
       - search_step:
           when: input.timer - input.dt > 0.0
           rules: [keeps_searching]
@@ -470,11 +439,7 @@ operations:
     description: Roll an eye for one step, and decide if it clatters
     input: eye_roll
     output:
-      - rolled:
-          [
-            rolls_at_its_speed: { pace: 95, nest_pace: 0.7, hatchling_pace: 1.7 },
-            clatters_steadily: 0.42,
-          ]
+      - rolled: [rolls_on_its_floor, clatters_steadily]
 
   move_spider:
     description: Move a wall spider for one step
@@ -482,13 +447,13 @@ operations:
     output:
       - crawl_step:
           when: input.mode == 'crawl'
-          rules: [crawls_slowly_on_its_wall: 38]
+          rules: [crawls_on_its_wall]
       - rush_step:
           when: input.mode == 'rush' && math.abs(input.target_y - input.y) > 260.0 * input.dt
           rules: [rushes_toward_the_sound: 260]
       - lurk:
           when: input.mode == 'rush'
-          rules: [lurks_for_a_while: 1.4]
+          rules: [lurks_for_a_while]
       - wait_step:
           when: input.timer - input.dt > 0.0
           rules: [keeps_waiting]
@@ -522,7 +487,7 @@ operations:
     output:
       - hatched:
           when: input.creature == 'nest'
-          rules: [bursts_into_two: { hatchling_radius: 7, hatchling_pace: 1.7 }]
+          rules: [bursts_into_two]
       - slain:
           when: otherwise
           rules: [names_the_creature]
@@ -531,6 +496,4 @@ operations:
     description: Give the width and the height of a body
     input: body_request
     output:
-      - body_size:
-          - sized_by_body:
-              { wanderer_w: 18, wanderer_h: 30, hunter_w: 34, hunter_h: 40, pebble_size: 6 }
+      - body_size

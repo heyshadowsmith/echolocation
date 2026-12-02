@@ -1,15 +1,14 @@
 import { runOperation } from './contracts/creatures/creatures.generated'
-import { Arguments } from './creatures.numbers'
+import { tunings } from './creatures.tunings'
 import { revealAfter, revealTime } from './acts'
 import { creatures } from './creatures'
 import { faultOf } from './faults'
 import { touchedByWave } from './hunters'
 import type { Box, Eye, EyeSpot, Game, Platform, Sound, SoundSurface } from './types'
 
-const sizes = Arguments.definitions.eye_roll.sized_by_kind
-const roll = Arguments.outputs.roll_eye.rolled
-export const nestRadius = sizes.nest_radius
-export const eyeRadius = sizes.eye_radius
+const { eye } = tunings
+export const nestRadius = eye.radius.nest
+export const eyeRadius = eye.radius.eye
 
 export interface EyeStep {
   eye: Eye
@@ -21,7 +20,7 @@ export const createEye = (spot: EyeSpot): Eye => ({
   ...spot,
   kind: spot.nest === true ? 'nest' : 'eye',
   radius: spot.nest === true ? nestRadius : eyeRadius,
-  speed: spot.nest === true ? roll.rolls_at_its_speed.nest_pace : 1,
+  speed: spot.nest === true ? eye.nestPace : 1,
   dir: 1,
   spin: 0,
   clatter: 0,
@@ -82,15 +81,15 @@ export const eyeBox = (eye: Eye): Box => ({
 
 export const hatch = (nest: Eye): readonly Eye[] =>
   ([-1, 1] as const).map((dir) => ({
-    x: nest.x + dir * (nest.radius - sizes.hatchling_radius),
-    y: nest.y + nest.radius - sizes.hatchling_radius,
+    x: nest.x + dir * (nest.radius - eye.radius.hatchling),
+    y: nest.y + nest.radius - eye.radius.hatchling,
     minX: nest.minX,
     maxX: nest.maxX,
     kind: 'hatchling',
-    radius: sizes.hatchling_radius,
-    speed: roll.rolls_at_its_speed.hatchling_pace,
+    radius: eye.radius.hatchling,
+    speed: eye.hatchlingPace,
     dir,
     spin: nest.spin,
-    clatter: dir === 1 ? roll.clatters_steadily.seconds / 2 : 0,
+    clatter: dir === 1 ? eye.clatter / 2 : 0,
     revealed: revealTime,
   }))
