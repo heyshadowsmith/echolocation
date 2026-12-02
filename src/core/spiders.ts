@@ -1,6 +1,7 @@
 import { runOperation, type OperationResult } from './contracts/creatures/creatures.generated'
 import { revealAfter, revealTime } from './acts'
 import { creatures } from './creatures'
+import { tunings } from './creatures.tunings'
 import { faultOf, type Judged } from './faults'
 import { touchedByWave } from './hunters'
 import type { Box, Point, Spider, SpiderSpot, Wave } from './types'
@@ -73,6 +74,7 @@ const moveSpider = (spider: Spider, dt: number): Judged<Spider> => {
     min_y: spider.minY,
     max_y: spider.maxY,
     target_y: spider.targetY,
+    stride: tunings.spider.rush * dt,
     timer: spider.timer,
     dt,
   })

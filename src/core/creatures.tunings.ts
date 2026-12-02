@@ -1,6 +1,6 @@
 export const tunings = {
-  hunter: { patrol: 55, search: 1.6 },
-  spider: { crawl: 38, lurk: 1.4 },
+  hunter: { patrol: 55, charge: 270, search: 1.6 },
+  spider: { crawl: 38, rush: 260, lurk: 1.4 },
   eye: {
     pace: 95,
     nestPace: 0.7,

@@ -350,29 +350,14 @@ definitions:
       - required: [lit]
 
   wave_request:
-    description: A wave and its age
+    description: How far the front of a wave has gone, its radius, and how far past its radius it goes before it is gone
     type: object
     properties:
-      - age: age
+      - front: distance
       - radius: radius
+      - margin: distance
     rules:
-      - required: [age, radius]
-
-  spreading:
-    description: The wave still spreads
-    type: object
-    properties:
-      - front: age
-    rules:
-      - required: [front]
-
-  faded:
-    description: The wave is gone
-    type: object
-    properties:
-      - front: age
-    rules:
-      - required: [front]
+      - required: [front, radius, margin]
 
   flags:
     description: A yes or no for each item
@@ -476,10 +461,9 @@ rules:
     failure_message: The camera must pull back evenly from the wanderer to the whole cave
   sweeps_the_whole_cave:
     description: >-
-      At the threshold, ink spreads from the exit to the farthest surface, never slower than a sound, and it stays
-    parameters: { speed: speed }
-    rule: output.speed >= speed && output.lasts > 0.0
-    failure_message: The last ink must spread at {speed} pixels per second or faster, and stay
+      At the threshold, ink spreads from the exit to the farthest surface, and it stays
+    rule: output.speed > 0.0 && output.lasts > 0.0
+    failure_message: The last ink must spread, and stay
   casts_rays_for_its_size:
     description: >-
       A sound casts rays, and its ink lasts for a while
@@ -498,12 +482,6 @@ rules:
     rule: >-
       input.touched ? output.lit > 0.0 : output.lit == math.greatest(0.0, input.lit - input.dt)
     failure_message: A wave must light the exit for a while, and the light must count down
-  spreads_at_its_pace:
-    description: >-
-      The front of a wave moves out at its speed
-    parameters: [speed]
-    rule: output.front == input.age * speed
-    failure_message: A wave must spread at {speed} pixels per second
 
 operations:
   place_note:
@@ -564,7 +542,7 @@ operations:
     description: Plan the ink that draws the whole cave when the wanderer reaches the threshold
     input: sweep_request
     output:
-      - sweep: [sweeps_the_whole_cave: 720]
+      - sweep: [sweeps_the_whole_cave]
 
   plan_ink:
     description: Give how many rays a sound casts, and how long its ink lasts
@@ -584,15 +562,12 @@ operations:
       - glow: [glows_after_a_wave]
 
   fade_wave:
-    description: Decide if a wave still spreads. A wave is gone when its front passes its radius by 60 pixels
+    description: Decide if a wave still spreads. A wave is gone when its front passes its radius by its margin
     input: wave_request
     output:
       - spreading:
-          when: input.age * 720.0 < input.radius + 60.0
-          rules: [spreads_at_its_pace: 720]
-      - faded:
-          when: otherwise
-          rules: [spreads_at_its_pace: 720]
+          when: input.front < input.radius + input.margin
+      - faded: otherwise
 
   keep_strokes:
     description: Give how many of the newest strokes of ink stay in the cave

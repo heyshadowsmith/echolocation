@@ -40,10 +40,6 @@ definitions:
     description: A yes or no
     type: boolean
 
-  pace:
-    description: A speed in pixels per second
-    type: number
-
   hunter_mode:
     description: What an Acoustophobe does
     type: string
@@ -68,6 +64,12 @@ definitions:
     rules:
       - enum: [hunter, eye, nest, hatchling, spider]
 
+  stride:
+    description: How far a charge or a rush goes in one step, in pixels
+    type: number
+    rules:
+      - minimum: 0
+
   hunter_move:
     description: An Acoustophobe and one step of time
     type: object
@@ -79,10 +81,11 @@ definitions:
       - max_x: position
       - dir: heading
       - target_x: position
+      - stride: stride
       - timer: seconds
       - dt: step
     rules:
-      - required: [mode, x, w, min_x, max_x, dir, target_x, timer, dt]
+      - required: [mode, x, w, min_x, max_x, dir, target_x, stride, timer, dt]
 
   patrol_step:
     description: The hunter walks its patrol
@@ -183,10 +186,11 @@ definitions:
       - min_y: position
       - max_y: position
       - target_y: position
+      - stride: stride
       - timer: seconds
       - dt: step
     rules:
-      - required: [mode, y, dir, min_y, max_y, target_y, timer, dt]
+      - required: [mode, y, dir, min_y, max_y, target_y, stride, timer, dt]
 
   crawl_step:
     description: The spider crawls along its wall
@@ -328,13 +332,12 @@ rules:
       output.x >= input.min_x && output.x + input.w <= input.max_x + 0.000001
     failure_message: A patrol must stay on its beat
   sprints_toward_the_sound:
-    description: A charge moves at its pace toward the sound
-    parameters: [pace]
+    description: A charge moves one stride toward the sound
     rule: >-
-      math.abs(math.abs(output.x - input.x) - pace * input.dt) <= 0.000001
+      math.abs(math.abs(output.x - input.x) - input.stride) <= 0.000001
       && (output.x - input.x) * (input.target_x - input.x) > 0.0
       && output.dir == (input.target_x > input.x ? 1 : -1)
-    failure_message: A charge must move {pace} pixels per second toward the sound
+    failure_message: A charge must move one stride toward the sound
   searches_for_a_while:
     description: A hunter that arrives stands at the sound and searches for a while
     rule: output.x == input.target_x && output.timer > 0.0
@@ -373,13 +376,12 @@ rules:
     rule: output.y >= input.min_y && output.y <= input.max_y
     failure_message: A crawl must stay on its wall
   rushes_toward_the_sound:
-    description: A rush moves at its pace toward the height of the sound
-    parameters: [pace]
+    description: A rush moves one stride toward the height of the sound
     rule: >-
-      math.abs(math.abs(output.y - input.y) - pace * input.dt) <= 0.000001
+      math.abs(math.abs(output.y - input.y) - input.stride) <= 0.000001
       && (output.y - input.y) * (input.target_y - input.y) > 0.0
       && output.dir == (input.target_y > input.y ? 1 : -1)
-    failure_message: A rush must move {pace} pixels per second toward the sound
+    failure_message: A rush must move one stride toward the sound
   lurks_for_a_while:
     description: A spider that arrives waits at that height for a while
     rule: output.y == input.target_y && output.timer > 0.0
@@ -417,8 +419,8 @@ operations:
           when: input.mode == 'patrol'
           rules: [stays_on_its_beat]
       - charge_step:
-          when: input.mode == 'charge' && math.abs(input.target_x - input.x) > 270.0 * input.dt
-          rules: [sprints_toward_the_sound: 270]
+          when: input.mode == 'charge' && math.abs(input.target_x - input.x) > input.stride
+          rules: [sprints_toward_the_sound]
       - arrival:
           when: input.mode == 'charge'
           rules: [searches_for_a_while]
@@ -449,8 +451,8 @@ operations:
           when: input.mode == 'crawl'
           rules: [crawls_on_its_wall]
       - rush_step:
-          when: input.mode == 'rush' && math.abs(input.target_y - input.y) > 260.0 * input.dt
-          rules: [rushes_toward_the_sound: 260]
+          when: input.mode == 'rush' && math.abs(input.target_y - input.y) > input.stride
+          rules: [rushes_toward_the_sound]
       - lurk:
           when: input.mode == 'rush'
           rules: [lurks_for_a_while]

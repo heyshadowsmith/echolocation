@@ -1,42 +1,41 @@
 Feature: Share what happens, and end a level together
 
-  Scenario Outline: A pose and the cavern are shared every 0.05 seconds
+  Scenario Outline: A pose or the cavern is shared when its time has come
     When I run "pace_share" with:
-      | kind   | since   |
-      | <kind> | <since> |
+      | since   | every |
+      | <since> | 0.05  |
     Then the output is "send":
       | since |
       | 0     |
 
     Examples:
-      | kind  | since |
-      | pose  | 0.05  |
-      | world | 0.25  |
+      | since |
+      | 0.05  |
+      | 0.25  |
 
-  Scenario Outline: Before then, they wait
+  Scenario Outline: Before then, it waits
     When I run "pace_share" with:
-      | kind   | since   |
-      | <kind> | <since> |
+      | since   | every |
+      | <since> | 0.05  |
     Then the output is "hold":
       | since   |
       | <since> |
 
     Examples:
-      | kind  | since |
-      | pose  | 0.049 |
-      | world | 0     |
+      | since |
+      | 0.049 |
+      | 0     |
 
-  Scenario: A share must be a pose or the cavern
+  Scenario Outline: A share request needs times that are not negative
     When I run "pace_share" with:
-      | kind  | since |
-      | sound | 1     |
-    Then the input is rejected by "enum" of "share_kind"
-
-  Scenario: The time since a share is never negative
-    When I run "pace_share" with:
-      | kind | since |
-      | pose | -1    |
+      | since   | every   |
+      | <since> | <every> |
     Then the input is rejected by "minimum" of "seconds"
+
+    Examples:
+      | since | every |
+      | -1    | 0.05  |
+      | 0     | -1    |
 
   Scenario: The guest takes a newer snapshot of its level
     When I run "accept_world" with:

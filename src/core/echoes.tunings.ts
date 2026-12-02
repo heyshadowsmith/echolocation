@@ -6,6 +6,8 @@ export const tunings = {
     lydian: [0, 1, 5, 1],
     wholetone: [0, 1, 2, 1],
   },
+  waveSpeed: 720,
+  waveMargin: 60,
   tempo: 72,
   stepsInABeat: 8,
   echoNotes: 8,

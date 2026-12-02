@@ -31,12 +31,6 @@ definitions:
     description: The code of a room
     type: string
 
-  share_kind:
-    description: What a device shares many times a second
-    type: string
-    rules:
-      - enum: [pose, world]
-
   room_request:
     description: A room code that a person typed or that a link holds
     type: object
@@ -87,13 +81,13 @@ definitions:
       - required: [runs_world]
 
   share_request:
-    description: What a device shares, and the time since it last shared it
+    description: The time since a device last shared a pose or the cavern, and the time between two shares
     type: object
     properties:
-      - kind: share_kind
       - since: seconds
+      - every: seconds
     rules:
-      - required: [kind, since]
+      - required: [since, every]
 
   send:
     description: Share it now, and start the count again
@@ -195,11 +189,6 @@ rules:
     rule: '!output.runs_world'
     failure_message: The guest must not run the cavern
 
-  its_time_has_come:
-    description: The time of a pose or of a snapshot of the cavern has come
-    parameters: { pose_every: seconds, world_every: seconds }
-    rule: >-
-      input.since >= (input.kind == 'pose' ? pose_every : world_every)
   starts_the_count_again:
     description: A share starts the count again
     rule: output.since == 0.0
@@ -248,11 +237,11 @@ operations:
           rules: [shows_the_cavern]
 
   pace_share:
-    description: Decide if a device shares its pose or the cavern now. Each is shared every 0.05 seconds
+    description: Decide if a device shares its pose or the cavern now. Each is shared when its time between two shares has come
     input: share_request
     output:
       - send:
-          when: 'its_time_has_come(0.05, 0.05)'
+          when: input.since >= input.every
           rules: [starts_the_count_again]
       - hold:
           when: otherwise
