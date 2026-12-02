@@ -23,10 +23,13 @@ export interface Rubble {
 
 export const rubbleLife = 1.2
 
+const poseDelay = 0.15
+
 export interface Anim {
   idle: number
   skid: Moment
   landed: Moment
+  heardLanding: Moment
   flip: Moment
   clap: Moment
   tap: Moment
@@ -45,6 +48,7 @@ export const createAnim = (): Anim => ({
   idle: 0,
   skid: never,
   landed: never,
+  heardLanding: never,
   flip: never,
   clap: never,
   tap: never,
@@ -56,6 +60,17 @@ export const createAnim = (): Anim => ({
   lastVx: 0,
   lastTime: 0,
 })
+
+const hear = (anim: Anim, event: Extract<GameEvent, { kind: 'sound' }>, game: Game) => {
+  const at = game.time
+  if (event.verb === 'landing' && game.player.grounded) {
+    anim.landed = { at, value: event.radius / 330 }
+  } else if (event.verb === 'landing' && event.source.heard === true) {
+    anim.heardLanding = { at, value: event.radius / 330 }
+  }
+  if (event.verb === 'clap') anim.clap = { at, value: 1 }
+  if (event.verb === 'tap') anim.tap = { at, value: 1 }
+}
 
 const remember = (anim: Anim, event: GameEvent, game: Game) => {
   const at = game.time
@@ -72,13 +87,17 @@ const remember = (anim: Anim, event: GameEvent, game: Game) => {
   if (event.kind === 'alert') {
     anim.flinch = { at, value: Math.sign(event.hunter.x - game.player.x) || 1 }
   }
-  if (event.kind !== 'sound') return
-  if (event.verb === 'landing' && game.player.grounded) {
-    anim.landed = { at, value: event.radius / 330 }
-  }
-  if (event.verb === 'clap') anim.clap = { at, value: 1 }
-  if (event.verb === 'tap') anim.tap = { at, value: 1 }
+  if (event.kind === 'sound') hear(anim, event, game)
 }
+
+const fromPartner = (event: GameEvent): boolean =>
+  event.kind === 'sound' && event.source.heard === true
+
+export const ownEvents = (events: readonly GameEvent[]): readonly GameEvent[] =>
+  events.filter((event) => !fromPartner(event))
+
+export const partnerEvents = (events: readonly GameEvent[]): readonly GameEvent[] =>
+  events.filter((event) => fromPartner(event))
 
 export const stepAnim = (anim: Anim, game: Game, dt: number) => {
   const { player } = game
@@ -86,6 +105,10 @@ export const stepAnim = (anim: Anim, game: Game, dt: number) => {
     Object.assign(anim, createAnim())
   }
   for (const event of game.events) remember(anim, event, game)
+  if (player.grounded && game.time - anim.heardLanding.at < poseDelay) {
+    anim.landed = anim.heardLanding
+    anim.heardLanding = never
+  }
   const still = player.grounded && Math.abs(player.vx) < 5 && !player.charging && !player.aiming
   anim.idle = still ? anim.idle + dt : 0
   const braking =

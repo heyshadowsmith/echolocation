@@ -42,10 +42,14 @@ const pair = () => {
   const [hostLink, guestLink, hostEnd, guestEnd] = createFakeLinks()
   const hostEvents = events()
   const guestEvents = events()
-  const host = createParty(hostLink, { hosting: true, code: 'ABCDE', start }, hostEvents)
+  const host = createParty(
+    hostLink,
+    { hosting: true, code: 'ABCDE', start, name: 'Ada' },
+    hostEvents,
+  )
   const guest = createParty(
     guestLink,
-    { hosting: false, code: 'ABCDE', start: undefined },
+    { hosting: false, code: 'ABCDE', start: undefined, name: 'Bea' },
     guestEvents,
   )
   void guestLink.join('ABCDE')
@@ -58,11 +62,41 @@ const step = (game: Parameters<typeof run>[0], controls: Controls, dt: number) =
 const kinds = (sent: readonly PartyMessage[]) => sent.map((message) => message.kind)
 
 describe('a party of two devices', () => {
-  it('starts both devices in the level of the host once they greet each other', () => {
+  it('starts the guest in the level of the host, and lets the host play on', () => {
     const { hostEvents, guestEvents } = pair()
     expect([hostEvents.log, guestEvents.log]).toStrictEqual([
+      ['partner here'],
       ['partner here', 'start 7'],
-      ['partner here', 'start 7'],
+    ])
+  })
+
+  it('gives each device the name of the partner', () => {
+    const { host, guest } = pair()
+    expect([host.partnerName(), guest.partnerName()]).toStrictEqual(['Bea', 'Ada'])
+  })
+
+  it('starts a guest who joins later at the footing of the host', () => {
+    const [hostLink, guestLink] = createFakeLinks()
+    const host = createParty(
+      hostLink,
+      { hosting: true, code: 'ABCDE', start, name: undefined },
+      events(),
+    )
+    const guest = createParty(
+      guestLink,
+      { hosting: false, code: 'ABCDE', start: undefined, name: undefined },
+      events(),
+    )
+    const played = run(host.join(fresh(level, 0), undefined), idle, 90, 1 / 60)
+    host.exchange(played, 0.01)
+    void guestLink.join('ABCDE')
+    const footing = played.party?.footing
+    const joined = guest.join(fresh(level, 0), undefined)
+    const spot = guest.spawnAt(level.spawn, joined.party?.partner)
+    expect([footing === undefined, spot, guest.partnerName()]).toStrictEqual([
+      false,
+      footing,
+      undefined,
     ])
   })
 
@@ -125,7 +159,7 @@ describe('a party of two devices', () => {
   it('refuses a partner of another version', () => {
     const [hostLink, guestLink] = createFakeLinks()
     const hostEvents = events()
-    createParty(hostLink, { hosting: true, code: 'ABCDE', start }, hostEvents)
+    createParty(hostLink, { hosting: true, code: 'ABCDE', start, name: undefined }, hostEvents)
     guestLink.send({ kind: 'hello', version: 99 })
     expect(hostEvents.log.at(-1)).toMatch(/^refused/)
   })

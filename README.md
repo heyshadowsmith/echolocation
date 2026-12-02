@@ -166,8 +166,16 @@ Its rules apply: read `AGENTS.md` before you change code.
 ## Play together
 
 Two devices can play one cavern together.
-One person selects **Play together**, then **Host a game**, and shares the room code or the link.
+Each person types a name, and the other device shows that name above their wanderer.
+One person selects **Play together**, then **Host a game**, and starts to play at once.
+While the host waits, a chip in the corner shows the room code, and a tap copies the link.
+The menu also has the code and a button that copies the link.
+
 The other person opens the link, or selects **Play together** and types the code.
+The guest starts at the last footing of the host, in the cavern of the host.
+
+After a death, a wanderer comes back at the last footing of its partner.
+If the partner is dead, at the threshold or gone, the wanderer comes back at the start.
 
 The devices connect directly with WebRTC, through [PeerJS](https://peerjs.com).
 They find each other through the free public PeerJS server.

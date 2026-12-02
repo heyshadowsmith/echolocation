@@ -1,4 +1,5 @@
 import * as v from 'valibot'
+import { promises } from '@/core/party.promises'
 import type { PartyMessage } from '@/core/types'
 
 const finite = v.pipe(v.number(), v.finite())
@@ -38,6 +39,7 @@ const pose = v.object({
   charge: finite,
   alive: v.boolean(),
   home: v.boolean(),
+  footing: v.exactOptional(v.object(point)),
 })
 
 const pebble = v.object({ ...point, vx: finite, vy: finite, bounces: finite, age: finite })
@@ -105,6 +107,8 @@ const message = v.variant('kind', [
         mode: v.picklist(['descent', 'random'] as const),
       }),
     ),
+    pose: v.exactOptional(pose),
+    name: v.exactOptional(v.pipe(v.string(), v.maxLength(promises.longestName))),
   }),
   v.object({ kind: v.literal('pose'), pose }),
   v.object({ kind: v.literal('sounds'), sounds: v.array(sound) }),

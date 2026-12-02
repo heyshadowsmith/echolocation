@@ -173,6 +173,77 @@ definitions:
     rules:
       - required: [depth]
 
+  player_name:
+    description: The name that a player gives themselves, which the other device shows above their wanderer
+    type: string
+
+  name_request:
+    description: A name that a player typed, with no space at the start or the end
+    type: object
+    properties:
+      - name: player_name
+    rules:
+      - required: [name]
+
+  named:
+    description: The name that the other device shows
+    type: object
+    properties:
+      - name: player_name
+    rules:
+      - required: [name]
+
+  coordinate:
+    description: A position on one axis of a cavern in pixels
+    type: number
+
+  spot:
+    description: A place in a cavern where a wanderer stands, as the top left corner of its body
+    type: object
+    properties:
+      - x: coordinate
+      - y: coordinate
+    rules:
+      - required: [x, y]
+
+  footing_request:
+    description: A wanderer in one step, and where it is
+    type: object
+    properties:
+      - grounded: flag
+      - alive: flag
+      - x: coordinate
+      - y: coordinate
+    rules:
+      - required: [grounded, alive, x, y]
+
+  respawn_request:
+    description: >-
+      The partner, if it is here, alive and not at the threshold, its last footing if it has one,
+      and the start of the cavern
+    type: object
+    properties:
+      - partner_here: flag
+      - partner_alive: flag
+      - partner_home: flag
+      - has_footing: flag
+      - footing_x: coordinate
+      - footing_y: coordinate
+      - start_x: coordinate
+      - start_y: coordinate
+    rules:
+      - required:
+          [
+            partner_here,
+            partner_alive,
+            partner_home,
+            has_footing,
+            footing_x,
+            footing_y,
+            start_x,
+            start_y,
+          ]
+
 rules:
   makes_a_room:
     description: A room code has its number of characters, each from the alphabet of room codes
@@ -206,6 +277,24 @@ rules:
     description: A message about a depth that this device has reached already changes nothing
     rule: output.depth == input.ours
     failure_message: This device must not go back to a cavern that it left
+
+  keeps_the_name:
+    description: A name stays as the player typed it
+    rule: output.name == input.name
+    failure_message: A name must stay as the player typed it
+
+  marks_the_spot:
+    description: The footing is the place where the wanderer stands
+    rule: output.x == input.x && output.y == input.y
+    failure_message: The footing must be where the wanderer stands
+  beside_the_partner:
+    description: The wanderer comes back at the last footing of the partner
+    rule: output.x == input.footing_x && output.y == input.footing_y
+    failure_message: The wanderer must come back at the last footing of the partner
+  at_the_start:
+    description: The wanderer comes back at the start of the cavern
+    rule: output.x == input.start_x && output.y == input.start_y
+    failure_message: The wanderer must come back at the start of the cavern
 
 operations:
   check_room:
@@ -300,3 +389,40 @@ operations:
       - stay:
           when: otherwise
           rules: [stays_at_its_depth]
+
+  check_name:
+    description: Decide if a typed name is a name. A name has 1 to 12 characters
+    input: name_request
+    output:
+      - named:
+          when: size(input.name) >= 1 && size(input.name) <= 12
+          rules: [keeps_the_name]
+      - unnamed: otherwise
+
+  note_footing:
+    description: >-
+      Decide if a wanderer stands on safe ground in this step.
+      A living wanderer on the ground has footing, because a hazard kills it at once
+    input: footing_request
+    output:
+      - footing:
+          value: spot
+          when: input.grounded && input.alive
+          rules: [marks_the_spot]
+      - no_footing: otherwise
+
+  place_wanderer:
+    description: >-
+      Decide where a wanderer comes back after a death, or where a guest starts when it joins a cavern.
+      It comes back at the last footing of a partner who is here, alive and not at the threshold,
+      and else at the start
+    input: respawn_request
+    output:
+      - beside_partner:
+          value: spot
+          when: input.partner_here && input.partner_alive && !input.partner_home && input.has_footing
+          rules: [beside_the_partner]
+      - at_start:
+          value: spot
+          when: otherwise
+          rules: [at_the_start]

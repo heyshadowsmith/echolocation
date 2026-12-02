@@ -1,13 +1,13 @@
 import { createGame, stepGame } from '@/core/game'
 import { generateLevel } from '@/core/generator'
 import { handOf } from '@/core/pebbles'
-import type { Game, LevelStart } from '@/core/types'
+import type { Game, LevelStart, Partner, PartnerPose } from '@/core/types'
 import { createSynth, type Synth } from './audio/synth'
 import { cameraFor, screenToWorld, type Camera } from './camera'
 import { controls as rules } from '@/core/controls'
 import { runOperation } from '@/core/contracts/controls/controls.generated'
 import { createInput, type InputSource, type TouchState } from './input'
-import { createAnim, stepAnim, type Anim } from './animator'
+import { createAnim, ownEvents, partnerEvents, stepAnim, type Anim } from './animator'
 import { buzz } from './haptics'
 import { createEffects, stepEffects, type Effects } from './effects'
 import type { Controls } from '@/core/types'
@@ -39,7 +39,7 @@ export interface Session {
   proceed: () => void
   descend: (seed: number, depth: number) => void
   explore: (seed: number, depth: number) => void
-  together: (party: Party, start: LevelStart) => void
+  together: (party: Party, start: LevelStart, host?: PartnerPose) => void
   follow: (depth: number, won: boolean) => void
   leave: () => void
   dispose: () => void
@@ -78,8 +78,9 @@ const publish = (state: State, report: Report) => {
   })
 }
 
-const load = (state: State, deaths: number) => {
-  const game = createGame(generateLevel(state.seed, state.depth), deaths)
+const load = (state: State, deaths: number, partner?: Pick<Partner, 'pose' | 'present'>) => {
+  const level = generateLevel(state.seed, state.depth)
+  const game = createGame(level, deaths, state.party?.spawnAt(level.spawn, partner))
   state.game = state.party === undefined ? game : state.party.join(game, state.game)
   state.anim = createAnim()
   state.partnerAnim = createAnim()
@@ -148,13 +149,13 @@ const advance = (state: State, input: InputSource, synth: Synth): boolean => {
   stepPartner(state)
   synth.frame(state.game)
   buzz(state.game.events)
-  stepAnim(state.anim, state.game, dt)
+  stepAnim(state.anim, { ...state.game, events: ownEvents(state.game.events) }, dt)
   stepEffects(state.fx, state.game, dt)
   const faults = state.game.events.filter((event) => event.kind === 'violation')
   for (const fault of faults) console.error(fault.message)
   state.violations += faults.length
   const { status, deaths } = state.game
-  if (comesBack(state.game)) load(state, deaths + 1)
+  if (comesBack(state.game)) load(state, deaths + 1, state.game.party?.partner)
   if (status === 'escaped' && leaves(state, controls)) {
     nextLevel(state)
     if (!state.won) synth.arrive()
@@ -165,7 +166,8 @@ const advance = (state: State, input: InputSource, synth: Synth): boolean => {
 const stepPartner = (state: State) => {
   const partner = partnerBody(state.game)
   if (partner === undefined) return
-  stepAnim(state.partnerAnim, { ...state.game, player: partner.body, events: [] }, dt)
+  const events = partnerEvents(state.game.events)
+  stepAnim(state.partnerAnim, { ...state.game, player: partner.body, events }, dt)
 }
 
 const playing = (state: State): boolean =>
@@ -173,9 +175,9 @@ const playing = (state: State): boolean =>
 
 type Route = Pick<State, 'mode' | 'depth' | 'seed'>
 
-const begin = (state: State, route: Route, report: Report) => {
+const begin = (state: State, route: Route, report: Report, host?: PartnerPose) => {
   Object.assign(state, route, { running: true, paused: false, won: false })
-  load(state, 0)
+  load(state, 0, host === undefined ? undefined : { pose: host, present: true })
   publish(state, report)
 }
 
@@ -215,11 +217,11 @@ const initialState = (canvas: HTMLCanvasElement): State => {
 
 const partyControls = (
   state: State,
-  launch: (route: Route, party: Party | undefined) => void,
+  launch: (route: Route, party: Party | undefined, host?: PartnerPose) => void,
   arrived: () => void,
 ): Pick<Session, 'together' | 'follow' | 'leave'> => ({
-  together: (party, start) => {
-    launch(start, party)
+  together: (party, start, host) => {
+    launch(start, party, host)
   },
   follow: (depth, won) => {
     const next = followLevel(state.depth, depth, won)
@@ -285,11 +287,11 @@ export const createSession = (canvas: HTMLCanvasElement, report: Report): Sessio
 
   clock.frame = requestAnimationFrame(tick)
 
-  const launch = (route: Route, party: Party | undefined) => {
+  const launch = (route: Route, party: Party | undefined, host?: PartnerPose) => {
     synth.resume()
     if (state.party !== party) state.party?.close()
     state.party = party
-    begin(state, route, report)
+    begin(state, route, report, host)
     synth.arrive()
   }
 

@@ -3,6 +3,7 @@ import type { Controls, Game } from '@/core/types'
 import type { Anim } from './animator'
 import { frameThreshold, type Camera } from './camera'
 import type { Effects } from './effects'
+import type { Party } from './party'
 import { render } from './renderer'
 
 const fitCanvas = (canvas: HTMLCanvasElement) => {
@@ -43,6 +44,7 @@ export interface Scene {
   fx: Effects
   lite: boolean
   depth: number
+  party: Pick<Party, 'partnerName'> | undefined
 }
 
 const viewOf = ({ camera, game, fx }: Scene): Camera => {
@@ -64,5 +66,5 @@ export const drawStage = (
   fault: (message: string) => void,
 ) => {
   const framed = frameThreshold(viewOf(scene), scene.game, fault)
-  render(context, scene.game, { ...scene, ...framed })
+  render(context, scene.game, { ...scene, ...framed, name: scene.party?.partnerName() })
 }

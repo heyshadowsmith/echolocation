@@ -1,21 +1,50 @@
 import { inject, ref, shallowRef, type Ref, type ShallowRef } from 'vue'
-import { checkRoom, roomFrom } from '@/core/together'
+import { checkRoom, nameFrom, roomFrom } from '@/core/together'
 import type { LevelStart } from '@/core/types'
 import { linkKey, type MakeLink } from '@/ports/link'
 import { createParty, type PartnerState, type Party } from './party'
 import { freshSeed } from './seed'
 import type { Session } from './session'
 
-export type RoomState = 'idle' | 'hosting' | 'joining' | 'playing'
+export type RoomState = 'idle' | 'joining' | 'playing'
 
 export interface PartyRoom {
   room: Ref<string | undefined>
   state: Ref<RoomState>
   partner: Ref<PartnerState>
   error: Ref<string | undefined>
-  hostRoom: () => void
-  joinRoom: (code: string) => void
+  name: Ref<string>
+  hostRoom: (name: string) => void
+  joinRoom: (code: string, name: string) => void
   leave: () => void
+}
+
+const nameKey = 'echolocation-name'
+
+const savedName = (): string => {
+  try {
+    return localStorage.getItem(nameKey) ?? ''
+  } catch {
+    return ''
+  }
+}
+
+const keepName = (typed: string): string | undefined => {
+  const checked = nameFrom(typed)
+  for (const fault of checked.faults) console.error(fault)
+  try {
+    localStorage.setItem(nameKey, checked.value ?? '')
+  } catch {
+    return checked.value
+  }
+  return checked.value
+}
+
+interface Setup {
+  code: string
+  hosting: boolean
+  start: LevelStart | undefined
+  name: string | undefined
 }
 
 const picks = (): readonly number[] =>
@@ -44,18 +73,14 @@ const failRoom = (room: Room) => (reason: string) => {
   room.error.value = reason
 }
 
-const openRoom = (
-  room: Room,
-  makeLink: MakeLink,
-  setup: { code: string; hosting: boolean; start: LevelStart | undefined },
-) => {
+const openRoom = (room: Room, makeLink: MakeLink, setup: Setup) => {
   leaveRoom(room)
   room.error.value = undefined
   const link = makeLink()
   const party = createParty(link, setup, {
-    start: (level) => {
+    start: (level, host) => {
       room.state.value = 'playing'
-      room.session.value?.together(party, level)
+      room.session.value?.together(party, level, host)
       room.started()
     },
     advance: (depth, won) => {
@@ -72,7 +97,11 @@ const openRoom = (
   room.current.value = party
   room.room.value = setup.code
   room.partner.value = 'waiting'
-  room.state.value = setup.hosting ? 'hosting' : 'joining'
+  room.state.value = setup.hosting ? 'playing' : 'joining'
+  if (setup.hosting && setup.start !== undefined) {
+    room.session.value?.together(party, setup.start)
+    room.started()
+  }
   void (setup.hosting ? link.host(setup.code) : link.join(setup.code)).then((result) => {
     if (!result.ok && room.current.value === party) failRoom(room)(result.error)
   })
@@ -92,7 +121,8 @@ export const usePartyRoom = (
     error: ref<string>(),
     current: shallowRef<Party>(),
   }
-  const open = (setup: { code: string; hosting: boolean; start: LevelStart | undefined }) => {
+  const name = ref(savedName())
+  const open = (setup: Setup) => {
     if (makeLink === undefined) room.error.value = 'Playing together is not available here.'
     else openRoom(room, makeLink, setup)
   }
@@ -101,18 +131,21 @@ export const usePartyRoom = (
     state: room.state,
     partner: room.partner,
     error: room.error,
-    hostRoom: () => {
+    name,
+    hostRoom: (typed) => {
+      name.value = typed
       const start: LevelStart = { seed: freshSeed(), depth: 1, mode: 'descent' }
-      open({ code: roomFrom(picks()), hosting: true, start })
+      open({ code: roomFrom(picks()), hosting: true, start, name: keepName(typed) })
     },
-    joinRoom: (typed) => {
+    joinRoom: (typed, player) => {
+      name.value = player
       const code = checkRoom(typed)
       for (const fault of code.faults) console.error(fault)
       if (code.value === undefined) {
         room.error.value = 'A room code has 5 letters and digits, for example K7MPQ.'
         return
       }
-      open({ code: code.value, hosting: false, start: undefined })
+      open({ code: code.value, hosting: false, start: undefined, name: keepName(player) })
     },
     leave: () => {
       leaveRoom(room)

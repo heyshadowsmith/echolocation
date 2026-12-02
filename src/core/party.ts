@@ -43,4 +43,19 @@ export const party = {
       }
     }
   },
+
+  check_name: (input) =>
+    choose('check_name', input) === 'named'
+      ? answer('named', { name: input.name })
+      : answer('unnamed'),
+
+  note_footing: (input) =>
+    choose('note_footing', input) === 'footing'
+      ? answer('footing', { x: input.x, y: input.y })
+      : answer('no_footing'),
+
+  place_wanderer: (input) =>
+    choose('place_wanderer', input) === 'beside_partner'
+      ? answer('beside_partner', { x: input.footing_x, y: input.footing_y })
+      : answer('at_start', { x: input.start_x, y: input.start_y }),
 } satisfies DomainCore
