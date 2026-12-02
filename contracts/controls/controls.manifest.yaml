@@ -2,7 +2,7 @@ manifest:
   namespace: echolocation
   domain: controls
   description: How touches, keys and pads become actions, the pace of a death, respawns and leaving the threshold
-  version: 0.2.0
+  version: 0.3.0
 
 definitions:
   offset:

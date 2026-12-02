@@ -2,7 +2,7 @@ manifest:
   namespace: echolocation
   domain: acoustics
   description: How far each sound carries, and what a touch of a surface, a creature or the exit does to the wanderer
-  version: 0.6.0
+  version: 0.7.0
 
 definitions:
   verb:
