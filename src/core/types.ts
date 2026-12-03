@@ -1,4 +1,4 @@
-export type PlatformMaterial = 'stone' | 'moss' | 'hazard' | 'hollow'
+export type PlatformMaterial = 'stone' | 'moss' | 'hazard' | 'hollow' | 'crystal'
 export type InkMaterial = PlatformMaterial | 'chime' | 'exit'
 export type SoundVerb =
   'footstep' | 'landing' | 'tap' | 'clap' | 'pebble' | 'chime' | 'roll' | 'flap' | 'cry' | 'crack'
@@ -60,6 +60,7 @@ export interface Level {
   stones: readonly Point[]
   halls: readonly Box[]
   darks: readonly Box[]
+  theme: 'stone' | 'overgrown' | 'crystal'
   key: Key
   exit: Box
   faults: readonly string[]

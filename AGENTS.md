@@ -272,7 +272,8 @@ It gives the next state and the events of that step.
 The shell plays sounds and draws frames from the state and the events.
 
 `src/core/generator.ts` makes each cavern from a seed and a depth.
-The chunks are in `src/core/chunks.ts`, `src/core/wall-chunks.ts` and `src/core/room-chunks.ts`, and `src/core/random.ts` gives the random numbers.
+The chunks are in `src/core/chunks.ts`, `src/core/wall-chunks.ts`, `src/core/room-chunks.ts` and `src/core/shape-chunks.ts`, and `src/core/random.ts` gives the random numbers.
+`src/core/shape-chunks.ts` also builds the three ways to the exit, and `src/core/themes.ts` dresses each chunk in the theme of its cavern.
 `src/core/secrets.ts` runs hollow walls and echo stones, and `src/core/rooms.ts` runs echo halls and dark runs.
 
 The random numbers come from a hash of the seed, thus the same seed always gives the same cavern.
@@ -299,16 +300,16 @@ Each domain has a manifest, scenarios, a core, a shell and a generated harness.
 The manifest of a domain is `contracts/<domain>/<domain>.manifest.yaml`, and its scenarios are in `contracts/<domain>/features/`.
 The generated harness is `src/core/contracts/<domain>/<domain>.generated.ts`.
 
-| Domain    | Manifest                                      | Core                    | What it decides                                                                               |
-| --------- | --------------------------------------------- | ----------------------- | --------------------------------------------------------------------------------------------- |
-| acoustics | `contracts/acoustics/acoustics.manifest.yaml` | `src/core/acoustics.ts` | Sounds, how far they carry, who heeds them, deaths, the exit and footing                      |
-| movement  | `contracts/movement/movement.manifest.yaml`   | `src/core/movement.ts`  | Runs, jumps, flaps, wall kicks, clinging, falls, landings and collisions                      |
-| creatures | `contracts/creatures/creatures.manifest.yaml` | `src/core/creatures.ts` | Hunters, eyes, nests and spiders, and what a touch or a pebble does to them                   |
-| actions   | `contracts/actions/actions.manifest.yaml`     | `src/core/actions.ts`   | The voice, pebbles, the rest of the arm, chimes and how long things show                      |
-| cavern    | `contracts/cavern/cavern.manifest.yaml`       | `src/core/cavern.ts`    | Chunks, the shape of a cavern, the key of each depth, secrets and crumbling ledges            |
-| echoes    | `contracts/echoes/echoes.manifest.yaml`       | `src/core/echoes.ts`    | Music, ink, dark runs, echo halls, danger, the exit glow, waves, the ridges and the threshold |
-| controls  | `contracts/controls/controls.manifest.yaml`   | `src/core/controls.ts`  | Touches, aims, keys, steering, the pace of a death, respawns and leaving the threshold        |
-| party     | `contracts/party/party.manifest.yaml`         | `src/core/party.ts`     | Rooms, roles, what two devices share and when, a lost partner and the end of a level together |
+| Domain    | Manifest                                      | Core                    | What it decides                                                                                   |
+| --------- | --------------------------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------- |
+| acoustics | `contracts/acoustics/acoustics.manifest.yaml` | `src/core/acoustics.ts` | Sounds, how far they carry, who heeds them, deaths, the exit and footing                          |
+| movement  | `contracts/movement/movement.manifest.yaml`   | `src/core/movement.ts`  | Runs, jumps, flaps, wall kicks, clinging, falls, landings and collisions                          |
+| creatures | `contracts/creatures/creatures.manifest.yaml` | `src/core/creatures.ts` | Hunters, eyes, nests and spiders, and what a touch or a pebble does to them                       |
+| actions   | `contracts/actions/actions.manifest.yaml`     | `src/core/actions.ts`   | The voice, pebbles, the rest of the arm, chimes and how long things show                          |
+| cavern    | `contracts/cavern/cavern.manifest.yaml`       | `src/core/cavern.ts`    | Chunks, the shape of a cavern, themes, exits, the key of each depth, secrets and crumbling ledges |
+| echoes    | `contracts/echoes/echoes.manifest.yaml`       | `src/core/echoes.ts`    | Music, ink, dark runs, echo halls, danger, the exit glow, waves, the ridges and the threshold     |
+| controls  | `contracts/controls/controls.manifest.yaml`   | `src/core/controls.ts`  | Touches, aims, keys, steering, the pace of a death, respawns and leaving the threshold            |
+| party     | `contracts/party/party.manifest.yaml`         | `src/core/party.ts`     | Rooms, roles, what two devices share and when, a lost partner and the end of a level together     |
 
 `src/core/together.ts` applies the poses, sounds, throws and snapshots of the partner to a game, through the party contract.
 The PeerJS adapter in `src/adapters/peerjs/` sends the messages between the two devices.

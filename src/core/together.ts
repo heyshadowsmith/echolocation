@@ -23,7 +23,7 @@ import type {
   WorldSnapshot,
 } from './types'
 
-export const protocolVersion = 3
+export const protocolVersion = 4
 
 const room = promises.roomCode
 

@@ -11,6 +11,7 @@ import {
   type Roll,
 } from './chunks'
 import { between } from './random'
+import { nookAt } from './shape-chunks'
 import { crumbleChunk } from './wall-chunks'
 import type { HunterSpot, Platform } from './types'
 
@@ -25,15 +26,11 @@ export const cacheChunk = (cursor: Cursor, roll: Roll): Piece => {
   const y = level(cursor.y + between(roll.seed, 1, -30, 30))
   const w = Math.round(between(roll.seed, 2, 400, 480))
   const floor = ground({ x: cursor.x, y, w }, roll)
-  const nook = cursor.x + w - 220
-  const shelf = slab(nook, y - 90, { w: 170, h: 18 })
-  const roof = slab(nook - 10, y - 170, { w: 180, h: 20 })
-  const back = slab(nook + 150, y - 150, { w: 20, h: 60 })
-  const wall: Platform = { ...slab(nook, y - 150, { w: 20, h: 60 }), mat: 'hollow' }
+  const nook = nookAt(cursor.x + w - 220, y)
   return {
-    ...piece([floor, shelf, roof, back, wall], { x: cursor.x + w, y }, [floor]),
-    stones: [{ x: nook + 85, y: y - 110 }],
-    walls: [wall],
+    ...piece([floor, ...nook.platforms], { x: cursor.x + w, y }, [floor]),
+    stones: [nook.stone],
+    walls: [nook.wall],
   }
 }
 

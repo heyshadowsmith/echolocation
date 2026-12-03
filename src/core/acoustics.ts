@@ -47,13 +47,14 @@ const radiusOf = (verb: Verb, intensity: number): number => {
   }
 }
 
-const inks: Readonly<Record<Material, { color: string; reflects: boolean }>> = {
-  stone: { color: ink.stone, reflects: true },
-  moss: { color: ink.moss, reflects: false },
-  hazard: { color: ink.hazard, reflects: true },
-  chime: { color: ink.chime, reflects: true },
-  exit: { color: ink.exit, reflects: true },
-  hollow: { color: ink.hollow, reflects: true },
+const inks: Readonly<Record<Material, { color: string; reflects: boolean; lasting: boolean }>> = {
+  stone: { color: ink.stone, reflects: true, lasting: false },
+  moss: { color: ink.moss, reflects: false, lasting: false },
+  hazard: { color: ink.hazard, reflects: true, lasting: false },
+  chime: { color: ink.chime, reflects: true, lasting: false },
+  exit: { color: ink.exit, reflects: true, lasting: false },
+  hollow: { color: ink.hollow, reflects: true, lasting: false },
+  crystal: { color: ink.crystal, reflects: true, lasting: true },
 }
 
 export const acoustics = {

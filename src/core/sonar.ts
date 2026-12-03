@@ -77,7 +77,7 @@ const strokeFrom = (a: SurfaceHit, b: SurfaceHit, time: number, lasts: number): 
   y2: b.y,
   mat: a.mat,
   born: time + Math.min(a.travelled, b.travelled) / waveSpeed,
-  lasts,
+  lasts: inkOf(a.mat).lasting ? tunings.ink.crystalLasts : lasts,
   seed: noise(a.x * 0.37 + a.y * 1.91),
   nx: a.nx,
   ny: a.ny,

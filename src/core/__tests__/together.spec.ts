@@ -53,7 +53,7 @@ describe('rooms', () => {
   })
 
   it('greets a partner of the same version only, and reports a broken version', () => {
-    expect([greets(3).value, greets(2).value, greets(0).faults.length]).toStrictEqual([
+    expect([greets(4).value, greets(3).value, greets(0).faults.length]).toStrictEqual([
       true,
       false,
       1,

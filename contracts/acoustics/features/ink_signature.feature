@@ -35,3 +35,17 @@ Feature: The ink signature of a material
     Examples:
       | rule    | definition | color |
       | pattern | color      | white |
+
+  Scenario Outline: Only the ink of crystal lasts
+    When I run "ink_signature" with:
+      | material   |
+      | <material> |
+    Then the output is "ink":
+      | lasting   |
+      | <lasting> |
+
+    Examples:
+      | material | lasting |
+      | crystal  | true    |
+      | stone    | false   |
+      | hollow   | false   |

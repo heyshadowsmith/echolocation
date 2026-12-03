@@ -23,5 +23,10 @@ export const tunings = {
     lure: 1.2,
     hall: 1,
     dark: 1,
+    fork: 1.4,
+    detour: 1.2,
+    cathedral: 1,
+    gallery: 1,
   },
+  exits: { right: 1, up: 1, down: 1 },
 } as const

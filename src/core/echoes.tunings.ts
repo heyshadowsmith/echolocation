@@ -14,7 +14,7 @@ export const tunings = {
   ridges: { softest: 0.4, quietest: 210, span: 440, rise: 0.3, fade: 8 },
   view: { pull: 2, sparseAt: 1.5, thicken: 0.8 },
   sweep: { seconds: 2, lasts: 3600 },
-  ink: { density: 0.4, fewest: 48, most: 240, lasts: 4, darkLasts: 0.35 },
+  ink: { density: 0.4, fewest: 48, most: 240, lasts: 4, darkLasts: 0.35, crystalLasts: 60 },
   stoneVoices: 4,
   echoDelay: 2,
   threat: {

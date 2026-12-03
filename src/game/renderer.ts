@@ -129,7 +129,7 @@ export const render = (context: Context, game: Game, frame: Frame) => {
   const { camera } = frame
   context.setTransform(1, 0, 0, 1, 0, 0)
   context.globalAlpha = 1
-  context.fillStyle = depthTint(frame.depth)
+  context.fillStyle = depthTint(frame.depth, game.level.theme)
   context.fillRect(0, 0, camera.width, camera.height)
   drawFog(context, camera, caveLight(frame.fx, game.time))
   context.setTransform(

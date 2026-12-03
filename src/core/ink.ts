@@ -6,11 +6,13 @@ import type { InkMaterial } from './types'
 export interface InkSignature {
   color: string
   reflects: boolean
+  lasting: boolean
 }
 
 const fallback: InkSignature = {
   color: tunings.ink.stone,
   reflects: true,
+  lasting: false,
 }
 
 export const inkSignatures = (
@@ -23,6 +25,6 @@ export const inkSignatures = (
     }),
   )
 
-const signatures = inkSignatures(['stone', 'moss', 'hazard', 'chime', 'exit'])
+const signatures = inkSignatures(['stone', 'moss', 'hazard', 'chime', 'exit', 'hollow', 'crystal'])
 
 export const inkOf = (material: InkMaterial): InkSignature => signatures[material] ?? fallback
