@@ -2,7 +2,7 @@ manifest:
   namespace: echolocation
   domain: echoes
   description: The music of the echoes, the ink of the sonar, danger, the glow of the exit and ridges, and the view at the threshold
-  version: 0.6.0
+  version: 0.7.0
 
 definitions:
   degree:
@@ -318,7 +318,7 @@ definitions:
     description: A short effect that the view shows after an event
     type: string
     rules:
-      - enum: [spark, arc, ring, stain, rubble, remains, shards, crack, flash]
+      - enum: [spark, arc, ring, stain, rubble, remains, shards, crack, flash, landing, flip]
 
   effect_request:
     description: An effect of the view
@@ -679,7 +679,10 @@ operations:
       - fades: otherwise
 
   time_effect:
-    description: Give how long an effect of the view shows
+    description: >-
+      Give how long an effect of the view shows.
+      A landing is how long after a heard landing the partner can still show it.
+      A flip is how long a wanderer stays in a flip after it lands
     input: effect_request
     output:
       - effect_life: [shows_for_a_while]

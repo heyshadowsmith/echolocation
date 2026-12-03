@@ -26,6 +26,8 @@ export const tunings = {
     shards: 1.1,
     crack: 0.35,
     flash: 0.12,
+    landing: 0.15,
+    flip: 0.1,
   },
   threat: {
     charge: 1,

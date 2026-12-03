@@ -42,4 +42,15 @@ describe('the animation of each wanderer', () => {
     stepAnim(anim, { ...game, time: 1.5, player: standing, events: [] }, 0.5)
     expect(anim.landed.at).toBe(-99)
   })
+
+  it('keeps the mark of a struck wall only while the wall is struck', () => {
+    const platform = { x: 40, y: 0, w: 10, h: 90, mat: 'stone' } as const
+    const hit = { kind: 'struck', x: 40, y: 0, w: 10, h: 90 } as const
+    const wall = { platform, state: 'struck', timer: 0, hit: true } as const
+    const anim = createAnim()
+    stepAnim(anim, { ...game, walls: [wall], events: [hit] }, 1 / 60)
+    const kept = anim.struck.length
+    stepAnim(anim, { ...game, walls: [{ ...wall, state: 'open' }], events: [] }, 1 / 60)
+    expect([kept, anim.struck.length]).toStrictEqual([1, 0])
+  })
 })
