@@ -28,8 +28,6 @@ export interface Shatter {
   at: number
 }
 
-const poseDelay = 0.15
-
 export interface Anim {
   idle: number
   skid: Moment
@@ -122,7 +120,7 @@ export const stepAnim = (anim: Anim, game: Game, dt: number) => {
     Object.assign(anim, createAnim())
   }
   for (const event of game.events) remember(anim, event, game)
-  if (player.grounded && game.time - anim.heardLanding.at < poseDelay) {
+  if (player.grounded && game.time - anim.heardLanding.at < effectTimes.landingTime) {
     anim.landed = anim.heardLanding
     anim.heardLanding = never
   }
@@ -131,11 +129,15 @@ export const stepAnim = (anim: Anim, game: Game, dt: number) => {
   const braking =
     player.grounded && Math.abs(player.vx) > 90 && Math.abs(player.vx) < Math.abs(anim.lastVx) - 20
   if (braking) anim.skid = { at: game.time, value: 1 }
-  if (player.grounded && game.time - anim.flip.at > 0.1) anim.flip = never
+  if (player.grounded && game.time - anim.flip.at > effectTimes.flipTime) anim.flip = never
   const { remainsLife, rubbleLife, shardLife } = effectTimes
   anim.remains = anim.remains.filter((item) => game.time - item.at < remainsLife)
   anim.rubble = anim.rubble.filter((item) => game.time - item.at < rubbleLife)
-  anim.struck = anim.struck.filter((item) => game.time - item.at < 5)
+  anim.struck = anim.struck.filter((item) =>
+    game.walls.some(
+      (wall) => wall.state === 'struck' && wall.platform.x === item.x && wall.platform.y === item.y,
+    ),
+  )
   anim.shards = anim.shards.filter((item) => game.time - item.at < shardLife)
   anim.lastVx = player.vx
   anim.lastTime = game.time

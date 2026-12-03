@@ -130,6 +130,8 @@ export const effectTimes = {
   shardLife: lifeOf('shards'),
   crackTime: lifeOf('crack'),
   flashTime: lifeOf('flash'),
+  landingTime: lifeOf('landing'),
+  flipTime: lifeOf('flip'),
 }
 const { sparkLife, arcLife, ringLife } = effectTimes
 
