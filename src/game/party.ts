@@ -1,37 +1,46 @@
 import {
   catchPebble,
-  greets,
   hearPartner,
   joinParty,
+  keepPartners,
   meetPartner,
-  nameFrom,
   placeWanderer,
   poseOf,
-  protocolVersion,
   shareNow,
   soundsToShare,
   takeWorld,
   worldOf,
 } from '@/core/together'
-import type { Game, LevelStart, Partner, PartnerPose, PartyMessage, Point } from '@/core/types'
+import type { Box, Game, LevelStart, Member, Partner, PartyMessage, Point } from '@/core/types'
 import type { Link } from '@/ports/link'
+import {
+  broadcast,
+  greeterOf,
+  meetingOf,
+  report,
+  type Greeter,
+  type Meeting,
+  type PartyEvents,
+} from './meeting'
 
-export type PartnerState = 'waiting' | 'here' | 'lost'
+type Placed = Pick<Partner, 'pose' | 'present'>
 
-export interface PartyEvents {
-  start: (start: LevelStart, host: PartnerPose | undefined) => void
-  advance: (depth: number, won: boolean) => void
-  partner: (state: PartnerState) => void
-  refused: (reason: string) => void
-  fault: (message: string) => void
+export type { PartyEvents } from './meeting'
+
+type PartnerState = 'waiting' | 'here' | 'lost'
+
+export interface Seat extends Member {
+  you: boolean
+  state: PartnerState
 }
 
 export interface Party {
   hosting: boolean
   code: string
+  seat: () => number | undefined
+  roster: () => readonly Seat[]
   join: (game: Game, before: Game | undefined) => Game
-  spawnAt: (start: Point, partner: Pick<Partner, 'pose' | 'present'> | undefined) => Point
-  partnerName: () => string | undefined
+  spawnAt: (start: Point, exit: Box, partners: readonly Placed[]) => Point
   exchange: (game: Game, dt: number) => Game
   advance: (depth: number, won: boolean) => void
   close: () => void
@@ -42,65 +51,37 @@ interface Clock {
   world: number
   seq: number
   last: number
-  present: boolean
+  shown: string
 }
 
-const report = (events: PartyEvents, faults: readonly string[]) => {
-  for (const fault of faults) events.fault(fault)
+const stateOf = (game: Game | undefined, seat: number): PartnerState => {
+  const partner = game?.party?.partners.find((item) => item.seat === seat)
+  if (partner === undefined) return 'waiting'
+  return partner.present ? 'here' : 'lost'
 }
 
-interface Meeting {
-  hosting: boolean
-  start: LevelStart | undefined
-  name: string | undefined
-  partnerName: string | undefined
-  host: PartnerPose | undefined
-  latest: Game | undefined
+const rosterOf = (meeting: Meeting): readonly Seat[] =>
+  meeting.members.map((member) => ({
+    ...member,
+    you: member.seat === meeting.seat,
+    state: member.seat === meeting.seat ? 'here' : stateOf(meeting.latest, member.seat),
+  }))
+
+const watch = (meeting: Meeting, clock: Clock) => {
+  const shown = JSON.stringify(rosterOf(meeting))
+  if (shown !== clock.shown) meeting.events.members()
+  clock.shown = shown
 }
 
-const greet = (
-  message: Extract<PartyMessage, { kind: 'hello' }>,
-  events: PartyEvents,
-  meeting: Meeting,
-) => {
-  const welcome = greets(message.version)
-  report(events, welcome.faults)
-  if (!welcome.value) {
-    events.refused('Your partner has another version of the game. Both of you need to reload it.')
-    return
-  }
-  const named = nameFrom(message.name ?? '')
-  report(events, named.faults)
-  meeting.partnerName = named.value
-  events.partner('here')
-  if (meeting.hosting || message.start === undefined) return
-  meeting.host = message.pose
-  events.start(message.start, message.pose)
-}
+type Shared = Extract<PartyMessage, { kind: 'pose' | 'sounds' | 'throw' | 'world' }>
 
-const meetingOf = (setup: Pick<Meeting, 'hosting' | 'start' | 'name'>): Meeting => ({
-  ...setup,
-  partnerName: undefined,
-  host: undefined,
-  latest: undefined,
-})
-
-const helloOf = (meeting: Meeting): PartyMessage => {
-  const name = meeting.name === undefined ? {} : { name: meeting.name }
-  const { start, latest } = meeting
-  if (!meeting.hosting || start === undefined)
-    return { kind: 'hello', version: protocolVersion, ...name }
-  const pose = latest === undefined ? {} : { pose: poseOf(latest) }
-  return { kind: 'hello', version: protocolVersion, start, ...pose, ...name }
-}
-
-const apply = (game: Game, message: PartyMessage, clock: Clock, events: PartyEvents): Game => {
+const apply = (game: Game, message: Shared, clock: Clock, events: PartyEvents): Game => {
   switch (message.kind) {
     case 'pose': {
-      return meetPartner(game, message.pose)
+      return meetPartner(game, message.from, message.pose)
     }
     case 'sounds': {
-      return hearPartner(game, message.sounds)
+      return hearPartner(game, message.from, message.sounds)
     }
     case 'throw': {
       return catchPebble(game, message.pebble)
@@ -111,10 +92,6 @@ const apply = (game: Game, message: PartyMessage, clock: Clock, events: PartyEve
       report(events, taken.faults)
       clock.last = Math.max(clock.last, taken.value === game ? clock.last : message.world.seq)
       return taken.value
-    }
-    case 'hello':
-    case 'advance': {
-      return game
     }
   }
 }
@@ -128,49 +105,90 @@ const due = (kind: 'pose' | 'world', since: number, events: PartyEvents): number
 interface Wire {
   link: Link
   clock: Clock
-  events: PartyEvents
+  meeting: Meeting
 }
 
-const send = ({ link, clock, events }: Wire, game: Game, dt: number) => {
-  const pose = due('pose', clock.pose + dt, events)
+const shareWorld = ({ link, clock, meeting }: Wire, game: Game, dt: number) => {
+  const world = due('world', clock.world + dt, meeting.events)
+  clock.world = world ?? 0
+  clock.seq += world === undefined ? 1 : 0
+  if (world === undefined)
+    broadcast(link, meeting, { kind: 'world', world: worldOf(game, clock.seq) })
+}
+
+const send = (wire: Wire, game: Game, dt: number) => {
+  const { link, clock, meeting } = wire
+  const from = meeting.seat
+  if (from === undefined) return
+  const pose = due('pose', clock.pose + dt, meeting.events)
   clock.pose = pose ?? 0
-  if (pose === undefined) link.send({ kind: 'pose', pose: poseOf(game) })
-  if (game.party?.runsWorld === true) {
-    const world = due('world', clock.world + dt, events)
-    clock.world = world ?? 0
-    clock.seq += world === undefined ? 1 : 0
-    if (world === undefined) link.send({ kind: 'world', world: worldOf(game, clock.seq) })
-  }
+  if (pose === undefined) broadcast(link, meeting, { kind: 'pose', from, pose: poseOf(game) })
+  if (game.party?.runsWorld === true) shareWorld(wire, game, dt)
   const sounds = soundsToShare(game)
-  report(events, sounds.faults)
-  if (sounds.value.length > 0) link.send({ kind: 'sounds', sounds: sounds.value })
+  report(meeting.events, sounds.faults)
+  if (sounds.value.length > 0)
+    broadcast(link, meeting, { kind: 'sounds', from, sounds: sounds.value })
   const thrown = game.events.some((event) => event.kind === 'throw')
   const pebble = game.pebbles.filter((item) => item.partner !== true).at(-1)
   if (game.party?.runsWorld === false && thrown && pebble !== undefined) {
-    link.send({ kind: 'throw', pebble })
+    broadcast(link, meeting, { kind: 'throw', from, pebble })
   }
 }
 
-const watch = (game: Game, clock: Clock, events: PartyEvents) => {
-  const present = game.party?.partner?.present === true
-  if (present !== clock.present) events.partner(present ? 'here' : 'lost')
-  clock.present = present
+const relay = (link: Link, meeting: Meeting, message: Shared, peer: string): Shared | undefined => {
+  if (!meeting.hosting) return message
+  const from = meeting.peers.get(peer)
+  if (from === undefined || message.kind === 'world') return undefined
+  const owned = { ...message, from }
+  if (owned.kind !== 'throw') broadcast(link, meeting, owned, peer)
+  return owned
 }
 
-const listenTo = (link: Link, meeting: Meeting, events: PartyEvents, inbox: PartyMessage[]) => {
+const hostLost = (meeting: Meeting, greeter: Greeter) => {
+  if (meeting.hosting || stateOf(meeting.latest, 0) !== 'lost') return
+  for (const [peer, seat] of meeting.peers) if (seat === 0) greeter.close(peer)
+}
+
+const listenTo = (link: Link, meeting: Meeting, greeter: Greeter, inbox: Shared[]) => {
   link.listen({
-    open: () => {
-      link.send(helloOf(meeting))
-    },
-    close: () => {
-      events.partner('lost')
-    },
-    message: (message) => {
-      if (message.kind === 'hello') greet(message, events, meeting)
-      else if (message.kind === 'advance') events.advance(message.depth, message.won)
-      else inbox.push(message)
+    open: greeter.open,
+    close: greeter.close,
+    message: (message, peer) => {
+      switch (message.kind) {
+        case 'hello': {
+          greeter.hello(message, peer)
+          break
+        }
+        case 'full': {
+          meeting.events.refused('This room is full.')
+          break
+        }
+        case 'roster': {
+          if (!meeting.hosting) meeting.members = message.members
+          meeting.events.members()
+          break
+        }
+        case 'advance': {
+          if (meeting.hosting) broadcast(link, meeting, message, peer)
+          meeting.events.advance(message.depth, message.won)
+          break
+        }
+        default: {
+          const owned = relay(link, meeting, message, peer)
+          if (owned !== undefined) inbox.push(owned)
+        }
+      }
     },
   })
+}
+
+const joinWith = (meeting: Meeting, game: Game, before: Game | undefined): Game => {
+  const joined = joinParty(game, meeting.hosting, meeting.seat ?? 0)
+  const partners = before?.party?.partners ?? []
+  const { host } = meeting
+  meeting.host = undefined
+  if (partners.length === 0) return host === undefined ? joined : meetPartner(joined, 0, host)
+  return joined.party === undefined ? joined : { ...joined, party: { ...joined.party, partners } }
 }
 
 export const createParty = (
@@ -183,41 +201,40 @@ export const createParty = (
   },
   events: PartyEvents,
 ): Party => {
-  const inbox: PartyMessage[] = []
-  const clock: Clock = { pose: 0, world: 0, seq: 0, last: 0, present: false }
-  const meeting = meetingOf(setup)
-  listenTo(link, meeting, events, inbox)
+  const inbox: Shared[] = []
+  const clock: Clock = { pose: 0, world: 0, seq: 0, last: 0, shown: '' }
+  const meeting = meetingOf(setup, events)
+  const greeter = greeterOf(link, meeting, events)
+  listenTo(link, meeting, greeter, inbox)
   return {
     hosting: setup.hosting,
     code: setup.code,
-    join: (game, before) => {
-      const joined = joinParty(game, setup.hosting)
-      const partner = before?.party?.partner
-      const { host } = meeting
-      meeting.host = undefined
-      if (partner === undefined) return host === undefined ? joined : meetPartner(joined, host)
-      return joined.party === undefined
-        ? joined
-        : { ...joined, party: { ...joined.party, partner } }
-    },
-    spawnAt: (start, partner) => {
-      const spot = placeWanderer(start, partner)
+    seat: () => meeting.seat,
+    roster: () => rosterOf(meeting),
+    join: (game, before) => joinWith(meeting, game, before),
+    spawnAt: (start, exit, partners) => {
+      const spot = placeWanderer(start, exit, partners)
       report(events, spot.faults)
       return spot.value
     },
-    partnerName: () => meeting.partnerName,
     exchange: (game, dt) => {
       meeting.latest = game
       const received = inbox
         .splice(0)
         .reduce((current, message) => apply(current, message, clock, events), game)
-      send({ link, clock, events }, received, dt)
-      watch(received, clock, events)
-      return received
+      const kept = keepPartners(
+        received,
+        meeting.members.map((member) => member.seat),
+      )
+      send({ link, clock, meeting }, kept, dt)
+      meeting.latest = kept
+      watch(meeting, clock)
+      hostLost(meeting, greeter)
+      return kept
     },
     advance: (depth, won) => {
       if (meeting.start !== undefined) meeting.start = { ...meeting.start, depth }
-      link.send({ kind: 'advance', depth, won })
+      broadcast(link, meeting, { kind: 'advance', depth, won })
     },
     close: () => {
       link.close()

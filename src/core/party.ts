@@ -69,8 +69,30 @@ export const party = {
       ? answer('footing', { x: input.x, y: input.y })
       : answer('no_footing'),
 
-  place_wanderer: (input) =>
-    choose('place_wanderer', input) === 'beside_partner'
-      ? answer('beside_partner', { x: input.footing_x, y: input.footing_y })
-      : answer('at_start', { x: input.start_x, y: input.start_y }),
+  place_wanderer: (input) => {
+    if (choose('place_wanderer', input) === 'at_start') {
+      return answer('at_start', { x: input.start_x, y: input.start_y })
+    }
+    const away = (partner: (typeof input.partners)[number]) =>
+      (partner.footing_x - input.exit_x) ** 2 + (partner.footing_y - input.exit_y) ** 2
+    const able = input.partners.filter(
+      (partner) => partner.here && partner.alive && !partner.home && partner.has_footing,
+    )
+    const leader = able.reduce(
+      (best, partner) => (away(partner) < away(best) ? partner : best),
+      able[0] as (typeof able)[number],
+    )
+    return answer('beside_partner', { x: leader.footing_x, y: leader.footing_y })
+  },
+
+  seat_guest: (input) => {
+    if (choose('seat_guest', input) === 'full') return answer('full')
+    const free = [0, 1, 2, 3].find((seat) => !input.taken.includes(seat))
+    return answer('seated', { seat: free as number })
+  },
+
+  paint_player: (input) => answer('painted', { color: input.palette[input.seat] as string }),
+
+  drop_link: (input) =>
+    choose('drop_link', input) === 'guest_left' ? answer('guest_left') : answer('room_ends'),
 } satisfies DomainCore

@@ -31,9 +31,12 @@ const party = usePartyRoom(session, () => {
   partying.value = false
   playing.value = true
 })
+const partnersHere = computed(
+  () => party.members.value.filter((member) => !member.you && member.state === 'here').length,
+)
 const partyLine = computed(() =>
   party.state.value === 'playing'
-    ? `Room ${party.room.value ?? ''} · Partner ${party.partner.value}`
+    ? `Room ${party.room.value ?? ''} · ${partnersHere.value + 1} playing`
     : undefined,
 )
 
@@ -201,7 +204,7 @@ onBeforeUnmount(() => {
         class="pointer-events-none absolute inset-x-0 bottom-0 pb-[max(2.5rem,env(safe-area-inset-bottom))] text-center text-xs tracking-[0.3em] text-[#FFD166] uppercase"
         role="status"
       >
-        Waiting for your partner at the threshold
+        Waiting for the others at the threshold
       </p>
 
       <button
@@ -215,7 +218,7 @@ onBeforeUnmount(() => {
       </button>
 
       <RoomChip
-        v-if="playing && !paused && party.room.value && party.partner.value !== 'here'"
+        v-if="playing && !paused && party.room.value && partnersHere === 0"
         :room="party.room.value"
       />
 

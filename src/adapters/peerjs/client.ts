@@ -5,6 +5,7 @@ import type { Link, LinkHandlers } from '@/ports/link'
 import { parseMessage } from './schema'
 
 export interface ConnectionLike {
+  peer: string
   open: boolean
   on: (event: 'open' | 'close' | 'data' | 'error', handler: (value: unknown) => void) => void
   send: (data: unknown) => void
@@ -54,19 +55,24 @@ export const realPeer =
 
 interface LinkState {
   peer: PeerLike | undefined
-  connection: ConnectionLike | undefined
+  connections: Map<string, ConnectionLike>
   handlers: LinkHandlers | undefined
 }
 
 const wire = (state: LinkState, connection: ConnectionLike) => {
-  state.connection = connection
+  const id = connection.peer
+  state.connections.set(id, connection)
   connection.on('data', (data) => {
     const message = parseMessage(data)
-    if (message !== undefined) state.handlers?.message(message)
+    if (message !== undefined) state.handlers?.message(message, id)
   })
-  connection.on('open', () => state.handlers?.open())
-  connection.on('close', () => state.handlers?.close())
-  if (connection.open) state.handlers?.open()
+  connection.on('open', () => state.handlers?.open(id))
+  connection.on('close', () => {
+    if (state.connections.get(id) !== connection) return
+    state.connections.delete(id)
+    state.handlers?.close(id)
+  })
+  if (connection.open) state.handlers?.open(id)
 }
 
 type Settle = (resolve: (result: Result<string>) => void, peer: PeerLike) => void
@@ -84,7 +90,7 @@ const start = (state: LinkState, peer: PeerLike, settle: Settle, waitMs: number)
   })
 
 export const createPeerLink = (makePeer: MakePeer, waitMs = defaultWait): Link => {
-  const state: LinkState = { peer: undefined, connection: undefined, handlers: undefined }
+  const state: LinkState = { peer: undefined, connections: new Map(), handlers: undefined }
   return {
     host: (code) =>
       start(
@@ -95,8 +101,7 @@ export const createPeerLink = (makePeer: MakePeer, waitMs = defaultWait): Link =
             resolve(succeeded(code))
           })
           peer.on('connection', (connection: ConnectionLike) => {
-            if (state.connection === undefined) wire(state, connection)
-            else connection.close()
+            wire(state, connection)
           })
         },
         waitMs,
@@ -122,13 +127,15 @@ export const createPeerLink = (makePeer: MakePeer, waitMs = defaultWait): Link =
     listen: (handlers) => {
       state.handlers = handlers
     },
-    send: (message: PartyMessage) => {
-      if (state.connection?.open === true) state.connection.send(message)
+    send: (message: PartyMessage, to: string) => {
+      const connection = state.connections.get(to)
+      if (connection?.open === true) connection.send(message)
     },
     close: () => {
-      state.connection?.close()
+      const connections = [...state.connections.values()]
+      state.connections.clear()
+      for (const connection of connections) connection.close()
       state.peer?.destroy()
-      state.connection = undefined
       state.peer = undefined
     },
   }

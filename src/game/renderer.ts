@@ -12,7 +12,7 @@ import { drawReveal, drawStains, drawTrails } from './effects-draw'
 import { drawEye } from './sprites/eye'
 import { drawHunter } from './sprites/hunter'
 import { drawPlayer } from './sprites/player'
-import { partnerBody } from '@/core/together'
+import { colorOf, partnersShown } from '@/core/together'
 import { drawRemains, drawRubble } from './sprites/remains'
 import { drawWalls } from './sprites/walls'
 import { drawSpider } from './sprites/spider'
@@ -92,12 +92,25 @@ const drawPebbles = (context: Context, game: Game) => {
   for (const pebble of game.pebbles) context.fillRect(pebble.x - 2, pebble.y - 2, 4, 4)
 }
 
-const partnerInk = '#BFE3FF'
+const colors = new Map<number, string>()
 
-const drawName = (context: Context, body: Player, look: { name: string; strength: number }) => {
+const seatColor = (seat: number): string => {
+  const known = colors.get(seat)
+  if (known !== undefined) return known
+  const painted = colorOf(seat)
+  for (const fault of painted.faults) console.error(fault)
+  colors.set(seat, painted.value)
+  return painted.value
+}
+
+const drawName = (
+  context: Context,
+  body: Player,
+  look: { name: string; color: string; strength: number },
+) => {
   context.save()
   context.globalAlpha = 0.85 * look.strength
-  context.fillStyle = partnerInk
+  context.fillStyle = look.color
   context.font = '600 7px system-ui, sans-serif'
   context.textAlign = 'center'
   context.textBaseline = 'bottom'
@@ -105,25 +118,32 @@ const drawName = (context: Context, body: Player, look: { name: string; strength
   context.restore()
 }
 
-const drawPartner = (context: Context, game: Game, frame: Pick<Frame, 'partnerAnim' | 'name'>) => {
-  const partner = partnerBody(game)
-  if (partner === undefined || partner.shown <= 0) return
-  const view = { ...game, player: partner.body, status: 'playing' as const }
-  drawPlayer(context, view, frame.partnerAnim, { color: partnerInk, strength: partner.shown })
-  if (frame.name !== undefined)
-    drawName(context, partner.body, { name: frame.name, strength: partner.shown })
+const drawPartners = (
+  context: Context,
+  game: Game,
+  frame: Pick<Frame, 'partnerAnims' | 'names'>,
+) => {
+  for (const partner of partnersShown(game)) {
+    const anim = frame.partnerAnims.get(partner.seat)
+    if (partner.shown <= 0 || anim === undefined) continue
+    const color = seatColor(partner.seat)
+    const view = { ...game, player: partner.body, status: 'playing' as const }
+    drawPlayer(context, view, anim, { color, strength: partner.shown })
+    const name = frame.names.get(partner.seat) ?? ''
+    if (name !== '') drawName(context, partner.body, { name, color, strength: partner.shown })
+  }
 }
 
 export interface Frame {
   camera: Camera
   anim: Anim
-  partnerAnim: Anim
+  partnerAnims: ReadonlyMap<number, Anim>
   lite: boolean
   fx: Effects
   depth: number
   thickness: number
   sparse: boolean
-  name: string | undefined
+  names: ReadonlyMap<number, string>
 }
 
 export const render = (context: Context, game: Game, frame: Frame) => {
@@ -173,9 +193,11 @@ export const render = (context: Context, game: Game, frame: Frame) => {
   drawTrails(context, frame.fx, game)
   drawPebbles(context, game)
   drawAim(context, game)
-  drawPartner(context, game, frame)
+  drawPartners(context, game, frame)
   if (game.status !== 'home') {
-    drawPlayer(context, game, frame.anim, { color: inkOf('stone').color, strength: 1 })
+    const seat = game.party?.seat
+    const color = seat === undefined ? inkOf('stone').color : seatColor(seat)
+    drawPlayer(context, game, frame.anim, { color, strength: 1 })
   }
   context.setTransform(1, 0, 0, 1, 0, 0)
   context.globalAlpha = 1

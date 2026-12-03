@@ -2,7 +2,7 @@ import { inject, ref, shallowRef, type Ref, type ShallowRef } from 'vue'
 import { checkRoom, nameFrom, roomFrom } from '@/core/together'
 import type { LevelStart } from '@/core/types'
 import { linkKey, type MakeLink } from '@/ports/link'
-import { createParty, type PartnerState, type Party } from './party'
+import { createParty, type Party, type Seat } from './party'
 import { freshSeed } from './seed'
 import type { Session } from './session'
 
@@ -11,7 +11,7 @@ export type RoomState = 'idle' | 'joining' | 'playing'
 export interface PartyRoom {
   room: Ref<string | undefined>
   state: Ref<RoomState>
-  partner: Ref<PartnerState>
+  members: Ref<readonly Seat[]>
   error: Ref<string | undefined>
   name: Ref<string>
   hostRoom: (name: string) => void
@@ -55,7 +55,7 @@ interface Room {
   started: () => void
   room: Ref<string | undefined>
   state: Ref<RoomState>
-  partner: Ref<PartnerState>
+  members: Ref<readonly Seat[]>
   error: Ref<string | undefined>
   current: ShallowRef<Party | undefined>
 }
@@ -66,6 +66,7 @@ const leaveRoom = (room: Room) => {
   room.session.value?.leave()
   room.state.value = 'idle'
   room.room.value = undefined
+  room.members.value = []
 }
 
 const failRoom = (room: Room) => (reason: string) => {
@@ -86,8 +87,8 @@ const openRoom = (room: Room, makeLink: MakeLink, setup: Setup) => {
     advance: (depth, won) => {
       room.session.value?.follow(depth, won)
     },
-    partner: (next) => {
-      room.partner.value = next
+    members: () => {
+      room.members.value = party.roster()
     },
     refused: failRoom(room),
     fault: (message) => {
@@ -96,7 +97,7 @@ const openRoom = (room: Room, makeLink: MakeLink, setup: Setup) => {
   })
   room.current.value = party
   room.room.value = setup.code
-  room.partner.value = 'waiting'
+  room.members.value = party.roster()
   room.state.value = setup.hosting ? 'playing' : 'joining'
   if (setup.hosting && setup.start !== undefined) {
     room.session.value?.together(party, setup.start)
@@ -117,11 +118,14 @@ export const usePartyRoom = (
     started,
     room: ref<string>(),
     state: ref<RoomState>('idle'),
-    partner: ref<PartnerState>('waiting'),
+    members: ref<readonly Seat[]>([]),
     error: ref<string>(),
     current: shallowRef<Party>(),
   }
   const name = ref(savedName())
+  addEventListener('pagehide', () => {
+    room.current.value?.close()
+  })
   const open = (setup: Setup) => {
     if (makeLink === undefined) room.error.value = 'Playing together is not available here.'
     else openRoom(room, makeLink, setup)
@@ -129,7 +133,7 @@ export const usePartyRoom = (
   return {
     room: room.room,
     state: room.state,
-    partner: room.partner,
+    members: room.members,
     error: room.error,
     name,
     hostRoom: (typed) => {

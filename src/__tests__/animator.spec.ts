@@ -5,19 +5,20 @@ import type { GameEvent, Sound } from '@/core/types'
 import { createAnim, ownEvents, partnerEvents, stepAnim } from '@/game/animator'
 
 const game = fresh(generateLevel(7, 1), 0)
-const landing = (heard: boolean): GameEvent => {
-  const source: Sound = { x: 0, y: 0, verb: 'landing', surface: 'stone', intensity: 1, heard }
+const landing = (heard: boolean, from = 1): GameEvent => {
+  const source: Sound = { x: 0, y: 0, verb: 'landing', surface: 'stone', intensity: 1, heard, from }
   return { kind: 'sound', verb: 'landing', x: 0, y: 0, radius: 330, notes: [], source }
 }
 const standing = { ...game.player, grounded: true }
 const flying = { ...game.player, grounded: false }
 
 describe('the animation of each wanderer', () => {
-  it('gives a sound of the partner only to the partner', () => {
-    const events = [landing(false), landing(true)]
-    expect([ownEvents(events), partnerEvents(events)]).toStrictEqual([
+  it('gives a sound of a partner only to that partner', () => {
+    const events = [landing(false), landing(true), landing(true, 2)]
+    expect([ownEvents(events), partnerEvents(events, 1), partnerEvents(events, 2)]).toStrictEqual([
       [landing(false)],
       [landing(true)],
+      [landing(true, 2)],
     ])
   })
 

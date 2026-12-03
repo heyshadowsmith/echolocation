@@ -13,7 +13,7 @@ import { createEffects, stepEffects, type Effects } from './effects'
 import type { Controls } from '@/core/types'
 import { drawStage, listen, resting } from './stage'
 import type { Party } from './party'
-import { followLevel, partnerBody } from '@/core/together'
+import { followLevel, partnersShown } from '@/core/together'
 
 const dt = 1 / 60
 const backdropSeed = 1
@@ -57,7 +57,7 @@ interface State {
   violations: number
   camera: Camera
   anim: Anim
-  partnerAnim: Anim
+  partnerAnims: Map<number, Anim>
   fx: Effects
   lite: boolean
   released: boolean
@@ -83,12 +83,14 @@ const publish = (state: State, report: Report) => {
   })
 }
 
-const load = (state: State, deaths: number, partner?: Pick<Partner, 'pose' | 'present'>) => {
+type Placed = Pick<Partner, 'pose' | 'present'>
+
+const load = (state: State, deaths: number, partners: readonly Placed[] = []) => {
   const level = generateLevel(state.seed, state.depth)
-  const game = createGame(level, deaths, state.party?.spawnAt(level.spawn, partner))
+  const game = createGame(level, deaths, state.party?.spawnAt(level.spawn, level.exit, partners))
   state.game = state.party === undefined ? game : state.party.join(game, state.game)
   state.anim = createAnim()
-  state.partnerAnim = createAnim()
+  state.partnerAnims = new Map()
   state.fx = createEffects()
   state.released = false
   state.tapped = false
@@ -160,7 +162,7 @@ const advance = (state: State, input: InputSource, synth: Synth): boolean => {
   for (const fault of faults) console.error(fault.message)
   state.violations += faults.length
   const { status, deaths } = state.game
-  if (comesBack(state.game)) load(state, deaths + 1, state.game.party?.partner)
+  if (comesBack(state.game)) load(state, deaths + 1, state.game.party?.partners)
   if (status === 'escaped' && leaves(state, controls)) {
     nextLevel(state)
     if (!state.won) synth.arrive()
@@ -169,10 +171,12 @@ const advance = (state: State, input: InputSource, synth: Synth): boolean => {
 }
 
 const stepPartner = (state: State) => {
-  const partner = partnerBody(state.game)
-  if (partner === undefined) return
-  const events = partnerEvents(state.game.events)
-  stepAnim(state.partnerAnim, { ...state.game, player: partner.body, events }, dt)
+  for (const partner of partnersShown(state.game)) {
+    const anim = state.partnerAnims.get(partner.seat) ?? createAnim()
+    state.partnerAnims.set(partner.seat, anim)
+    const events = partnerEvents(state.game.events, partner.seat)
+    stepAnim(anim, { ...state.game, player: partner.body, events }, dt)
+  }
 }
 
 const playing = (state: State): boolean =>
@@ -182,7 +186,7 @@ type Route = Pick<State, 'mode' | 'depth' | 'seed'>
 
 const begin = (state: State, route: Route, report: Report, host?: PartnerPose) => {
   Object.assign(state, route, { running: true, paused: false, won: false })
-  load(state, 0, host === undefined ? undefined : { pose: host, present: true })
+  load(state, 0, host === undefined ? [] : [{ pose: host, present: true }])
   publish(state, report)
 }
 
@@ -211,7 +215,7 @@ const initialState = (canvas: HTMLCanvasElement): State => {
     violations: 0,
     camera: cameraFor(game, canvas),
     anim: createAnim(),
-    partnerAnim: createAnim(),
+    partnerAnims: new Map(),
     fx: createEffects(),
     lite: matchMedia('(pointer: coarse)').matches,
     released: false,

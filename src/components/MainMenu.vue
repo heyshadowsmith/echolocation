@@ -53,7 +53,7 @@ const item =
               <Button :class="[item, 'text-[#BFE3FF]']" @click="emit('together')">
                 Play together
               </Button>
-              <p class="pt-1 pb-2 text-xs text-white/40">One cavern, two devices.</p>
+              <p class="pt-1 pb-2 text-xs text-white/40">One cavern, up to four devices.</p>
             </li>
           </ul>
         </nav>

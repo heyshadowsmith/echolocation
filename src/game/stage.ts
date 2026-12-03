@@ -40,11 +40,11 @@ export interface Scene {
   game: Game
   camera: Camera
   anim: Anim
-  partnerAnim: Anim
+  partnerAnims: ReadonlyMap<number, Anim>
   fx: Effects
   lite: boolean
   depth: number
-  party: Pick<Party, 'partnerName'> | undefined
+  party: Pick<Party, 'roster'> | undefined
 }
 
 const viewOf = ({ camera, game, fx }: Scene): Camera => {
@@ -66,5 +66,8 @@ export const drawStage = (
   fault: (message: string) => void,
 ) => {
   const framed = frameThreshold(viewOf(scene), scene.game, fault)
-  render(context, scene.game, { ...scene, ...framed, name: scene.party?.partnerName() })
+  const names = new Map(
+    (scene.party?.roster() ?? []).map((member) => [member.seat, member.name ?? ''] as const),
+  )
+  render(context, scene.game, { ...scene, ...framed, names })
 }

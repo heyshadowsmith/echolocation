@@ -3,16 +3,16 @@ import type { Result } from '@/core/result'
 import type { PartyMessage } from '@/core/types'
 
 export interface LinkHandlers {
-  message: (message: PartyMessage) => void
-  open: () => void
-  close: () => void
+  message: (message: PartyMessage, peer: string) => void
+  open: (peer: string) => void
+  close: (peer: string) => void
 }
 
 export interface Link {
   host: (code: string) => Promise<Result<string>>
   join: (code: string) => Promise<Result<string>>
   listen: (handlers: LinkHandlers) => void
-  send: (message: PartyMessage) => void
+  send: (message: PartyMessage, peer: string) => void
   close: () => void
 }
 

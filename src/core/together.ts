@@ -1,23 +1,18 @@
-import { revealAfter, revealTime } from './acts'
+import { partnersOf, revealPartner, withPartners } from './fellows'
 import { runOperation } from './contracts/party/party.generated'
 import { faultOf, violationsOf, type Judged } from './faults'
-import { centerOf } from './geometry'
-import { touchedByWave } from './hunters'
 import { party } from './party'
 import { promises } from './party.promises'
 import { tunings } from './party.tunings'
-import { bodyOfPose } from './player'
 import { revealCave } from './reveal'
 import { wipeInk } from './secrets'
 import { emitSounds } from './sounds'
 import type {
+  Box,
   Game,
   GameEvent,
   Ledge,
   Partner,
-  PartnerPose,
-  Player,
-  Pebble,
   Platform,
   Point,
   Sound,
@@ -25,7 +20,9 @@ import type {
   WorldSnapshot,
 } from './types'
 
-export const protocolVersion = 4
+export { catchPebble, keepPartners, meetPartner, partnersShown, poseOf, worldOf } from './fellows'
+
+export const protocolVersion = 5
 
 const room = promises.roomCode
 
@@ -51,11 +48,31 @@ export const greets = (theirs: number): Judged<boolean> => {
     : { value: false, faults: [faultOf('greet', result.failures)] }
 }
 
-export const joinParty = (game: Game, hosting: boolean): Game => {
+export const joinParty = (game: Game, hosting: boolean, seat: number): Game => {
   const result = runOperation(party, 'split_roles', { hosting })
   const runsWorld = result.ok ? result.value.runs_world : hosting
   const faults = result.ok ? [] : [faultOf('split_roles', result.failures)]
-  return faulted({ ...game, party: { hosting, runsWorld, partner: undefined } }, faults)
+  return faulted({ ...game, party: { hosting, runsWorld, seat, partners: [] } }, faults)
+}
+
+export const seatGuest = (taken: readonly number[]): Judged<number | undefined> => {
+  const result = runOperation(party, 'seat_guest', { taken: [...taken] })
+  if (!result.ok) return { value: undefined, faults: [faultOf('seat_guest', result.failures)] }
+  return { value: result.output === 'seated' ? result.value.seat : undefined, faults: [] }
+}
+
+export const colorOf = (seat: number): Judged<string> => {
+  const result = runOperation(party, 'paint_player', { seat, palette: [...tunings.palette] })
+  return result.ok
+    ? { value: result.value.color, faults: [] }
+    : { value: tunings.palette[0], faults: [faultOf('paint_player', result.failures)] }
+}
+
+export const roomEnds = (hosting: boolean): Judged<boolean> => {
+  const result = runOperation(party, 'drop_link', { hosting })
+  return result.ok
+    ? { value: result.output === 'room_ends', faults: [] }
+    : { value: !hosting, faults: [faultOf('drop_link', result.failures)] }
 }
 
 export const runsWorld = (game: Game): boolean => game.party?.runsWorld !== false
@@ -86,18 +103,24 @@ const footed = (game: Game): Game => {
     : game
 }
 
+type Placed = Pick<Partner, 'pose' | 'present'>
+
 export const placeWanderer = (
   start: Point,
-  partner: Pick<Partner, 'pose' | 'present'> | undefined,
+  exit: Box,
+  partners: readonly Placed[],
 ): Judged<Point> => {
-  const footing = partner?.pose.footing ?? start
   const result = runOperation(party, 'place_wanderer', {
-    partner_here: partner?.present ?? false,
-    partner_alive: partner?.pose.alive ?? false,
-    partner_home: partner?.pose.home ?? false,
-    has_footing: partner?.pose.footing !== undefined,
-    footing_x: footing.x,
-    footing_y: footing.y,
+    partners: partners.map((partner) => ({
+      here: partner.present,
+      alive: partner.pose.alive,
+      home: partner.pose.home,
+      has_footing: partner.pose.footing !== undefined,
+      footing_x: partner.pose.footing?.x ?? start.x,
+      footing_y: partner.pose.footing?.y ?? start.y,
+    })),
+    exit_x: exit.x + exit.w / 2,
+    exit_y: exit.y + exit.h / 2,
     start_x: start.x,
     start_y: start.y,
   })
@@ -106,47 +129,11 @@ export const placeWanderer = (
     : { value: start, faults: [faultOf('place_wanderer', result.failures)] }
 }
 
-const footingOf = (game: Game): Pick<PartnerPose, 'footing'> => {
-  const footing = game.party?.footing
-  return footing === undefined ? {} : { footing }
-}
-
-export const poseOf = (game: Game): PartnerPose => ({
-  x: game.player.x,
-  y: game.player.y,
-  vx: game.player.vx,
-  vy: game.player.vy,
-  facing: game.player.facing,
-  grounded: game.player.grounded,
-  cling: game.player.cling,
-  aiming: game.player.aiming,
-  aim: game.player.aim,
-  charging: game.player.charging,
-  charge: game.player.charge,
-  alive: game.status !== 'dead',
-  home: game.status === 'home' || game.status === 'escaped',
-  ...footingOf(game),
-})
-
-const withPartner = (game: Game, partner: Partner): Game =>
-  game.party === undefined ? game : { ...game, party: { ...game.party, partner } }
-
-export const meetPartner = (game: Game, pose: PartnerPose): Game =>
-  withPartner(game, {
-    pose,
-    revealed: game.party?.partner?.revealed ?? 0,
-    silentFor: 0,
-    present: true,
-  })
-
-export const hearPartner = (game: Game, sounds: readonly Sound[]): Game =>
+export const hearPartner = (game: Game, seat: number, sounds: readonly Sound[]): Game =>
   emitSounds(
     game,
-    sounds.map((sound) => ({ ...sound, heard: true })),
+    sounds.map((sound) => ({ ...sound, heard: true, from: seat })),
   )
-
-export const catchPebble = (game: Game, pebble: Pebble): Game =>
-  runsWorld(game) ? { ...game, pebbles: [...game.pebbles, { ...pebble, partner: true }] } : game
 
 export const soundsToShare = (game: Game): Judged<readonly Sound[]> =>
   game.events.reduce<Judged<readonly Sound[]>>(
@@ -162,18 +149,6 @@ export const soundsToShare = (game: Game): Judged<readonly Sound[]> =>
     },
     { value: [], faults: [] },
   )
-
-export const worldOf = (game: Game, seq: number): WorldSnapshot => ({
-  seq,
-  level: game.level.name,
-  hunters: game.hunters,
-  eyes: game.eyes,
-  spiders: game.spiders,
-  chimes: game.chimes,
-  ledges: game.ledges.map((ledge) => ({ state: ledge.state, timer: ledge.timer })),
-  stones: game.stones,
-  walls: game.walls.map((wall) => ({ state: wall.state, timer: wall.timer })),
-})
 
 interface Opened {
   ledges: readonly Ledge[]
@@ -247,12 +222,15 @@ export const takeWorld = (game: Game, snapshot: WorldSnapshot, last: number): Ju
   }
 }
 
-const finish = (game: Game, partner: Partner | undefined): Game => {
+const finish = (game: Game): Game => {
   if (game.status !== 'home') return game
   const result = runOperation(party, 'finish_level', {
     home: true,
-    partner_home: partner?.pose.home ?? false,
-    partner_present: partner?.present ?? false,
+    partners: partnersOf(game).map((partner) => ({
+      present: partner.present,
+      alive: partner.pose.alive,
+      home: partner.pose.home,
+    })),
   })
   if (!result.ok) return faulted(game, [faultOf('finish_level', result.failures)])
   return result.output === 'finished'
@@ -263,12 +241,7 @@ const finish = (game: Game, partner: Partner | undefined): Game => {
 const followPartner = (game: Game, partner: Partner, dt: number): Judged<Partner> => {
   const silentFor = partner.silentFor + dt
   const heard = runOperation(party, 'hear_partner', { silent_for: silentFor })
-  const body = bodyOfPose(partner.pose)
-  const shown = revealAfter(
-    touchedByWave(centerOf(body), game.waves, game.time, dt),
-    partner.revealed,
-    dt,
-  )
+  const shown = revealPartner(game, partner, dt)
   return {
     value: {
       ...partner,
@@ -282,18 +255,16 @@ const followPartner = (game: Game, partner: Partner, dt: number): Judged<Partner
 
 export const partnerTurn = (before: Game, dt: number): Game => {
   const game = footed(before)
-  const partner = game.party?.partner
-  if (partner === undefined) return finish(game, undefined)
-  const followed = followPartner(game, partner, dt)
-  return finish(faulted(withPartner(game, followed.value), followed.faults), followed.value)
-}
-
-export const partnerBody = (game: Game): { body: Player; shown: number } | undefined => {
-  const partner = game.party?.partner
-  const playing = partner?.present === true && partner.pose.alive && !partner.pose.home
-  return playing
-    ? { body: bodyOfPose(partner.pose), shown: Math.min(1, partner.revealed / revealTime) }
-    : undefined
+  const followed = partnersOf(game).map((partner) => followPartner(game, partner, dt))
+  return finish(
+    faulted(
+      withPartners(
+        game,
+        followed.map((item) => item.value),
+      ),
+      followed.flatMap((item) => item.faults),
+    ),
+  )
 }
 
 export const followLevel = (

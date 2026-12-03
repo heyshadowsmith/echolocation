@@ -220,22 +220,32 @@ Its rules apply: read `AGENTS.md` before you change code.
 
 ## Play together
 
-Two devices can play one cavern together.
-Each person types a name, and the other device shows that name above their wanderer.
+Up to four devices can play one cavern together.
+Each person types a name, and the other devices show that name above their wanderer.
+Each player has a seat in the room, and each seat has its color.
+All devices show a player in the same color.
+
 One person selects **Play together**, then **Host a game**, and starts to play at once.
-While the host waits, a chip in the corner shows the room code, and a tap copies the link.
-The menu also has the code and a button that copies the link.
+While no partner is here, a chip in the corner shows the room code, and a tap copies the link.
+The menu also has the code, the number of players and a button that copies the link.
 
-The other person opens the link, or selects **Play together** and types the code.
-The guest starts at the last footing of the host, in the cavern of the host.
+The others open the link, or select **Play together** and type the code.
+Each guest takes the first free seat, and starts beside the host in the cavern of the host.
+A fifth device gets the message that the room is full.
 
-After a death, a wanderer comes back at the last footing of its partner.
-If the partner is dead, at the threshold or gone, the wanderer comes back at the start.
+After a death, a wanderer comes back beside the partner who is nearest to the exit.
+That partner must be here and alive, and not at the threshold.
+With no such partner, the wanderer comes back at the start.
+A level ends when each living partner who is here is at the threshold.
+
+When a guest leaves, the others play on.
+When the host leaves or goes silent, the room ends, and each guest plays on alone.
 
 The devices connect directly with WebRTC, through [PeerJS](https://peerjs.com).
 They find each other through the free public PeerJS server.
-The host runs the creatures, the ledges and the chimes, and sends a snapshot to the guest 20 times a second.
-Each device runs its own wanderer and sends its pose and its sounds to the other device.
+Each guest connects to the host, and the host passes the poses and the sounds of each guest to the other guests.
+The host runs the creatures, the ledges and the chimes, and sends a snapshot to each guest 20 times a second.
+Each device runs its own wanderer and sends its pose and its sounds to the host.
 
 To test on one computer, run a local PeerJS server and build with `VITE_PEER_HOST` and `VITE_PEER_PORT`.
 
