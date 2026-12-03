@@ -24,6 +24,7 @@ const sound = v.object({
   verb,
   surface: v.picklist(['stone', 'moss', 'air'] as const),
   intensity: finite,
+  echo: v.exactOptional(v.boolean()),
 })
 
 const pose = v.object({
@@ -123,6 +124,8 @@ const message = v.variant('kind', [
       spiders: v.array(spider),
       chimes: v.array(chime),
       ledges: v.array(ledge),
+      stones: v.array(v.object({ ...point, found: v.boolean(), revealed: finite })),
+      walls: v.array(v.boolean()),
     }),
   }),
   v.object({ kind: v.literal('advance'), depth: finite, won: v.boolean() }),

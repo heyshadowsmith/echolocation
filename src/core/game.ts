@@ -4,6 +4,7 @@ import { createEye } from './eyes'
 import { createHunter } from './hunters'
 import { createLedges } from './ledges'
 import { createPlayer } from './player'
+import { createStones, createWalls } from './secrets'
 import { violationsOf } from './faults'
 import { createSpider } from './spiders'
 import { emitSound } from './sounds'
@@ -24,6 +25,8 @@ export const createGame = (level: Level, deaths: number, spawn: Point = level.sp
       eyes: level.eyes.map((spot) => createEye(spot)),
       spiders: level.spiders.map((spot) => createSpider(spot)),
       ledges: createLedges(level),
+      stones: createStones(level),
+      walls: createWalls(level),
       pebbles: [],
       chimes: level.chimes.map((spot) => ({ ...spot, remaining: 0, pulseTimer: 0, revealed: 0 })),
       waves: [],

@@ -2,7 +2,7 @@ manifest:
   namespace: echolocation
   domain: acoustics
   description: How far each sound carries, and what a touch of a surface, a creature or the exit does to the wanderer
-  version: 0.7.0
+  version: 0.8.0
 
 definitions:
   verb:
@@ -21,7 +21,7 @@ definitions:
     description: The acoustic material of a part of a cavern
     type: string
     rules:
-      - enum: [stone, moss, hazard, chime, exit]
+      - enum: [stone, moss, hazard, chime, exit, hollow]
 
   contact_material:
     description: A thing that the player can touch
@@ -120,6 +120,19 @@ definitions:
     properties: [verb]
     rules:
       - required: [verb]
+
+  listener:
+    description: A thing that can react to a sound
+    type: string
+    rules:
+      - enum: [hunter, spider, chime, wall]
+
+  heed_request:
+    description: A sound, and a thing that it reaches
+    type: object
+    properties: [verb, listener]
+    rules:
+      - required: [verb, listener]
 
   resonance:
     description: The chime sends sonar pulses for a time
@@ -282,3 +295,14 @@ operations:
     input: ink_request
     output:
       - ink: [only_moss_is_dull]
+
+  heed_sound:
+    description: >-
+      Decide if a thing reacts to a sound that reaches it.
+      A hunter heeds every sound, also the roll of an eye, so an eye can pull a hunter away.
+      Everything else ignores the roll of an eye
+    input: heed_request
+    output:
+      - heeds:
+          when: input.listener == 'hunter' || input.verb != 'roll'
+      - ignores: otherwise

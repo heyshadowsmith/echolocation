@@ -3,7 +3,7 @@ import type { Key } from '@/core/types'
 import type { Mixer } from './mixer'
 
 export interface Pad {
-  update: (key: Key) => void
+  update: (key: Key, stones: number) => void
 }
 
 const chordSeconds = grid * 8 * chordBeats
@@ -110,8 +110,13 @@ const createBus = (mixer: Mixer): Bus => {
   return { low: filter, choir: createChoir(mixer, vowel) }
 }
 
-const playChord = (mixer: Mixer, bus: Bus, key: Key, chord: { bar: number; at: number }) => {
-  const degrees = chordAt(chord.bar, key)
+const playChord = (
+  mixer: Mixer,
+  bus: Bus,
+  key: Key,
+  chord: { bar: number; at: number; stones: number },
+) => {
+  const degrees = chordAt(chord.bar, key, chord.stones)
   const root = degrees[0] as number
   const bass = startVoice(
     mixer,
@@ -148,7 +153,7 @@ export const createPad = (mixer: Mixer): Pad => {
     voices: [] as readonly GainNode[],
   }
   return {
-    update: (key) => {
+    update: (key, stones) => {
       const now = mixer.context.currentTime
       const changed =
         state.key !== undefined && (state.key.root !== key.root || state.key.mode !== key.mode)
@@ -159,7 +164,7 @@ export const createPad = (mixer: Mixer): Pad => {
       }
       state.key = key
       if (now + 0.2 < state.next) return
-      state.voices = playChord(mixer, bus, key, { bar: state.bar, at: state.next })
+      state.voices = playChord(mixer, bus, key, { bar: state.bar, at: state.next, stones })
       state.bar += 1
       state.next += chordSeconds
     },

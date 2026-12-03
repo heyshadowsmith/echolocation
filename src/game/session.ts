@@ -29,6 +29,7 @@ export interface SessionView {
   deaths: number
   status: Game['status'] | 'won'
   violations: number
+  stones: { found: number; total: number }
 }
 
 export interface Session {
@@ -75,6 +76,10 @@ const publish = (state: State, report: Report) => {
     deaths: state.game.deaths,
     status: state.won ? 'won' : state.game.status,
     violations: state.violations,
+    stones: {
+      found: state.game.stones.filter((stone) => stone.found).length,
+      total: state.game.stones.length,
+    },
   })
 }
 

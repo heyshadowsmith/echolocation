@@ -2,7 +2,7 @@ manifest:
   namespace: echolocation
   domain: cavern
   description: How a cavern is built from chunks, the key of each depth, the checks of each piece, and crumbling ledges
-  version: 0.3.0
+  version: 0.4.0
 
 definitions:
   depth:
@@ -75,6 +75,12 @@ definitions:
             tower,
             well,
             crumble,
+            cache,
+            den,
+            bridge,
+            lure,
+            hall,
+            dark,
           ]
 
   mode_name:
@@ -90,11 +96,12 @@ definitions:
       - enum: [whole, cracking, fallen]
 
   chunk_request:
-    description: The depth and the place of a chunk, and a random pick
+    description: The depth of a cavern, how many chunks it has, the place of a chunk, and a random pick
     type: object
-    properties: [depth, index, pick]
+    properties: [depth, count, index, pick]
     rules:
-      - required: [depth, index, pick]
+      - required: [depth, count, index, pick]
+      - places_a_chunk_in_the_cavern
 
   chunk:
     description: The kind of chunk at this place
@@ -150,8 +157,25 @@ definitions:
       - nests: count
       - spiders: count
       - chimes: count
+      - stones: count
+      - walls: count
     rules:
-      - required: [kind, depth, index, gaps, rises, spans, hunters, eyes, nests, spiders, chimes]
+      - required:
+          [
+            kind,
+            depth,
+            index,
+            gaps,
+            rises,
+            spans,
+            hunters,
+            eyes,
+            nests,
+            spiders,
+            chimes,
+            stones,
+            walls,
+          ]
       - one_span_for_each_step
 
   fair:
@@ -186,19 +210,67 @@ definitions:
     rules:
       - required: [state, timer, cracked, collapsed, restored]
 
+  sound_verb:
+    description: What made a sound
+    type: string
+    rules:
+      - enum: [footstep, landing, tap, clap, pebble, chime, roll, flap, cry, crack]
+
+  distance:
+    description: A distance in pixels
+    type: number
+    rules:
+      - minimum: 0
+
+  wall_request:
+    description: A sound, its reach, and how far a hollow wall is from it
+    type: object
+    properties:
+      - verb: sound_verb
+      - radius: distance
+      - distance: distance
+    rules:
+      - required: [verb, radius, distance]
+
+  stone_request:
+    description: An echo stone, if it was found already, and if a living wanderer touches it
+    type: object
+    properties:
+      - found: flag
+      - touching: flag
+      - alive: flag
+    rules:
+      - required: [found, touching, alive]
+
 rules:
   one_span_for_each_step:
     description: Each step of a chunk has a gap, a rise and a span
     rule: size(self.gaps) == size(self.rises) && size(self.rises) == size(self.spans)
     failure_message: Each step needs a gap, a rise and a span
 
+  places_a_chunk_in_the_cavern:
+    description: A cavern has at least 3 chunks, and each chunk has a place in it
+    rule: self.count >= 3 && self.index < self.count
+    failure_message: A cavern needs at least 3 chunks, and the chunk must be one of them
+
   opens_gently:
     description: >-
-      The first chunk of a cavern is never a hunter, an eye, a chasm, a ledge, a shaft, a tower or a well. Hunters, chime gauntlets, wells and crumbling bridges start at an early depth, and towers deeper
+      Hunters, chime gauntlets, wells and crumbling bridges start at an early depth.
+      Towers, and the rooms that combine a hunter with something else, start deeper
     parameters: { early: depth, deep: depth }
     rule: >-
-      !(input.index == 0 && output.kind in ['hunter', 'eye', 'chasm', 'ledge', 'shaft', 'tower', 'well']) && !(input.depth < early && output.kind in ['hunter', 'gauntlet', 'well', 'crumble']) && !(input.depth < deep && output.kind == 'tower')
-    failure_message: This kind of chunk cannot come at this depth or place
+      !(input.depth < early && output.kind in ['hunter', 'gauntlet', 'well', 'crumble'])
+      && !(input.depth < deep && output.kind in ['tower', 'den', 'bridge', 'lure'])
+    failure_message: This kind of chunk cannot come at this depth
+
+  paces_the_level:
+    description: >-
+      A cavern opens and ends with a calm chunk. The chunk before the last is its peak, and only the peak is a signature room:
+      a hunter, a tower, a well, a den, a bridge over a hunter, a lure, an echo hall or a dark run
+    rule: >-
+      ((input.index != 0 && input.index != input.count - 1) || output.kind in ['run', 'pit', 'stones', 'moss', 'descend', 'climb'])
+      && ((input.index == input.count - 2) == (output.kind in ['hunter', 'tower', 'well', 'den', 'bridge', 'lure', 'hall', 'dark']))
+    failure_message: A cavern must open and end calm, with one signature room as its peak just before the end
 
   drops_a_semitone_each_depth:
     description: Each depth drops the key one semitone, and the mode is minor, Dorian or Phrygian
@@ -212,7 +284,7 @@ rules:
       A chasm is 200 to 212 wide and flat, for a jump and a flap.
       A ledge rises at most 120, for a jump and a flap.
       A shaft or a well rises at most 270, and a tower 390, for wall jumps.
-      Each gap of a crumbling bridge with the ledge after it is at least 155, one full running jump, so a jump never overshoots
+      Each gap of a crumbling bridge, alone or over a hunter, with the ledge after it is at least 155, one full running jump, so a jump never overshoots
     rule: >-
       input.gaps.all(gap, gap >= 0.0)
       && (input.kind in ['chasm', 'ledge', 'shaft', 'tower', 'well']
@@ -223,19 +295,23 @@ rules:
       && (input.kind != 'ledge' || input.rises.all(rise, rise <= 120.0))
       && (!(input.kind in ['shaft', 'well']) || (input.rises.all(rise, rise <= 270.0) && input.gaps.all(gap, gap <= 130.0)))
       && (input.kind != 'tower' || (input.rises.all(rise, rise <= 390.0) && input.gaps.all(gap, gap <= 130.0)))
-      && (input.kind != 'crumble' || input.gaps.all(i, gap, gap + input.spans[i] >= 155.0))
+      && (!(input.kind in ['crumble', 'bridge']) || input.gaps.all(i, gap, gap + input.spans[i] >= 155.0))
     failure_message: A gap or a rise of this chunk is out of reach
   places_creatures_by_kind:
     description: >-
-      Only a hunter corridor has hunters, and from depth 2. Only an eye floor has eyes.
-      A nest eye comes only from depth 3. Only a shaft, a tower or a well has spiders, and from depth 3.
-      Only a chime gauntlet has chimes
+      Only a hunter corridor, a den, a bridge over a hunter or a lure has hunters, and from depth 2. Only an eye floor or a den has eyes.
+      A nest eye comes only from depth 3. Only a shaft, a tower or a well has spiders, and from depth 3, and a well from depth 3 always has one.
+      Only a chime gauntlet has chimes. Only a cache has an echo stone, behind a hollow wall
     rule: >-
-      (input.hunters == 0 || (input.kind == 'hunter' && input.depth >= 2))
-      && (input.eyes == 0 || input.kind == 'eye')
+      (input.hunters == 0 || (input.kind in ['hunter', 'den', 'bridge', 'lure'] && input.depth >= 2))
+      && (input.eyes == 0 || input.kind in ['eye', 'den'])
       && (input.nests == 0 || (input.kind == 'eye' && input.depth >= 3))
       && (input.spiders == 0 || (input.kind in ['shaft', 'tower', 'well'] && input.depth >= 3))
+      && (input.kind != 'well' || input.depth < 3 || input.spiders > 0)
       && (input.chimes == 0 || input.kind == 'gauntlet')
+      && (input.stones == 0 || input.kind == 'cache')
+      && (input.kind != 'cache' || (input.stones == 1 && input.walls == 1))
+      && (input.walls == 0 || input.kind == 'cache')
       && output.kind == input.kind
     failure_message: A creature or a chime is in the wrong chunk or too shallow
 
@@ -268,7 +344,7 @@ operations:
     description: Choose the kind of a chunk for its depth and its place in the cavern
     input: chunk_request
     output:
-      - chunk: [opens_gently: { early: 2, deep: 3 }]
+      - chunk: [opens_gently: { early: 2, deep: 3 }, paces_the_level]
 
   count_chunks:
     description: Give the number of chunks of a cavern at a depth
@@ -319,3 +395,19 @@ operations:
           value: ledge
           when: otherwise
           rules: [comes_back]
+
+  break_wall:
+    description: Decide if a sound breaks a hollow wall. A clap or a pebble breaks a hollow wall that its ripple reaches
+    input: wall_request
+    output:
+      - breaks:
+          when: input.verb in ['clap', 'pebble'] && input.distance <= input.radius
+      - holds: otherwise
+
+  touch_stone:
+    description: Decide if an echo stone is found. A living wanderer finds a stone that it touches, and a found stone stays found
+    input: stone_request
+    output:
+      - found:
+          when: input.found || (input.touching && input.alive)
+      - hidden: otherwise

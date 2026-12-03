@@ -45,49 +45,32 @@ describe('level heights', () => {
 })
 
 describe('chunkKind', () => {
-  const kinds = (depth: number) =>
+  const places = (depth: number) => Array.from({ length: chunkCount(depth) }, (_, index) => index)
+  const kinds = (depth: number, at: (count: number) => readonly number[] = places) =>
     new Set(
-      seeds.flatMap((seed) =>
-        [0, 1, 2, 3, 4, 5, 6, 7].map((index) => chunkKind(seed, depth, index)),
-      ),
+      seeds.flatMap((seed) => at(chunkCount(depth)).map((index) => chunkKind(seed, depth, index))),
     )
+  const calm = new Set(['run', 'pit', 'stones', 'moss', 'descend', 'climb'])
 
   it('keeps hunters, chime gauntlets, towers, wells and crumbling bridges out of the first depth', () => {
     expect(kinds(1)).toStrictEqual(
-      new Set([
-        'run',
-        'pit',
-        'stones',
-        'moss',
-        'eye',
-        'descend',
-        'climb',
-        'chasm',
-        'ledge',
-        'shaft',
-      ]),
+      new Set([...calm, 'eye', 'chasm', 'ledge', 'shaft', 'cache', 'hall', 'dark']),
     )
   })
 
-  it('uses each kind of chunk deeper down', () => {
-    expect(kinds(6)).toStrictEqual(
-      new Set([
-        'run',
-        'pit',
-        'stones',
-        'moss',
-        'gauntlet',
-        'hunter',
-        'eye',
-        'descend',
-        'climb',
-        'chasm',
-        'ledge',
-        'shaft',
-        'tower',
-        'well',
-        'crumble',
-      ]),
+  it('opens and ends each cavern with a calm chunk', () => {
+    expect([kinds(6, () => [0]), kinds(6, (count) => [count - 1])]).toStrictEqual([calm, calm])
+  })
+
+  it('makes the chunk before the last a signature room, deeper down', () => {
+    expect(kinds(6, (count) => [count - 2])).toStrictEqual(
+      new Set(['hunter', 'tower', 'well', 'den', 'bridge', 'lure', 'hall', 'dark']),
+    )
+  })
+
+  it('builds up between the calm start and the peak', () => {
+    expect(kinds(6, (count) => places(6).slice(1, count - 2))).toStrictEqual(
+      new Set([...calm, 'gauntlet', 'eye', 'chasm', 'ledge', 'shaft', 'crumble', 'cache']),
     )
   })
 

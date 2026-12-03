@@ -64,7 +64,7 @@ export const progressionOf = (key: Key): readonly number[] => tunings.progressio
 
 export const chordOf = (degree: number): readonly number[] => [degree, degree + 2, degree + 4]
 
-export const chordAt = (bar: number, key: Key): readonly number[] => {
-  const result = runOperation(echoes, 'chord_at', { bar, mode_name: key.mode })
+export const chordAt = (bar: number, key: Key, stones = 0): readonly number[] => {
+  const result = runOperation(echoes, 'chord_at', { bar, mode_name: key.mode, stones })
   return result.ok ? result.value.degrees : chordOf(0)
 }

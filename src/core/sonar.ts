@@ -18,6 +18,7 @@ interface SurfaceHit extends RayHit {
 export interface Emission extends Point {
   radius: number
   time: number
+  dark: boolean
 }
 
 const nearestHit = (
@@ -38,8 +39,8 @@ interface InkPlan {
   lasts: number
 }
 
-const planInk = (radius: number): Judged<InkPlan> => {
-  const result = runOperation(echoes, 'plan_ink', { radius })
+const planInk = (radius: number, dark = false): Judged<InkPlan> => {
+  const result = runOperation(echoes, 'plan_ink', { radius, dark })
   return result.ok
     ? { value: result.value, faults: [] }
     : {
@@ -146,7 +147,7 @@ export const sonarStrokes = (
   platforms: readonly Platform[],
   emission: Emission,
 ): Judged<readonly Stroke[]> => {
-  const plan = planInk(emission.radius)
+  const plan = planInk(emission.radius, emission.dark)
   const count = plan.value.rays
   const traces = Array.from({ length: count }, (_, index) => {
     const angle = (index / count) * Math.PI * 2

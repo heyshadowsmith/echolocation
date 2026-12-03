@@ -2,20 +2,21 @@ Feature: Plan ink, measure danger, light the exit and fade waves
 
   Scenario Outline: A sound casts rays, and its ink lasts
     When I run "plan_ink" with:
-      | radius   |
-      | <radius> |
+      | radius   | dark   |
+      | <radius> | <dark> |
     Then the output is "ink_plan"
 
     Examples:
-      | radius |
-      | 10     |
-      | 300    |
-      | 5000   |
+      | radius | dark  |
+      | 10     | false |
+      | 300    | false |
+      | 5000   | false |
+      | 300    | true  |
 
   Scenario: An ink request needs a radius above 0
     When I run "plan_ink" with:
-      | radius |
-      | 0      |
+      | radius | dark  |
+      | 0      | false |
     Then the input is rejected by "exclusiveMinimum" of "radius"
 
   Scenario Outline: An ink plan needs a count of rays from 0
@@ -102,3 +103,22 @@ Feature: Plan ink, measure danger, light the exit and fade waves
       | front | radius | margin |
       | 360   | 300    | 60     |
     Then the output is "faded"
+
+  Scenario: A sound in an echo hall comes back from across the hall
+    When I run "echo_sound" with:
+      | inside | echo  | x   | left | right |
+      | true   | false | 250 | 100  | 800   |
+    Then the output is "returns":
+      | x   |
+      | 650 |
+
+  Scenario Outline: A sound outside a hall, or an echo, does not come back
+    When I run "echo_sound" with:
+      | inside   | echo   | x   | left | right |
+      | <inside> | <echo> | 250 | 100  | 800   |
+    Then the output is "fades"
+
+    Examples:
+      | inside | echo  |
+      | false  | false |
+      | true   | true  |

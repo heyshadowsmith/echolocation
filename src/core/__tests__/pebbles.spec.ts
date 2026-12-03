@@ -111,7 +111,7 @@ describe('bounce sounds', () => {
   it('paints the surface that each bounce hits', () => {
     const dark = sounds.filter((sound) => {
       const radius = 90 + 240 * sound.intensity
-      return sonarStrokes(room, { ...sound, radius, time: 0 }).value.every(
+      return sonarStrokes(room, { ...sound, radius, time: 0, dark: false }).value.every(
         (stroke) =>
           Math.hypot((stroke.x1 + stroke.x2) / 2 - sound.x, (stroke.y1 + stroke.y2) / 2 - sound.y) >
           40,

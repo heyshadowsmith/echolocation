@@ -206,6 +206,19 @@ const swish = (
   burst(mixer, near(mixer, sound.wet), { filter: 'bandpass', ...sound })
 }
 
+const swishes = {
+  jump: { frequency: 700, length: 0.12, peak: 0.12, wet: 0.1 },
+  throw: { frequency: 1500, length: 0.09, peak: 0.18, wet: 0.2 },
+} as const
+
+const sparkle = (mixer: Mixer) => {
+  const out = near(mixer, 0.5)
+  const at = beat(mixer)
+  for (const [step, degree] of [7, 9, 11, 14].entries()) {
+    marimba(mixer, out, { at: at + step * 0.09, degree, peak: 0.16 })
+  }
+}
+
 export const playEvent = (mixer: Mixer, event: GameEvent, listener: Point) => {
   switch (event.kind) {
     case 'sound': {
@@ -229,15 +242,17 @@ export const playEvent = (mixer: Mixer, event: GameEvent, listener: Point) => {
       calm(mixer, event, listener)
       return
     }
-    case 'jump': {
-      swish(mixer, { frequency: 700, length: 0.12, peak: 0.12, wet: 0.1 })
+    case 'jump':
+    case 'throw': {
+      swish(mixer, swishes[event.kind])
       return
     }
-    case 'throw': {
-      swish(mixer, { frequency: 1500, length: 0.09, peak: 0.18, wet: 0.2 })
+    case 'found': {
+      sparkle(mixer)
       return
     }
     case 'slain':
+    case 'opened':
     case 'collapse':
     case 'skitter': {
       playWorld(mixer, event, listener)

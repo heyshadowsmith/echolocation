@@ -2,7 +2,7 @@ manifest:
   namespace: echolocation
   domain: echoes
   description: The music of the echoes, the ink of the sonar, danger, the glow of the exit and ridges, and the view at the threshold
-  version: 0.4.0
+  version: 0.5.0
 
 definitions:
   degree:
@@ -252,11 +252,14 @@ definitions:
       - required: [at]
 
   chord_request:
-    description: A bar and the mode of the key
+    description: A bar, the mode of the key, and how many echo stones the wanderer found in the cavern
     type: object
-    properties: [bar, mode_name]
+    properties:
+      - bar
+      - mode_name
+      - stones: count
     rules:
-      - required: [bar, mode_name]
+      - required: [bar, mode_name, stones]
 
   chord:
     description: The steps of the chord of the bar
@@ -280,12 +283,35 @@ definitions:
       - required: [slots]
 
   ink_request:
-    description: A sound that paints ink
+    description: A sound that paints ink, and if it was made in a dark run
     type: object
     properties:
       - radius: radius
+      - dark: flag
     rules:
-      - required: [radius]
+      - required: [radius, dark]
+
+  hall_sound:
+    description: >-
+      A sound, if it is an echo already, if it was made in an echo hall,
+      and where the sound and the left and right ends of the hall are across the cavern
+    type: object
+    properties:
+      - inside: flag
+      - echo: flag
+      - x: place
+      - left: place
+      - right: place
+    rules:
+      - required: [inside, echo, x, left, right]
+
+  echo_return:
+    description: Where across the cavern the echo comes back
+    type: object
+    properties:
+      - x: place
+    rules:
+      - required: [x]
 
   ink_plan:
     description: How many rays a sound casts, and how long its ink lasts
@@ -423,9 +449,12 @@ rules:
     rule: output.at >= input.time - 0.000001
     failure_message: A note must not play before its time
   follows_the_progression:
-    description: Each bar plays a triad
-    rule: size(output.degrees) == 3 && output.degrees[1] == output.degrees[0] + 2 && output.degrees[2] == output.degrees[0] + 4
-    failure_message: A chord must be a triad
+    description: >-
+      Each bar plays a triad, and each echo stone that the wanderer found stacks one more third on it, up to 4
+    rule: >-
+      size(output.degrees) == 3 + math.least(input.stones, 4)
+      && output.degrees.all(i, degree, i == 0 || degree == output.degrees[i - 1] + 2)
+    failure_message: A chord must be a triad with a third for each found stone, up to 4
   rings_in_order:
     description: >-
       The echo rings some of the steps of the grid that a stroke falls on, the first ones, in time order
@@ -469,6 +498,14 @@ rules:
       A sound casts rays, and its ink lasts for a while
     rule: output.rays > 0 && output.lasts > 0.0
     failure_message: A sound must cast rays, and its ink must last
+  fades_fast_in_the_dark:
+    description: The ink of a sound made in a dark run lasts less than a second
+    rule: '!input.dark || output.lasts < 1.0'
+    failure_message: The ink of a dark run must fade in less than a second
+  comes_back_from_the_far_side:
+    description: An echo comes back from the place across the hall from its sound
+    rule: output.x == input.left + input.right - input.x
+    failure_message: An echo must come back from across the hall
   rises_with_the_nearest_threat:
     description: >-
       The music is calm with no threat, and tense while a hunter charges or searches or a spider rushes
@@ -548,7 +585,7 @@ operations:
     description: Give how many rays a sound casts, and how long its ink lasts
     input: ink_request
     output:
-      - ink_plan: [casts_rays_for_its_size]
+      - ink_plan: [casts_rays_for_its_size, fades_fast_in_the_dark]
 
   measure_danger:
     description: Give how tense the music is from the threats around the player
@@ -580,3 +617,15 @@ operations:
     input: hit_gaps
     output:
       - joins: [joins_near_hits]
+
+  echo_sound:
+    description: >-
+      Decide if a sound comes back as an echo. A sound made in an echo hall comes back once,
+      from across the hall, and an echo does not come back again
+    input: hall_sound
+    output:
+      - returns:
+          value: echo_return
+          when: input.inside && !input.echo
+          rules: [comes_back_from_the_far_side]
+      - fades: otherwise

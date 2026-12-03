@@ -35,3 +35,35 @@ Feature: Strike a Resonance Chime
       | duration |
       | -1       |
     Then the value is rejected by "minimum" of "duration"
+
+  Scenario Outline: A hunter heeds every sound, also the roll of an eye
+    When I run "heed_sound" with:
+      | verb   | listener |
+      | <verb> | hunter   |
+    Then the output is "heeds"
+
+    Examples:
+      | verb     |
+      | roll     |
+      | footstep |
+      | clap     |
+
+  Scenario Outline: Everything else heeds every sound but the roll of an eye
+    When I run "heed_sound" with:
+      | verb   | listener   |
+      | <verb> | <listener> |
+    Then the output is "<output>"
+
+    Examples:
+      | verb   | listener | output  |
+      | roll   | spider   | ignores |
+      | roll   | chime    | ignores |
+      | roll   | wall     | ignores |
+      | clap   | spider   | heeds   |
+      | pebble | chime    | heeds   |
+
+  Scenario: A listener must be a known thing
+    When I run "heed_sound" with:
+      | verb | listener |
+      | clap | bat      |
+    Then the input is rejected by "enum" of "listener"

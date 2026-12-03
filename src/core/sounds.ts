@@ -4,6 +4,8 @@ import { centerOf, distance } from './geometry'
 import { echoNotes } from './music'
 import { violationsOf } from './faults'
 import { keptStrokes, sonarStrokes, waveSpeed } from './sonar'
+import { echoOf, inDark } from './rooms'
+import { wallBreaks } from './secrets'
 import { spiderCenter } from './spiders'
 import type { Game, GameEvent, Pending, Point, Sound, SoundVerb } from './types'
 
@@ -44,6 +46,13 @@ const listen = (
   return [ear.alarm(arrival(game, sound, ear.center), target)]
 }
 
+type Listener = 'hunter' | 'spider' | 'chime'
+
+const heeds = (sound: Sound, listener: Listener): boolean => {
+  const result = runOperation(acoustics, 'heed_sound', { verb: sound.verb, listener })
+  return result.ok && result.output === 'heeds'
+}
+
 const hunterAlerts = (game: Game, sound: Sound, radius: number): readonly (Pending | GameEvent)[] =>
   game.hunters.flatMap((hunter, index) =>
     listen(game, sound, radius, {
@@ -78,16 +87,27 @@ const isPending = (item: Pending | GameEvent): item is Pending => 'at' in item
 
 const isEvent = (item: Pending | GameEvent): item is GameEvent => !('at' in item)
 
+const heededBy = <T>(
+  sound: Sound,
+  listener: Listener,
+  react: (heard: Sound) => readonly T[],
+): readonly T[] => (heeds(sound, listener) ? react(sound) : [])
+
+const reactionsTo = (
+  game: Game,
+  sound: Sound,
+  radius: number,
+): readonly (Pending | GameEvent)[] => [
+  ...heededBy(sound, 'hunter', (heard) => hunterAlerts(game, heard, radius)),
+  ...heededBy(sound, 'spider', (heard) => spiderAlerts(game, heard, radius)),
+  ...heededBy(sound, 'chime', (heard) => chimeStrikes(game, heard, radius)),
+  ...wallBreaks(game, sound, { radius, at: (wall) => arrival(game, sound, wall) }),
+  ...echoOf(game, sound),
+]
+
 const ripple = (game: Game, sound: Sound, radius: number): Game => {
-  const emission = { x: sound.x, y: sound.y, radius, time: game.time }
-  const reactions =
-    sound.verb === 'roll'
-      ? []
-      : [
-          ...hunterAlerts(game, sound, radius),
-          ...spiderAlerts(game, sound, radius),
-          ...chimeStrikes(game, sound, radius),
-        ]
+  const emission = { x: sound.x, y: sound.y, radius, time: game.time, dark: inDark(game, sound) }
+  const reactions = reactionsTo(game, sound, radius)
   const sonar = sonarStrokes(game.level.platforms, emission)
   const painted = sonar.value.map((stroke) => ({ ...stroke, verb: sound.verb }))
   const notes = echoNotes(painted, game.time, game.level.key)

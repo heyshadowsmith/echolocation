@@ -95,7 +95,8 @@ export const createSynth = (): Synth => {
       for (const event of game.events) playEvent(engine.mixer, event, listener)
       if (game.events.some((event) => event.kind === 'jump')) jumpNote(engine, game)
       ringChimes(engine.chimes, game, listener)
-      engine.ambience.update(game.player, game.level.key)
+      const stones = game.stones.filter((stone) => stone.found).length
+      engine.ambience.update(game.player, game.level.key, stones)
       engine.score.update(game)
     },
   }

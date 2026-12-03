@@ -49,19 +49,19 @@ Feature: Place notes on the scale, the beat and the chords
       | -1   |
     Then the input is rejected by "minimum" of "seconds"
 
-  Scenario Outline: Each bar plays a triad
+  Scenario Outline: Each bar plays a triad, and each found echo stone stacks a third on it, up to 4
     When I run "chord_at" with:
-      | bar   | mode_name |
-      | <bar> | <mode>    |
+      | bar   | mode_name | stones   |
+      | <bar> | <mode>    | <stones> |
     Then the output is "chord"
 
     Examples:
-      | bar | mode      |
-      | 0   | minor     |
-      | 5   | dorian    |
-      | -1  | phrygian  |
-      | 2   | lydian    |
-      | 3   | wholetone |
+      | bar | mode      | stones |
+      | 0   | minor     | 0      |
+      | 5   | dorian    | 1      |
+      | -1  | phrygian  | 2      |
+      | 2   | lydian    | 4      |
+      | 3   | wholetone | 9      |
 
   Scenario Outline: An echo rings the first 8 steps of the grid, in order
     When I run "order_echoes" with:

@@ -81,6 +81,9 @@ const remember = (anim: Anim, event: GameEvent, game: Game) => {
   if (event.kind === 'collapse') {
     anim.rubble = [...anim.rubble, { x: event.x, y: event.y, w: event.w, at }]
   }
+  if (event.kind === 'opened') {
+    anim.rubble = [...anim.rubble, { x: event.x - 10, y: event.y + event.h, w: 40, at }]
+  }
   if (event.kind === 'slain') {
     anim.remains = [...anim.remains, { x: event.x, y: event.y, creature: event.creature, at }]
   }

@@ -19,10 +19,11 @@ import type {
   Platform,
   Point,
   Sound,
+  Wall,
   WorldSnapshot,
 } from './types'
 
-export const protocolVersion = 2
+export const protocolVersion = 3
 
 const room = promises.roomCode
 
@@ -168,13 +169,21 @@ export const worldOf = (game: Game, seq: number): WorldSnapshot => ({
   spiders: game.spiders,
   chimes: game.chimes,
   ledges: game.ledges.map((ledge) => ({ state: ledge.state, timer: ledge.timer })),
+  stones: game.stones,
+  walls: game.walls.map((wall) => wall.open),
 })
 
-const platformsWith = (game: Game, ledges: readonly Ledge[]): readonly Platform[] => {
+interface Opened {
+  ledges: readonly Ledge[]
+  walls: readonly Wall[]
+}
+
+const platformsWith = (game: Game, opened: Opened): readonly Platform[] => {
   const crumbling = new Set(game.ledges.map((ledge) => ledge.platform))
+  const gone = new Set(opened.walls.filter((wall) => wall.open).map((wall) => wall.platform))
   return [
-    ...game.level.platforms.filter((platform) => !crumbling.has(platform)),
-    ...ledges.filter((ledge) => ledge.state !== 'fallen').map((ledge) => ledge.platform),
+    ...game.level.platforms.filter((platform) => !crumbling.has(platform) && !gone.has(platform)),
+    ...opened.ledges.filter((ledge) => ledge.state !== 'fallen').map((ledge) => ledge.platform),
   ]
 }
 
@@ -187,6 +196,7 @@ export const takeWorld = (game: Game, snapshot: WorldSnapshot, last: number): Ju
   if (!result.ok) return { value: game, faults: [faultOf('accept_world', result.failures)] }
   if (result.output === 'stale') return { value: game, faults: [] }
   const ledges = game.ledges.map((ledge, index) => ({ ...ledge, ...snapshot.ledges[index] }))
+  const walls = game.walls.map((wall, index) => ({ ...wall, open: snapshot.walls[index] === true }))
   return {
     value: {
       ...game,
@@ -194,8 +204,10 @@ export const takeWorld = (game: Game, snapshot: WorldSnapshot, last: number): Ju
       eyes: snapshot.eyes,
       spiders: snapshot.spiders,
       chimes: snapshot.chimes,
+      stones: snapshot.stones.length === game.stones.length ? snapshot.stones : game.stones,
       ledges,
-      level: { ...game.level, platforms: platformsWith(game, ledges) },
+      walls,
+      level: { ...game.level, platforms: platformsWith(game, { ledges, walls }) },
     },
     faults: [],
   }

@@ -9,32 +9,24 @@ import { tunings } from './cavern.tunings'
 const { chunks, ledge } = tunings
 const { earlyDepth: early, deepDepth: deep } = promises
 
-const weightsFor = (depth: number, index: number): readonly (readonly [ChunkKind, number])[] => {
-  const hard = Math.min(1, depth / 5)
-  const later = index > 0
-  return [
-    ['run', 3],
-    ['pit', 3],
-    ['stones', 2 + hard * 2],
-    ['moss', 1.5],
-    ['gauntlet', depth >= early ? 1 + hard : 0],
-    ['hunter', depth >= early && later ? 1 + depth * 0.3 : 0],
-    ['eye', later ? 1.4 : 0],
-    ['descend', 2.4],
-    ['climb', 1.2],
-    ['chasm', later ? 1.2 : 0],
-    ['ledge', later ? 1.2 : 0],
-    ['shaft', later ? 1 : 0],
-    ['tower', depth >= deep && later ? 0.8 : 0],
-    ['well', depth >= early && later ? 0.8 : 0],
-    ['crumble', depth >= early ? 1 : 0],
-  ]
-}
+const kinds = Object.keys(tunings.weights) as readonly ChunkKind[]
+const among = (list: readonly string[], kind: ChunkKind): boolean => list.includes(kind)
 
-const pickFrom = (weights: readonly (readonly [ChunkKind, number])[], pick: number): ChunkKind => {
-  const target = pick * weights.reduce((sum, [, weight]) => sum + weight, 0)
-  return weights.reduce<{ kind: ChunkKind; sum: number }>(
-    (state, [kind, weight]) => (state.sum <= target ? { kind, sum: state.sum + weight } : state),
+const opened = (kind: ChunkKind, depth: number): boolean =>
+  !(depth < early && among(promises.earlyKinds, kind)) &&
+  !(depth < deep && among(promises.deepKinds, kind))
+
+const fits = (kind: ChunkKind, index: number, count: number): boolean =>
+  index === 0 || index === count - 1
+    ? among(promises.calmKinds, kind)
+    : (index === count - 2) === among(promises.peakKinds, kind)
+
+const pickFrom = (choices: readonly ChunkKind[], pick: number): ChunkKind => {
+  const total = choices.reduce((sum, kind) => sum + tunings.weights[kind], 0)
+  const target = pick * total
+  return choices.reduce<{ kind: ChunkKind; sum: number }>(
+    (state, kind) =>
+      state.sum <= target ? { kind, sum: state.sum + tunings.weights[kind] } : state,
     { kind: 'run', sum: 0 },
   ).kind
 }
@@ -47,8 +39,13 @@ const modeOf = (pick: number): 'minor' | 'dorian' | 'phrygian' => {
 const quiet = { cracked: false, collapsed: false, restored: false }
 
 export const cavern = {
-  choose_chunk: ({ depth, index, pick }) =>
-    answer('chunk', { kind: pickFrom(weightsFor(depth, index), pick) }),
+  choose_chunk: ({ depth, count, index, pick }) =>
+    answer('chunk', {
+      kind: pickFrom(
+        kinds.filter((kind) => opened(kind, depth) && fits(kind, index, count)),
+        pick,
+      ),
+    }),
 
   count_chunks: ({ depth }) =>
     answer('chunk_count', { chunks: Math.min(chunks.most, chunks.first + depth) }),
@@ -94,4 +91,10 @@ export const cavern = {
       }
     }
   },
+
+  break_wall: (input) =>
+    choose('break_wall', input) === 'breaks' ? answer('breaks') : answer('holds'),
+
+  touch_stone: (input) =>
+    choose('touch_stone', input) === 'found' ? answer('found') : answer('hidden'),
 } satisfies DomainCore
