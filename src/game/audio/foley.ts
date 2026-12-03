@@ -3,7 +3,7 @@ import { grid } from '@/core/music'
 import type { GameEvent, Point } from '@/core/types'
 import { placeAt, placementOf, type Mixer } from './mixer'
 import { playFanfare } from './fanfare'
-import { crackle, playWorld } from './rocks'
+import { crackle, isWorldEvent, playWorld } from './rocks'
 import { beat, bowed, felt, marimba, playNote } from './instruments'
 import { burst, tone } from './voices'
 
@@ -220,6 +220,10 @@ const sparkle = (mixer: Mixer) => {
 }
 
 export const playEvent = (mixer: Mixer, event: GameEvent, listener: Point) => {
+  if (isWorldEvent(event)) {
+    playWorld(mixer, event, listener)
+    return
+  }
   switch (event.kind) {
     case 'sound': {
       playSound(mixer, event, listener)
@@ -249,13 +253,6 @@ export const playEvent = (mixer: Mixer, event: GameEvent, listener: Point) => {
     }
     case 'found': {
       sparkle(mixer)
-      return
-    }
-    case 'slain':
-    case 'opened':
-    case 'collapse':
-    case 'skitter': {
-      playWorld(mixer, event, listener)
       return
     }
     case 'death':

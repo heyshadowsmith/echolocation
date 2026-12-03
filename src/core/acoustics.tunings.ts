@@ -19,5 +19,6 @@ export const tunings = {
     chime: '#00F0FF',
     exit: '#FFD166',
     hollow: '#C9A66B',
+    crystal: '#BFE9FF',
   },
 } as const

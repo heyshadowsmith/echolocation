@@ -23,6 +23,16 @@ export interface Rubble {
 
 export const rubbleLife = 1.2
 
+export interface Shatter {
+  x: number
+  y: number
+  w: number
+  h: number
+  at: number
+}
+
+export const shardLife = 1.1
+
 const poseDelay = 0.15
 
 export interface Anim {
@@ -38,6 +48,8 @@ export interface Anim {
   flap: Moment
   remains: readonly Remains[]
   rubble: readonly Rubble[]
+  struck: readonly Shatter[]
+  shards: readonly Shatter[]
   lastVx: number
   lastTime: number
 }
@@ -57,6 +69,8 @@ export const createAnim = (): Anim => ({
   flap: never,
   remains: [],
   rubble: [],
+  struck: [],
+  shards: [],
   lastVx: 0,
   lastTime: 0,
 })
@@ -81,8 +95,11 @@ const remember = (anim: Anim, event: GameEvent, game: Game) => {
   if (event.kind === 'collapse') {
     anim.rubble = [...anim.rubble, { x: event.x, y: event.y, w: event.w, at }]
   }
+  if (event.kind === 'struck') {
+    anim.struck = [...anim.struck, { x: event.x, y: event.y, w: event.w, h: event.h, at }]
+  }
   if (event.kind === 'opened') {
-    anim.rubble = [...anim.rubble, { x: event.x - 10, y: event.y + event.h, w: 40, at }]
+    anim.shards = [...anim.shards, { x: event.x, y: event.y, w: event.w, h: event.h, at }]
   }
   if (event.kind === 'slain') {
     anim.remains = [...anim.remains, { x: event.x, y: event.y, creature: event.creature, at }]
@@ -120,6 +137,8 @@ export const stepAnim = (anim: Anim, game: Game, dt: number) => {
   if (player.grounded && game.time - anim.flip.at > 0.1) anim.flip = never
   anim.remains = anim.remains.filter((item) => game.time - item.at < remainsLife)
   anim.rubble = anim.rubble.filter((item) => game.time - item.at < rubbleLife)
+  anim.struck = anim.struck.filter((item) => game.time - item.at < 5)
+  anim.shards = anim.shards.filter((item) => game.time - item.at < shardLife)
   anim.lastVx = player.vx
   anim.lastTime = game.time
 }

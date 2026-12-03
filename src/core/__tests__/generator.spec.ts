@@ -54,7 +54,18 @@ describe('chunkKind', () => {
 
   it('keeps hunters, chime gauntlets, towers, wells and crumbling bridges out of the first depth', () => {
     expect(kinds(1)).toStrictEqual(
-      new Set([...calm, 'eye', 'chasm', 'ledge', 'shaft', 'cache', 'hall', 'dark']),
+      new Set([
+        ...calm,
+        'eye',
+        'chasm',
+        'ledge',
+        'shaft',
+        'cache',
+        'fork',
+        'detour',
+        'hall',
+        'dark',
+      ]),
     )
   })
 
@@ -69,9 +80,34 @@ describe('chunkKind', () => {
   })
 
   it('builds up between the calm start and the peak', () => {
-    expect(kinds(6, (count) => places(6).slice(1, count - 2))).toStrictEqual(
-      new Set([...calm, 'gauntlet', 'eye', 'chasm', 'ledge', 'shaft', 'crumble', 'cache']),
+    const middle = (count: number) => Math.floor(count / 2)
+    expect(
+      kinds(6, (count) =>
+        places(6)
+          .slice(1, count - 2)
+          .filter((index) => index !== middle(count)),
+      ),
+    ).toStrictEqual(
+      new Set([
+        ...calm,
+        'gauntlet',
+        'eye',
+        'chasm',
+        'ledge',
+        'shaft',
+        'crumble',
+        'cache',
+        'fork',
+        'detour',
+      ]),
     )
+  })
+
+  it('puts an anchor room in the middle of each cavern from depth 2', () => {
+    expect([
+      kinds(6, (count) => [Math.floor(count / 2)]),
+      [...kinds(1)].some((kind) => ['cathedral', 'gallery'].includes(kind)),
+    ]).toStrictEqual([new Set(['cathedral', 'gallery']), false])
   })
 
   it('never starts a cavern with a hunter or an eye', () => {
@@ -167,7 +203,13 @@ describe('generateLevel', () => {
 
   it('reports a built chunk that is out of reach', () => {
     const wide = chasmChunk({ x: 0, y: 900 }, { seed: 5, hard: 0, height: 1300 })
-    const faults = checkPiece(wide, { kind: 'pit', depth: 3, index: 1, cursor: { x: 0, y: 900 } })
+    const faults = checkPiece(wide, {
+      kind: 'pit',
+      depth: 3,
+      index: 1,
+      cursor: { x: 0, y: 900 },
+      theme: 'stone',
+    })
     expect(faults.map((fault) => fault.split(':', 1)[0])).toStrictEqual(['check_chunk'])
   })
 
@@ -176,6 +218,8 @@ describe('generateLevel', () => {
     expect(shallow.faults.map((fault) => fault.split(':', 1)[0])).toStrictEqual([
       'count_chunks',
       'key_of_depth',
+      'theme_of_depth',
+      'choose_exit',
     ])
   })
 

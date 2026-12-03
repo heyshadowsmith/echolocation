@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { openWall, wallBreaks } from '../secrets'
+import { hitWall, wallBreaks } from '../secrets'
 import { emitSound } from '../sounds'
 import { tunings } from '../echoes.tunings'
-import type { Game, GameEvent, Sound } from '../types'
+import type { Game, GameEvent, Sound, Wall } from '../types'
 import { level, wall } from './room-level'
-import { eventKinds, fresh, idle, room, run } from './fixtures'
+import { collect, eventKinds, fresh, idle, room, run } from './fixtures'
 
 const game = fresh(level, 0)
 const sound = (verb: Sound['verb'], x: number, y = 480): Sound => ({
@@ -23,16 +23,55 @@ const faultsOf = (current: Game) =>
 const later = (current: Game, seconds: number) => run(current, idle, Math.round(seconds * 60))
 
 describe('hollow walls', () => {
-  it('break when the ripple of a clap reaches them, and stop blocking the way', () => {
-    const opened = later(emitSound(game, sound('clap', 400)), 0.5)
-    expect([opened.walls[0]?.open, opened.level.platforms.includes(wall)]).toStrictEqual([
+  it('shake when the ripple of a pebble reaches them, and still block the way', () => {
+    const struck = later(emitSound(game, sound('pebble', 400)), 0.3)
+    expect([struck.walls[0]?.state, struck.level.platforms.includes(wall)]).toStrictEqual([
+      'struck',
       true,
+    ])
+  })
+
+  it('shatter a moment after the hit, and stop blocking the way', () => {
+    const opened = later(emitSound(game, sound('pebble', 400)), 1)
+    expect([opened.walls[0]?.state, opened.level.platforms.includes(wall)]).toStrictEqual([
+      'open',
       false,
     ])
   })
 
+  it('take their ink with them when they shatter', () => {
+    const onWall = (current: Game) =>
+      current.strokes.filter(
+        (stroke) =>
+          stroke.mat === 'hollow' && stroke.x1 >= wall.x - 2 && stroke.x1 <= wall.x + wall.w + 2,
+      ).length
+    const lit = later(emitSound(game, sound('clap', 400)), 0.3)
+    const opened = later(emitSound(lit, sound('pebble', 400)), 1)
+    expect([onWall(lit) > 0, onWall(opened)]).toStrictEqual([true, 0])
+  })
+
+  it('mark the hit and the shatter once each', () => {
+    const kinds = collect(emitSound(game, sound('pebble', 400)), idle, 60).filter(
+      (kind) => kind === 'struck' || kind === 'opened',
+    )
+    expect(kinds).toStrictEqual(['struck', 'opened'])
+  })
+
   it('stand when a tap reaches them', () => {
-    expect(later(emitSound(game, sound('tap', 500)), 0.5).walls[0]?.open).toBe(false)
+    expect(later(emitSound(game, sound('tap', 500)), 0.5).walls[0]?.state).toBe('whole')
+  })
+
+  it('stand when a clap reaches them, and show again on the next clap', () => {
+    const lit = (current: Game) => current.strokes.some((stroke) => stroke.mat === 'hollow')
+    const first = later(emitSound(game, sound('clap', 400)), 0.5)
+    const faded = later(first, 30)
+    const again = later(emitSound(faded, sound('clap', 400)), 0.5)
+    expect([first.walls[0]?.state, lit(first), lit(faded), lit(again)]).toStrictEqual([
+      'whole',
+      true,
+      false,
+      true,
+    ])
   })
 
   it('report a sound that nobody knows', () => {
@@ -44,10 +83,24 @@ describe('hollow walls', () => {
   })
 })
 
-describe('opening a wall', () => {
-  it('changes nothing for a wall that is open already, or that is not there', () => {
-    const opened = openWall(game, 0)
-    expect([openWall(opened, 0), openWall(game, 5)]).toStrictEqual([opened, game])
+describe('a wall in a state that nobody knows', () => {
+  it('reports a violation, and stays as it was', () => {
+    const broken = {
+      ...game,
+      walls: game.walls.map((item) => ({ ...item, state: 'molten' as Wall['state'] })),
+    }
+    const next = run(broken, idle, 1)
+    expect([next.walls[0]?.state, faultsOf(next).includes('shatter_wall')]).toStrictEqual([
+      'molten',
+      true,
+    ])
+  })
+})
+
+describe('hitting a wall', () => {
+  it('changes nothing for a wall that is not whole, or that is not there', () => {
+    const struck = run(hitWall(game, 0), idle, 1)
+    expect([hitWall(struck, 0), hitWall(game, 5)]).toStrictEqual([struck, game])
   })
 })
 

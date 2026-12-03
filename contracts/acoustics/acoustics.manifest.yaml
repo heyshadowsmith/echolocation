@@ -2,7 +2,7 @@ manifest:
   namespace: echolocation
   domain: acoustics
   description: How far each sound carries, and what a touch of a surface, a creature or the exit does to the wanderer
-  version: 0.8.0
+  version: 0.9.0
 
 definitions:
   verb:
@@ -21,7 +21,7 @@ definitions:
     description: The acoustic material of a part of a cavern
     type: string
     rules:
-      - enum: [stone, moss, hazard, chime, exit, hollow]
+      - enum: [stone, moss, hazard, chime, exit, hollow, crystal]
 
   contact_material:
     description: A thing that the player can touch
@@ -61,6 +61,10 @@ definitions:
 
   reflects:
     description: True when a sonar ray bounces off the material
+    type: boolean
+
+  lasting:
+    description: True when the ink of the material lasts far longer than other ink
     type: boolean
 
   sound_request:
@@ -190,9 +194,9 @@ definitions:
   ink:
     description: How a material shows when a sonar ray touches it
     type: object
-    properties: [color, reflects]
+    properties: [color, reflects, lasting]
     rules:
-      - required: [color, reflects]
+      - required: [color, reflects, lasting]
 
 rules:
   absorbed_by_moss:
@@ -240,6 +244,10 @@ rules:
     description: The ink of Velvet Moss does not reflect, and the ink of every other material does
     rule: output.reflects == (input.material != 'moss')
     failure_message: Only the ink of moss must not reflect
+  only_crystal_lasts:
+    description: The ink of crystal lasts far longer than other ink, so a crystal vein stays as a landmark
+    rule: output.lasting == (input.material == 'crystal')
+    failure_message: Only the ink of crystal must last
 
 operations:
   emit_sound:
@@ -294,7 +302,7 @@ operations:
     description: Give the ink of a material that a sonar ray touches
     input: ink_request
     output:
-      - ink: [only_moss_is_dull]
+      - ink: [only_moss_is_dull, only_crystal_lasts]
 
   heed_sound:
     description: >-

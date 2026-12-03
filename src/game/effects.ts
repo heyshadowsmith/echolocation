@@ -107,6 +107,8 @@ const burst = (fx: Effects, game: Game) => {
 const loud = (event: GameEvent): number => {
   if (event.kind === 'death') return 6
   if (event.kind === 'collapse' || event.kind === 'slain') return 4
+  if (event.kind === 'opened') return 1.2
+  if (event.kind === 'struck') return 0.6
   if (event.kind === 'sound' && event.radius >= 400) return 3
   return 0
 }
@@ -138,6 +140,16 @@ const lightRidges = (fx: Effects, game: Game, event: Extract<GameEvent, { kind: 
   if (result.output === 'lit') fx.glow = { born: game.time, strength: result.value.strength }
 }
 
+const wipeStains = (fx: Effects, wall: { x: number; y: number; w: number; h: number }) => {
+  for (const [key, stain] of fx.stains) {
+    const x = (stain.x1 + stain.x2) / 2
+    const y = (stain.y1 + stain.y2) / 2
+    const inside =
+      x >= wall.x - 2 && x <= wall.x + wall.w + 2 && y >= wall.y - 2 && y <= wall.y + wall.h + 2
+    if (inside) fx.stains.delete(key)
+  }
+}
+
 const remember = (fx: Effects, game: Game, event: GameEvent) => {
   const { player } = game
   if (event.kind === 'flap') burst(fx, game)
@@ -147,6 +159,7 @@ const remember = (fx: Effects, game: Game, event: GameEvent) => {
     fx.arcs.push({ x, y: player.y + player.h / 2, side, born: game.time })
   }
   if (event.kind === 'escape') fx.reveal = game.time
+  if (event.kind === 'opened') wipeStains(fx, event)
   if (event.kind === 'sound') lightRidges(fx, game, event)
   fx.shake = Math.max(fx.shake, loud(event))
 }

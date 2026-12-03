@@ -14,6 +14,7 @@ import { drawHunter } from './sprites/hunter'
 import { drawPlayer } from './sprites/player'
 import { partnerBody } from '@/core/together'
 import { drawRemains, drawRubble } from './sprites/remains'
+import { drawWalls } from './sprites/walls'
 import { drawSpider } from './sprites/spider'
 import { drawStones } from './sprites/stone'
 
@@ -129,7 +130,7 @@ export const render = (context: Context, game: Game, frame: Frame) => {
   const { camera } = frame
   context.setTransform(1, 0, 0, 1, 0, 0)
   context.globalAlpha = 1
-  context.fillStyle = depthTint(frame.depth)
+  context.fillStyle = depthTint(frame.depth, game.level.theme)
   context.fillRect(0, 0, camera.width, camera.height)
   drawFog(context, camera, caveLight(frame.fx, game.time))
   context.setTransform(
@@ -163,6 +164,12 @@ export const render = (context: Context, game: Game, frame: Frame) => {
   for (const spider of game.spiders) drawSpider(context, spider)
   drawRemains(context, frame.anim.remains, game.time)
   drawRubble(context, { rubble: frame.anim.rubble, ledges: game.ledges, time: game.time })
+  drawWalls(context, {
+    walls: game.walls,
+    struck: frame.anim.struck,
+    shards: frame.anim.shards,
+    time: game.time,
+  })
   drawTrails(context, frame.fx, game)
   drawPebbles(context, game)
   drawAim(context, game)

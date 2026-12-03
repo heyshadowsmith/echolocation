@@ -31,6 +31,7 @@ export const room: Level = {
   stones: [],
   halls: [],
   darks: [],
+  theme: 'stone',
   key: { root: 0, mode: 'minor' },
   exit: { x: 900, y: 415, w: 44, h: 85 },
   faults: [],

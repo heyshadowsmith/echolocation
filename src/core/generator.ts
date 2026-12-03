@@ -10,16 +10,27 @@ import {
   pitChunk,
   runChunk,
   stonesChunk,
-  level,
   type Cursor,
   type Piece,
   type Roll,
 } from './chunks'
 import { cavern } from './cavern'
+import { promises } from './cavern.promises'
 import { runOperation as runCavern, type ChunkKind } from './contracts/cavern/cavern.generated'
 import { faultOf, type Judged } from './faults'
 import { mix, unit } from './random'
 import { bridgeChunk, cacheChunk, darkChunk, denChunk, hallChunk, lureChunk } from './room-chunks'
+import {
+  cathedralChunk,
+  detourChunk,
+  downFinale,
+  forkChunk,
+  galleryChunk,
+  rightFinale,
+  upFinale,
+  type Finale,
+} from './shape-chunks'
+import { dress, type Theme } from './themes'
 import { crumbleChunk, shaftChunk, towerChunk, wellChunk } from './wall-chunks'
 import type { Key, Level, Platform } from './types'
 
@@ -56,7 +67,13 @@ const builders: Readonly<Record<ChunkKind, (cursor: Cursor, roll: Roll) => Piece
   lure: lureChunk,
   hall: hallChunk,
   dark: darkChunk,
+  fork: forkChunk,
+  detour: detourChunk,
+  cathedral: cathedralChunk,
+  gallery: galleryChunk,
 }
+
+const finales = { right: rightFinale, up: upFinale, down: downFinale } as const
 
 const kindOf = (
   seed: number,
@@ -87,19 +104,31 @@ const countOf = (depth: number): Judged<number> => {
 
 export const chunkCount = (depth: number): number => countOf(depth).value
 
-const adjectives = ['HOLLOW', 'WEEPING', 'SUNKEN', 'QUIET', 'BLIND', 'DRIPPING', 'BROKEN', 'DEEP']
+const adjectives: Readonly<Record<Theme, readonly string[]>> = {
+  stone: ['HOLLOW', 'WEEPING', 'SUNKEN', 'QUIET', 'BLIND', 'DRIPPING', 'BROKEN', 'DEEP'],
+  overgrown: ['OVERGROWN', 'TANGLED', 'MOSSY', 'ROOTED'],
+  crystal: ['CRYSTAL', 'GLITTERING', 'SHARD', 'GLASS'],
+}
 const nouns = ['VAULT', 'THROAT', 'GALLERY', 'WELL', 'NAVE', 'WARREN', 'CHAMBER', 'RIFT']
 
 const pickWord = (words: readonly string[], seed: number, salt: number): string =>
   words[Math.floor(unit(seed, salt) * words.length)] as string
 
-const finale = (
-  cursor: Cursor,
-  seed: number,
-): readonly [readonly Platform[], Level['exit'], number] => {
-  const y = level(cursor.y + unit(seed, 99) * 80 - 40)
-  const ledge: Platform = { x: cursor.x, y, w: 260, h: height - y, mat: 'stone' }
-  return [[ledge], { x: cursor.x + 170, y: y - 85, w: 44, h: 85 }, cursor.x + 260 + 30]
+const finale = (cursor: Cursor, seed: number, depth: number): Judged<Finale> => {
+  const roll: Roll = { seed: mix(seed, 99), hard: Math.min(1, depth / 5), height }
+  const result = runCavern(cavern, 'choose_exit', { depth, pick: unit(seed, 98) })
+  const way = result.ok ? result.value.direction : 'right'
+  return {
+    value: finales[way](cursor, roll),
+    faults: result.ok ? [] : [faultOf('choose_exit', result.failures)],
+  }
+}
+
+const themeOf = (depth: number): Judged<Theme> => {
+  const result = runCavern(cavern, 'theme_of_depth', { depth })
+  return result.ok
+    ? { value: result.value.theme, faults: [] }
+    : { value: 'stone', faults: [faultOf('theme_of_depth', result.failures)] }
 }
 
 const keyOf = (seed: number, depth: number): Judged<Key> => {
@@ -133,6 +162,7 @@ interface Placed {
   depth: number
   index: number
   cursor: Cursor
+  theme: Theme
 }
 
 export const checkPiece = (piece: Piece, placed: Placed): readonly string[] => {
@@ -151,6 +181,9 @@ export const checkPiece = (piece: Piece, placed: Placed): readonly string[] => {
     chimes: piece.chimes.length,
     stones: piece.stones.length,
     walls: piece.walls.length,
+    theme: placed.theme,
+    stone_floors: piece.path.filter((platform) => platform.mat === 'stone').length,
+    crystals: piece.platforms.filter((platform) => platform.mat === 'crystal').length,
   })
   return result.ok ? [] : [faultOf('check_chunk', result.failures)]
 }
@@ -166,23 +199,33 @@ export const generateLevel = (seed: number, depth: number): Level => {
   const hard = Math.min(1, depth / 5)
   const count = countOf(depth)
   const key = keyOf(levelSeed, depth)
+  const theme = themeOf(depth)
   const { pieces, cursor, faults } = Array.from({ length: count.value }).reduce<Built>(
     (built, _, index) => {
       const roll: Roll = { seed: mix(levelSeed, index + 1), hard, height }
       const kind = kindOf(levelSeed, depth, { index, count: count.value })
-      const next = builders[kind.value](built.cursor, roll)
-      const checked = checkPiece(next, { kind: kind.value, depth, index, cursor: built.cursor })
+      const raw = builders[kind.value](built.cursor, roll)
+      const calm = (promises.calmKinds as readonly string[]).includes(raw.became ?? kind.value)
+      const next = dress(raw, theme.value, calm)
+      const checked = checkPiece(next, {
+        kind: kind.value,
+        depth,
+        index,
+        cursor: built.cursor,
+        theme: theme.value,
+      })
       return {
         pieces: [...built.pieces, next],
         cursor: next.end,
         faults: [...built.faults, ...kind.faults, ...checked],
       }
     },
-    { pieces: [], cursor: start, faults: [...count.faults, ...key.faults] },
+    { pieces: [], cursor: start, faults: [...count.faults, ...key.faults, ...theme.faults] },
   )
-  const [ledge, exit, width] = finale(cursor, levelSeed)
+  const ending = finale(cursor, levelSeed, depth)
+  const { exit, width } = ending.value
   return {
-    name: `DEPTH ${depth} · THE ${pickWord(adjectives, levelSeed, 1)} ${pickWord(nouns, levelSeed, 2)}`,
+    name: `DEPTH ${depth} · THE ${pickWord(adjectives[theme.value], levelSeed, 1)} ${pickWord(nouns, levelSeed, 2)}`,
     width,
     height,
     spawn: { x: 80, y: start.y - 30 },
@@ -190,7 +233,7 @@ export const generateLevel = (seed: number, depth: number): Level => {
       ...bounds(width, height),
       { x: 30, y: start.y, w: start.x - 30, h: height - start.y, mat: 'stone' },
       ...pieces.flatMap((item) => item.platforms),
-      ...ledge,
+      ...ending.value.platforms,
     ],
     chimes: pieces.flatMap((item) => item.chimes),
     enemies: pieces.flatMap((item) => item.enemies),
@@ -199,8 +242,9 @@ export const generateLevel = (seed: number, depth: number): Level => {
     stones: pieces.flatMap((item) => item.stones),
     halls: pieces.flatMap((item) => item.halls),
     darks: pieces.flatMap((item) => item.darks),
+    theme: theme.value,
     key: key.value,
     exit,
-    faults,
+    faults: [...faults, ...ending.faults],
   }
 }

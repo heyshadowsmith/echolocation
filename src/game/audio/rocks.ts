@@ -48,7 +48,32 @@ const skitter = (mixer: Mixer, at: Point, listener: Point) => {
   }
 }
 
-type WorldEvent = Extract<GameEvent, { kind: 'slain' | 'collapse' | 'skitter' | 'opened' }>
+const thud = (mixer: Mixer, at: Point, listener: Point) => {
+  const out = placeAt(mixer, placementOf(at, listener, 0.6))
+  burst(mixer, out, { filter: 'lowpass', frequency: 160, length: 0.2, peak: 0.22 })
+  crackle(mixer, out, 0.3)
+}
+
+const shatter = (mixer: Mixer, at: Point, listener: Point) => {
+  const out = placeAt(mixer, placementOf(at, listener, 0.8))
+  for (const step of [0, 1, 2, 3, 4, 5]) {
+    burst(mixer, out, {
+      filter: 'bandpass',
+      frequency: 2600 + (step % 4) * 900,
+      length: 0.04,
+      peak: 0.12 - step * 0.012,
+      delay: step * 0.03 + (step % 3) * 0.012,
+      offset: step / 6,
+    })
+  }
+}
+
+const worldKinds = ['slain', 'collapse', 'skitter', 'opened', 'struck'] as const
+
+type WorldEvent = Extract<GameEvent, { kind: (typeof worldKinds)[number] }>
+
+export const isWorldEvent = (event: GameEvent): event is WorldEvent =>
+  (worldKinds as readonly string[]).includes(event.kind)
 
 export const playWorld = (mixer: Mixer, event: WorldEvent, listener: Point) => {
   switch (event.kind) {
@@ -56,8 +81,12 @@ export const playWorld = (mixer: Mixer, event: WorldEvent, listener: Point) => {
       playCry(mixer, event, listener)
       return
     }
+    case 'struck': {
+      thud(mixer, { x: event.x, y: event.y + event.h / 2 }, listener)
+      return
+    }
     case 'opened': {
-      collapse(mixer, { x: event.x, y: event.y + event.h / 2 }, listener)
+      shatter(mixer, { x: event.x, y: event.y + event.h / 2 }, listener)
       return
     }
     case 'collapse': {

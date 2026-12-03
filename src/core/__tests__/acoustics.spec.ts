@@ -29,16 +29,23 @@ describe('acoustics through the contract', () => {
 
 describe('ink', () => {
   it('gives each material the ink of the contract', () => {
-    expect([inkOf('stone'), inkOf('moss')]).toStrictEqual([
-      { color: '#F5F5F5', reflects: true },
-      { color: '#3A5A40', reflects: false },
+    expect([
+      inkOf('stone'),
+      inkOf('moss'),
+      inkOf('hollow').color,
+      inkOf('crystal').lasting,
+    ]).toStrictEqual([
+      { color: '#F5F5F5', reflects: true, lasting: false },
+      { color: '#3A5A40', reflects: false, lasting: false },
+      '#C9A66B',
+      true,
     ])
   })
 
   it('falls back to white ink for an unknown material', () => {
     expect([inkOf('glass' as InkMaterial), inkSignatures(['glass' as InkMaterial])]).toStrictEqual([
-      { color: '#F5F5F5', reflects: true },
-      { glass: { color: '#F5F5F5', reflects: true } },
+      { color: '#F5F5F5', reflects: true, lasting: false },
+      { glass: { color: '#F5F5F5', reflects: true, lasting: false } },
     ])
   })
 })

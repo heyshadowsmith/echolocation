@@ -125,7 +125,9 @@ const message = v.variant('kind', [
       chimes: v.array(chime),
       ledges: v.array(ledge),
       stones: v.array(v.object({ ...point, found: v.boolean(), revealed: finite })),
-      walls: v.array(v.boolean()),
+      walls: v.array(
+        v.object({ state: v.picklist(['whole', 'struck', 'open'] as const), timer: finite }),
+      ),
     }),
   }),
   v.object({ kind: v.literal('advance'), depth: finite, won: v.boolean() }),

@@ -103,11 +103,21 @@ const shades = [
   [11, 6, 18],
 ] as const
 
-export const depthTint = (depth: number): string => {
+const themeTints = {
+  stone: [0, 0, 0],
+  overgrown: [0, 7, 1],
+  crystal: [2, 7, 14],
+} as const
+
+export const depthTint = (depth: number, theme: keyof typeof themeTints = 'stone'): string => {
   const progress = Math.min(1, Math.max(0, (depth - 1) / 11)) * (shades.length - 1)
   const low = shades[Math.floor(progress)] ?? shades[0]
   const high = shades[Math.min(shades.length - 1, Math.floor(progress) + 1)] ?? low
   const mix = progress - Math.floor(progress)
-  const channel = (index: 0 | 1 | 2) => Math.round(low[index] + (high[index] - low[index]) * mix)
+  const channel = (index: 0 | 1 | 2) =>
+    Math.max(
+      0,
+      Math.round(low[index] + (high[index] - low[index]) * mix + themeTints[theme][index]),
+    )
   return `rgb(${channel(0)}, ${channel(1)}, ${channel(2)})`
 }

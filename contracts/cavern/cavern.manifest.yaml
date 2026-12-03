@@ -1,8 +1,8 @@
 manifest:
   namespace: echolocation
   domain: cavern
-  description: How a cavern is built from chunks, the key of each depth, the checks of each piece, and crumbling ledges
-  version: 0.4.0
+  description: How a cavern is built from chunks, the key of each depth, the checks of each piece, crumbling ledges and hollow walls
+  version: 0.5.0
 
 definitions:
   depth:
@@ -81,7 +81,53 @@ definitions:
             lure,
             hall,
             dark,
+            fork,
+            detour,
+            cathedral,
+            gallery,
           ]
+
+  theme:
+    description: The theme of a cavern, which changes its materials
+    type: string
+    rules:
+      - enum: [stone, overgrown, crystal]
+
+  theme_request:
+    description: The depth of a cavern
+    type: object
+    properties: [depth]
+    rules:
+      - required: [depth]
+
+  cavern_theme:
+    description: The theme of a cavern
+    type: object
+    properties:
+      - theme: theme
+    rules:
+      - required: [theme]
+
+  direction:
+    description: The way to the exit at the end of a cavern
+    type: string
+    rules:
+      - enum: [right, up, down]
+
+  exit_request:
+    description: The depth of a cavern and a random pick
+    type: object
+    properties: [depth, pick]
+    rules:
+      - required: [depth, pick]
+
+  exit_way:
+    description: The way to the exit of a cavern
+    type: object
+    properties:
+      - direction: direction
+    rules:
+      - required: [direction]
 
   mode_name:
     description: The mode of the key of a cavern
@@ -159,6 +205,9 @@ definitions:
       - chimes: count
       - stones: count
       - walls: count
+      - theme: theme
+      - stone_floors: count
+      - crystals: count
     rules:
       - required:
           [
@@ -175,6 +224,9 @@ definitions:
             chimes,
             stones,
             walls,
+            theme,
+            stone_floors,
+            crystals,
           ]
       - one_span_for_each_step
 
@@ -232,6 +284,35 @@ definitions:
     rules:
       - required: [verb, radius, distance]
 
+  wall_state:
+    description: The state of a hollow wall
+    type: string
+    rules:
+      - enum: [whole, struck, open]
+
+  shatter_request:
+    description: A hollow wall, if a pebble hit it in this step, and one step of time
+    type: object
+    properties:
+      - state: wall_state
+      - hit: flag
+      - timer: seconds
+      - dt: step
+    rules:
+      - required: [state, hit, timer, dt]
+
+  wall_step:
+    description: The hollow wall after one step
+    type: object
+    properties:
+      - state: wall_state
+      - timer: seconds
+      - struck: flag
+      - shattered: flag
+      - wipes_ink: flag
+    rules:
+      - required: [state, timer, struck, shattered, wipes_ink]
+
   stone_request:
     description: An echo stone, if it was found already, and if a living wanderer touches it
     type: object
@@ -266,11 +347,13 @@ rules:
   paces_the_level:
     description: >-
       A cavern opens and ends with a calm chunk. The chunk before the last is its peak, and only the peak is a signature room:
-      a hunter, a tower, a well, a den, a bridge over a hunter, a lure, an echo hall or a dark run
+      a hunter, a tower, a well, a den, a bridge over a hunter, a lure, an echo hall or a dark run.
+      From depth 2, the middle chunk is an anchor room, a cathedral or a gallery, and no other chunk is one
     rule: >-
       ((input.index != 0 && input.index != input.count - 1) || output.kind in ['run', 'pit', 'stones', 'moss', 'descend', 'climb'])
       && ((input.index == input.count - 2) == (output.kind in ['hunter', 'tower', 'well', 'den', 'bridge', 'lure', 'hall', 'dark']))
-    failure_message: A cavern must open and end calm, with one signature room as its peak just before the end
+      && ((input.depth >= 2 && input.index == input.count / 2) == (output.kind in ['cathedral', 'gallery']))
+    failure_message: A cavern must open and end calm, with an anchor room in the middle from depth 2, and one signature room as its peak just before the end
 
   drops_a_semitone_each_depth:
     description: Each depth drops the key one semitone, and the mode is minor, Dorian or Phrygian
@@ -299,21 +382,43 @@ rules:
     failure_message: A gap or a rise of this chunk is out of reach
   places_creatures_by_kind:
     description: >-
-      Only a hunter corridor, a den, a bridge over a hunter or a lure has hunters, and from depth 2. Only an eye floor or a den has eyes.
+      Only a hunter corridor, a den, a bridge over a hunter or a lure has hunters, and from depth 2. Only an eye floor, a den or a fork has eyes.
       A nest eye comes only from depth 3. Only a shaft, a tower or a well has spiders, and from depth 3, and a well from depth 3 always has one.
-      Only a chime gauntlet has chimes. Only a cache has an echo stone, behind a hollow wall
+      Only a chime gauntlet has chimes. A cache has one echo stone behind a hollow wall, a detour hides one at its dead end,
+      and a gallery has three hollow walls with one echo stone behind them
     rule: >-
       (input.hunters == 0 || (input.kind in ['hunter', 'den', 'bridge', 'lure'] && input.depth >= 2))
-      && (input.eyes == 0 || input.kind in ['eye', 'den'])
+      && (input.eyes == 0 || input.kind in ['eye', 'den', 'fork'])
       && (input.nests == 0 || (input.kind == 'eye' && input.depth >= 3))
       && (input.spiders == 0 || (input.kind in ['shaft', 'tower', 'well'] && input.depth >= 3))
       && (input.kind != 'well' || input.depth < 3 || input.spiders > 0)
       && (input.chimes == 0 || input.kind == 'gauntlet')
-      && (input.stones == 0 || input.kind == 'cache')
+      && (input.stones == 0 || input.kind in ['cache', 'detour', 'gallery'])
       && (input.kind != 'cache' || (input.stones == 1 && input.walls == 1))
-      && (input.walls == 0 || input.kind == 'cache')
+      && (input.kind != 'detour' || (input.stones == 1 && input.walls == 0))
+      && (input.kind != 'gallery' || (input.stones == 1 && input.walls == 3))
+      && (input.walls == 0 || input.kind in ['cache', 'gallery'])
       && output.kind == input.kind
     failure_message: A creature or a chime is in the wrong chunk or too shallow
+
+  fits_the_theme:
+    description: >-
+      In an overgrown cavern, the floors of the calm chunks are moss.
+      In a crystal cavern, each chunk has a vein of crystal, and in no other cavern does a chunk have one
+    rule: >-
+      (input.theme != 'overgrown' || !(input.kind in ['run', 'pit', 'stones', 'moss', 'descend', 'climb']) || input.stone_floors == 0)
+      && ((input.theme == 'crystal') == (input.crystals > 0))
+    failure_message: The materials of this chunk do not fit the theme of its cavern
+
+  cycles_the_themes:
+    description: The themes come in turn with depth, from stone at depth 1, then overgrown, then crystal
+    rule: output.theme == ['stone', 'overgrown', 'crystal'][(input.depth - 1) % 3]
+    failure_message: The theme must come in turn with depth
+
+  opens_to_the_right_first:
+    description: The first cavern opens to the right. From depth 2, the exit can be up a climb or down a drop
+    rule: input.depth >= 2 || output.direction == 'right'
+    failure_message: The first cavern must open to the right
 
   marks_nothing:
     description: The ledge does not crack, collapse or come back in this step
@@ -339,6 +444,30 @@ rules:
     rule: output.state == 'whole' && output.timer == 0.0 && output.restored && !output.cracked && !output.collapsed
     failure_message: A ledge must come back whole
 
+  wall_marks_nothing:
+    description: The wall is not struck, does not shatter and keeps its ink in this step
+    rule: '!output.struck && !output.shattered && !output.wipes_ink'
+  takes_the_hit:
+    description: A whole wall that a pebble hits is struck, and it shakes for a moment before it shatters
+    rule: output.state == 'struck' && output.timer > 0.0 && output.struck && !output.shattered && !output.wipes_ink
+    failure_message: A wall must be struck, and shake for a moment before it shatters
+  stands_whole:
+    description: A whole wall that nothing hits stays whole
+    rule: output.state == 'whole' && wall_marks_nothing()
+    failure_message: A wall that nothing hits must stay whole
+  shakes_until_it_shatters:
+    description: A struck wall stays struck, and its time counts down by the step
+    rule: output.state == 'struck' && output.timer == input.timer - input.dt && wall_marks_nothing()
+    failure_message: A struck wall must stay struck and count down
+  shatters_when_its_time_is_over:
+    description: A struck wall shatters when its time is over, the way is open, and the ink of the wall goes at once
+    rule: output.state == 'open' && output.timer == 0.0 && output.shattered && output.wipes_ink && !output.struck
+    failure_message: A struck wall must shatter when its time is over, and its ink must go with it
+  stays_open:
+    description: An open wall stays open
+    rule: output.state == 'open' && wall_marks_nothing()
+    failure_message: An open wall must stay open
+
 operations:
   choose_chunk:
     description: Choose the kind of a chunk for its depth and its place in the cavern
@@ -362,7 +491,19 @@ operations:
     description: Check that a built chunk can be crossed, and that its creatures belong there
     input: check_request
     output:
-      - fair: [stays_in_reach, places_creatures_by_kind]
+      - fair: [stays_in_reach, places_creatures_by_kind, fits_the_theme]
+
+  theme_of_depth:
+    description: Give the theme of a cavern at a depth
+    input: theme_request
+    output:
+      - cavern_theme: [cycles_the_themes]
+
+  choose_exit:
+    description: Choose the way to the exit of a cavern
+    input: exit_request
+    output:
+      - exit_way: [opens_to_the_right_first]
 
   crumble_ledge:
     description: >-
@@ -397,12 +538,39 @@ operations:
           rules: [comes_back]
 
   break_wall:
-    description: Decide if a sound breaks a hollow wall. A clap or a pebble breaks a hollow wall that its ripple reaches
+    description: Decide if a sound breaks a hollow wall. Only a pebble breaks a hollow wall that its ripple reaches
     input: wall_request
     output:
       - breaks:
-          when: input.verb in ['clap', 'pebble'] && input.distance <= input.radius
+          when: input.verb == 'pebble' && input.distance <= input.radius
       - holds: otherwise
+
+  shatter_wall:
+    description: >-
+      Move a hollow wall on by one step.
+      A pebble strikes a whole wall, the wall shakes for a moment, then it shatters, its ink goes, and it stays open
+    input: shatter_request
+    output:
+      - struck:
+          value: wall_step
+          when: input.state == 'whole' && input.hit
+          rules: [takes_the_hit]
+      - stands:
+          value: wall_step
+          when: input.state == 'whole'
+          rules: [stands_whole]
+      - shakes:
+          value: wall_step
+          when: input.state == 'struck' && input.timer - input.dt > 0.0
+          rules: [shakes_until_it_shatters]
+      - shatters:
+          value: wall_step
+          when: input.state == 'struck'
+          rules: [shatters_when_its_time_is_over]
+      - stays_open:
+          value: wall_step
+          when: otherwise
+          rules: [stays_open]
 
   touch_stone:
     description: Decide if an echo stone is found. A living wanderer finds a stone that it touches, and a found stone stays found

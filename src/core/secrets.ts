@@ -5,14 +5,25 @@ import { faultOf, violationsOf } from './faults'
 import { overlaps } from './geometry'
 import { touchedByWave } from './hunters'
 import { bodiesOf } from './ledges'
-import type { Box, Game, GameEvent, Level, Pending, Platform, Sound, Stone, Wall } from './types'
+import type {
+  Box,
+  Game,
+  GameEvent,
+  Level,
+  Pending,
+  Platform,
+  Sound,
+  Stone,
+  Stroke,
+  Wall,
+} from './types'
 
 const stoneSize = 14
 
 export const createWalls = (level: Level): readonly Wall[] =>
   level.platforms
     .filter((platform) => platform.mat === 'hollow')
-    .map((platform) => ({ platform, open: false }))
+    .map((platform) => ({ platform, state: 'whole', timer: 0, hit: false }))
 
 export const createStones = (level: Level): readonly Stone[] =>
   level.stones.map((spot) => ({ ...spot, found: false, revealed: 0 }))
@@ -37,27 +48,81 @@ export const wallBreaks = (
     const faults: readonly (Pending | GameEvent)[] = result.ok
       ? []
       : violationsOf([faultOf('break_wall', result.failures)])
-    const breaks = result.ok && result.output === 'breaks' && !wall.open
+    const breaks = result.ok && result.output === 'breaks' && wall.state === 'whole'
     const pending: readonly Pending[] = breaks
       ? [{ kind: 'break', at: reach.at(wall.platform), wall: index }]
       : []
     return [...faults, ...pending]
   })
 
-const withoutPlatform = (game: Game, platform: Platform): Game => ({
+export const hitWall = (game: Game, index: number): Game => ({
   ...game,
-  level: { ...game.level, platforms: game.level.platforms.filter((item) => item !== platform) },
+  walls: game.walls.map((item, at) =>
+    at === index && item.state === 'whole' ? { ...item, hit: true } : item,
+  ),
 })
 
-export const openWall = (game: Game, index: number): Game => {
-  const wall = game.walls[index]
-  if (wall === undefined || wall.open) return game
-  const { x, y, h } = wall.platform
-  const event: GameEvent = { kind: 'opened', x, y, h }
+const marksOf = (wall: Wall, step: { struck: boolean; shattered: boolean }) => {
+  const { x, y, w, h } = wall.platform
+  return [
+    ...(step.struck ? [{ kind: 'struck', x, y, w, h } as const] : []),
+    ...(step.shattered ? [{ kind: 'opened', x, y, w, h } as const] : []),
+  ]
+}
+
+const stepWall = (wall: Wall, dt: number) => {
+  const result = runOperation(cavern, 'shatter_wall', {
+    state: wall.state,
+    hit: wall.hit,
+    timer: wall.timer,
+    dt,
+  })
+  if (!result.ok) {
+    return {
+      wall: { ...wall, hit: false },
+      events: violationsOf([faultOf('shatter_wall', result.failures)]),
+    }
+  }
+  const step = result.value
   return {
-    ...withoutPlatform(game, wall.platform),
-    walls: game.walls.map((item, at) => (at === index ? { ...item, open: true } : item)),
-    events: [...game.events, event],
+    wall: { ...wall, state: step.state, timer: step.timer, hit: false },
+    events: marksOf(wall, step),
+    wipes: step.wipes_ink,
+  }
+}
+
+const onWall = (stroke: Stroke, platform: Platform): boolean => {
+  const middle = { x: (stroke.x1 + stroke.x2) / 2, y: (stroke.y1 + stroke.y2) / 2 }
+  return (
+    stroke.mat === 'hollow' &&
+    middle.x >= platform.x - 2 &&
+    middle.x <= platform.x + platform.w + 2 &&
+    middle.y >= platform.y - 2 &&
+    middle.y <= platform.y + platform.h + 2
+  )
+}
+
+export const wipeInk = (
+  strokes: readonly Stroke[],
+  walls: readonly Platform[],
+): readonly Stroke[] =>
+  strokes.filter((stroke) => walls.every((platform) => !onWall(stroke, platform)))
+
+export const stepWalls = (game: Game, dt: number): Game => {
+  const steps = game.walls.map((wall) => stepWall(wall, dt))
+  const wiped = steps.filter((step) => step.wipes === true).map((step) => step.wall.platform)
+  const gone = new Set(
+    steps.filter((step) => step.wall.state === 'open').map((step) => step.wall.platform),
+  )
+  return {
+    ...game,
+    level: {
+      ...game.level,
+      platforms: game.level.platforms.filter((platform) => !gone.has(platform)),
+    },
+    walls: steps.map((step) => step.wall),
+    strokes: wipeInk(game.strokes, wiped),
+    events: [...game.events, ...steps.flatMap((step) => step.events)],
   }
 }
 

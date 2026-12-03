@@ -142,9 +142,37 @@ These rooms can be the peak:
 
 A cache hides an echo stone in a nook behind a hollow wall.
 A hollow wall shows in a dull gold ink.
-The ripple of a clap or a pebble breaks it.
+Only the ripple of a pebble breaks it.
+The pebble strikes the wall, and the wall shakes and cracks for a moment.
+Then it shatters into gold shards, and the way is open.
+
+A clap or a tap shows the wall, but the wall stays.
 A found stone stacks one more voice on the chords of the cavern, up to four.
 At the threshold, the view marks each stone that you missed, and a line shows how many you found.
+
+### Forks, detours and exits
+
+A fork splits the way in two.
+A row of stepping stones crosses high above, and an eye rolls along the floor below.
+Take the high route, or time the low route.
+
+A detour climbs back over the floor in steps, to a dead end high above the start of the chunk.
+An echo stone waits at the dead end.
+
+The first cavern opens to the right.
+From depth 2, the exit can also stand on top of a final climb, or at the bottom of a final drop.
+
+### Themes and anchor rooms
+
+Each depth has a theme, in turn: stone, then overgrown, then crystal.
+In an overgrown cavern, moss covers the floors of the calm chunks, so they are quiet.
+In a crystal cavern, each chunk has a crystal vein high above it.
+The ink of crystal lasts for a minute, so a vein stays as a landmark.
+Each theme also tints the dark, and gives its cavern a name to match.
+
+From depth 2, the middle chunk of each cavern is an anchor room.
+A cathedral is a wide echo hall under a high vault, with three pillars to climb over.
+A gallery has three nooks behind hollow walls, and only one of them hides an echo stone.
 
 ## How the code works
 
