@@ -142,7 +142,8 @@ These rooms can be the peak:
 
 A cache hides an echo stone in a nook behind a hollow wall.
 A hollow wall shows in a dull gold ink.
-The ripple of a clap or a pebble breaks it.
+Only the ripple of a pebble breaks it.
+A clap or a tap shows the wall, but the wall stays.
 A found stone stacks one more voice on the chords of the cavern, up to four.
 At the threshold, the view marks each stone that you missed, and a line shows how many you found.
 

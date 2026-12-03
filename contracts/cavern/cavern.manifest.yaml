@@ -485,11 +485,11 @@ operations:
           rules: [comes_back]
 
   break_wall:
-    description: Decide if a sound breaks a hollow wall. A clap or a pebble breaks a hollow wall that its ripple reaches
+    description: Decide if a sound breaks a hollow wall. Only a pebble breaks a hollow wall that its ripple reaches
     input: wall_request
     output:
       - breaks:
-          when: input.verb in ['clap', 'pebble'] && input.distance <= input.radius
+          when: input.verb == 'pebble' && input.distance <= input.radius
       - holds: otherwise
 
   touch_stone:

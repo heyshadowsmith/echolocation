@@ -23,8 +23,8 @@ const faultsOf = (current: Game) =>
 const later = (current: Game, seconds: number) => run(current, idle, Math.round(seconds * 60))
 
 describe('hollow walls', () => {
-  it('break when the ripple of a clap reaches them, and stop blocking the way', () => {
-    const opened = later(emitSound(game, sound('clap', 400)), 0.5)
+  it('break when the ripple of a pebble reaches them, and stop blocking the way', () => {
+    const opened = later(emitSound(game, sound('pebble', 400)), 0.5)
     expect([opened.walls[0]?.open, opened.level.platforms.includes(wall)]).toStrictEqual([
       true,
       false,
@@ -33,6 +33,19 @@ describe('hollow walls', () => {
 
   it('stand when a tap reaches them', () => {
     expect(later(emitSound(game, sound('tap', 500)), 0.5).walls[0]?.open).toBe(false)
+  })
+
+  it('stand when a clap reaches them, and show again on the next clap', () => {
+    const lit = (current: Game) => current.strokes.some((stroke) => stroke.mat === 'hollow')
+    const first = later(emitSound(game, sound('clap', 400)), 0.5)
+    const faded = later(first, 30)
+    const again = later(emitSound(faded, sound('clap', 400)), 0.5)
+    expect([first.walls[0]?.open, lit(first), lit(faded), lit(again)]).toStrictEqual([
+      false,
+      true,
+      false,
+      true,
+    ])
   })
 
   it('report a sound that nobody knows', () => {

@@ -1,6 +1,6 @@
 Feature: Hollow walls and echo stones
 
-  Scenario Outline: A clap or a pebble breaks a hollow wall that its ripple reaches
+  Scenario Outline: Only a pebble breaks a hollow wall that its ripple reaches
     When I run "break_wall" with:
       | verb   | radius | distance   |
       | <verb> | 300    | <distance> |
@@ -8,10 +8,10 @@ Feature: Hollow walls and echo stones
 
     Examples:
       | verb   | distance |
-      | clap   | 120      |
+      | pebble | 0        |
       | pebble | 300      |
 
-  Scenario Outline: Another sound, or a ripple that falls short, leaves a hollow wall standing
+  Scenario Outline: A clap, another sound, or a ripple that falls short, leaves a hollow wall standing
     When I run "break_wall" with:
       | verb   | radius | distance   |
       | <verb> | 300    | <distance> |
@@ -19,7 +19,8 @@ Feature: Hollow walls and echo stones
 
     Examples:
       | verb     | distance |
-      | clap     | 301      |
+      | pebble   | 301      |
+      | clap     | 0        |
       | tap      | 20       |
       | footstep | 0        |
 
