@@ -2,7 +2,7 @@ manifest:
   namespace: echolocation
   domain: echoes
   description: The music of the echoes, the ink of the sonar, danger, the glow of the exit and ridges, and the view at the threshold
-  version: 0.5.0
+  version: 0.6.0
 
 definitions:
   degree:
@@ -306,12 +306,51 @@ definitions:
       - required: [inside, echo, x, left, right]
 
   echo_return:
-    description: Where across the cavern the echo comes back
+    description: Where across the cavern the echo comes back, and how long after its sound
     type: object
     properties:
       - x: place
+      - delay: seconds
     rules:
-      - required: [x]
+      - required: [x, delay]
+
+  effect:
+    description: A short effect that the view shows after an event
+    type: string
+    rules:
+      - enum: [spark, arc, ring, stain, rubble, remains, shards, crack, flash]
+
+  effect_request:
+    description: An effect of the view
+    type: object
+    properties:
+      - effect: effect
+    rules:
+      - required: [effect]
+
+  effect_life:
+    description: How long an effect shows
+    type: object
+    properties:
+      - lasts: seconds
+    rules:
+      - required: [lasts]
+
+  game_status:
+    description: Where the wanderer is in a cavern
+    type: string
+    rules:
+      - enum: [playing, dead, escaped, home]
+
+  stone_sight:
+    description: An echo stone, if it was found, how long a wave still shows it, and where the wanderer is in the cavern
+    type: object
+    properties:
+      - found: flag
+      - revealed: seconds
+      - status: game_status
+    rules:
+      - required: [found, revealed, status]
 
   ink_plan:
     description: How many rays a sound casts, and how long its ink lasts
@@ -319,8 +358,9 @@ definitions:
     properties:
       - rays: count
       - lasts: seconds
+      - lasting: seconds
     rules:
-      - required: [rays, lasts]
+      - required: [rays, lasts, lasting]
 
   sweep_request:
     description: The farthest surface of the cave from the exit, in pixels
@@ -503,9 +543,17 @@ rules:
     rule: '!input.dark || output.lasts < 1.0'
     failure_message: The ink of a dark run must fade in less than a second
   comes_back_from_the_far_side:
-    description: An echo comes back from the place across the hall from its sound
-    rule: output.x == input.left + input.right - input.x
-    failure_message: An echo must come back from across the hall
+    description: An echo comes back from the place across the hall from its sound, a while after the sound
+    rule: output.x == input.left + input.right - input.x && output.delay > 0.0
+    failure_message: An echo must come back from across the hall, a while after its sound
+  lasting_ink_stays_longer:
+    description: The ink of a lasting material, for example crystal, stays longer than the ink of the sound
+    rule: output.lasting > output.lasts
+    failure_message: Lasting ink must stay longer than the ink of the sound
+  shows_for_a_while:
+    description: An effect shows for a while, then it goes
+    rule: output.lasts > 0.0
+    failure_message: An effect must show for a while
   rises_with_the_nearest_threat:
     description: >-
       The music is calm with no threat, and tense while a hunter charges or searches or a spider rushes
@@ -585,7 +633,7 @@ operations:
     description: Give how many rays a sound casts, and how long its ink lasts
     input: ink_request
     output:
-      - ink_plan: [casts_rays_for_its_size, fades_fast_in_the_dark]
+      - ink_plan: [casts_rays_for_its_size, fades_fast_in_the_dark, lasting_ink_stays_longer]
 
   measure_danger:
     description: Give how tense the music is from the threats around the player
@@ -629,3 +677,24 @@ operations:
           when: input.inside && !input.echo
           rules: [comes_back_from_the_far_side]
       - fades: otherwise
+
+  time_effect:
+    description: Give how long an effect of the view shows
+    input: effect_request
+    output:
+      - effect_life: [shows_for_a_while]
+
+  show_stone:
+    description: >-
+      Decide how the view shows an echo stone.
+      A found stone does not show. At the threshold, the view marks each stone that the wanderer missed.
+      In play, a stone shows while a wave reveals it
+    input: stone_sight
+    output:
+      - taken:
+          when: input.found
+      - missed:
+          when: input.status in ['escaped', 'home']
+      - glimpsed:
+          when: input.revealed > 0.0
+      - unseen: otherwise

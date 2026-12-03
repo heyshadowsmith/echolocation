@@ -1,7 +1,7 @@
-import { runOperation } from '@/core/contracts/echoes/echoes.generated'
+import { runOperation, type Effect } from '@/core/contracts/echoes/echoes.generated'
 import { echoes } from '@/core/echoes'
 import { noise } from '@/core/geometry'
-import type { Game, GameEvent, Platform, Stroke } from '@/core/types'
+import type { Game, GameEvent, Platform, Stone, Stroke } from '@/core/types'
 
 interface Drop {
   x: number
@@ -63,10 +63,6 @@ export const createEffects = (): Effects => ({
   lastTime: 0,
 })
 
-const sparkLife = 0.9
-const arcLife = 0.5
-const ringLife = 0.6
-const stainLife = 40
 const stainLimit = 600
 
 const random = (fx: Effects): number => {
@@ -115,6 +111,40 @@ const loud = (event: GameEvent): number => {
 
 const reported = (operation: string, failures: readonly { failure_message: string }[]) => {
   console.error(`${operation}: ${failures.map((failure) => failure.failure_message).join(', ')}`)
+}
+
+const lifeOf = (effect: Effect): number => {
+  const result = runOperation(echoes, 'time_effect', { effect })
+  if (result.ok) return result.value.lasts
+  reported('time_effect', result.failures)
+  return 1
+}
+
+export const effectTimes = {
+  sparkLife: lifeOf('spark'),
+  arcLife: lifeOf('arc'),
+  ringLife: lifeOf('ring'),
+  stainLife: lifeOf('stain'),
+  rubbleLife: lifeOf('rubble'),
+  remainsLife: lifeOf('remains'),
+  shardLife: lifeOf('shards'),
+  crackTime: lifeOf('crack'),
+  flashTime: lifeOf('flash'),
+}
+const { sparkLife, arcLife, ringLife } = effectTimes
+
+export const stoneSight = (
+  stone: Stone,
+  status: Game['status'],
+): 'taken' | 'missed' | 'glimpsed' | 'unseen' => {
+  const result = runOperation(echoes, 'show_stone', {
+    found: stone.found,
+    revealed: stone.revealed,
+    status,
+  })
+  if (result.ok) return result.output
+  reported('show_stone', result.failures)
+  return 'unseen'
 }
 
 export const caveLight = (fx: Effects, time: number): number => {
@@ -214,5 +244,3 @@ export const stepEffects = (fx: Effects, game: Game, dt: number) => {
   fx.shake *= Math.exp(-7 * dt)
   fx.lastTime = game.time
 }
-
-export const effectTimes = { sparkLife, arcLife, ringLife, stainLife }

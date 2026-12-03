@@ -1,6 +1,5 @@
 import { runOperation as runEchoes } from './contracts/echoes/echoes.generated'
 import { echoes } from './echoes'
-import { tunings } from './echoes.tunings'
 import { faultOf, violationsOf } from './faults'
 import type { Box, Game, GameEvent, Pending, Point, Sound } from './types'
 
@@ -29,5 +28,5 @@ export const echoOf = (game: Game, sound: Sound): readonly (Pending | GameEvent)
     intensity: sound.intensity,
     echo: true,
   }
-  return [{ kind: 'echo', at: game.time + tunings.echoDelay, sound: echo }]
+  return [{ kind: 'echo', at: game.time + result.value.delay, sound: echo }]
 }

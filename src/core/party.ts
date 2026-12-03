@@ -21,6 +21,21 @@ export const party = {
   accept_world: (input) =>
     choose('accept_world', input) === 'newer' ? answer('newer') : answer('stale'),
 
+  take_wall: (input) => {
+    const none = { struck: false, shattered: false, wipes_ink: false }
+    switch (choose('take_wall', input)) {
+      case 'struck_at_host': {
+        return answer('struck_at_host', { ...none, struck: true })
+      }
+      case 'opened_at_host': {
+        return answer('opened_at_host', { ...none, shattered: true, wipes_ink: true })
+      }
+      case 'unchanged': {
+        return answer('unchanged', none)
+      }
+    }
+  },
+
   hear_partner: (input) =>
     choose('hear_partner', input) === 'present' ? answer('present') : answer('lost'),
 

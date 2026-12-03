@@ -1,4 +1,5 @@
 import type { Creature, Game, GameEvent } from '@/core/types'
+import { effectTimes } from './effects'
 
 export interface Moment {
   at: number
@@ -12,16 +13,12 @@ export interface Remains {
   at: number
 }
 
-export const remainsLife = 1.6
-
 export interface Rubble {
   x: number
   y: number
   w: number
   at: number
 }
-
-export const rubbleLife = 1.2
 
 export interface Shatter {
   x: number
@@ -30,8 +27,6 @@ export interface Shatter {
   h: number
   at: number
 }
-
-export const shardLife = 1.1
 
 const poseDelay = 0.15
 
@@ -135,6 +130,7 @@ export const stepAnim = (anim: Anim, game: Game, dt: number) => {
     player.grounded && Math.abs(player.vx) > 90 && Math.abs(player.vx) < Math.abs(anim.lastVx) - 20
   if (braking) anim.skid = { at: game.time, value: 1 }
   if (player.grounded && game.time - anim.flip.at > 0.1) anim.flip = never
+  const { remainsLife, rubbleLife, shardLife } = effectTimes
   anim.remains = anim.remains.filter((item) => game.time - item.at < remainsLife)
   anim.rubble = anim.rubble.filter((item) => game.time - item.at < rubbleLife)
   anim.struck = anim.struck.filter((item) => game.time - item.at < 5)

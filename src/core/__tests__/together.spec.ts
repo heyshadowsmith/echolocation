@@ -16,7 +16,7 @@ import {
   takeWorld,
   worldOf,
 } from '../together'
-import type { Game, GameEvent, PartnerPose, Pebble } from '../types'
+import type { Game, GameEvent, PartnerPose, Pebble, Wall } from '../types'
 import { fresh, idle, room, run, settled } from './fixtures'
 import { level, wall } from './room-level'
 import { hitWall } from '../secrets'
@@ -53,11 +53,8 @@ describe('rooms', () => {
   })
 
   it('greets a partner of the same version only, and reports a broken version', () => {
-    expect([greets(4).value, greets(3).value, greets(0).faults.length]).toStrictEqual([
-      true,
-      false,
-      1,
-    ])
+    const seen = [greets(4).value, greets(3).value, greets(0).faults.length]
+    expect(seen).toStrictEqual([true, false, 1])
   })
 })
 
@@ -195,6 +192,12 @@ describe('a guest in a cavern with rooms', () => {
     expect(seen).toStrictEqual(['struck', true, ['struck']])
   })
 
+  it('reports a wall in a snapshot that breaks the party contract', () => {
+    const broken = { ...worldOf(game, 1), walls: [{ state: 'molten' as Wall['state'], timer: 0 }] }
+    const taken = takeWorld(joinParty(game, false), broken, 0)
+    expect(taken.faults.map((fault) => fault.split(':', 1)[0])).toContain('take_wall')
+  })
+
   it('keeps its own stones when the host has another number of them', () => {
     const guest = joinParty(game, false)
     const taken = takeWorld(guest, { ...worldOf(game, 1), stones: [] }, 0).value
@@ -273,10 +276,8 @@ describe('the partner in the cavern of the host', () => {
     const standing = { ...pose, x: 520, y: 270, grounded: true }
     const after = run(meetPartner(ledged, standing), idle, 1)
     const whileDead = run({ ...meetPartner(ledged, standing), status: 'dead' }, idle, 1)
-    expect([after.ledges[0]?.state, whileDead.ledges[0]?.state]).toStrictEqual([
-      'cracking',
-      'cracking',
-    ])
+    const states = [after.ledges[0]?.state, whileDead.ledges[0]?.state]
+    expect(states).toStrictEqual(['cracking', 'cracking'])
   })
 
   it('leaves a ledge whole under a partner who is dead, home or gone', () => {

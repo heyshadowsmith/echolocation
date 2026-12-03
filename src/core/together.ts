@@ -191,13 +191,29 @@ const platformsWith = (game: Game, opened: Opened): readonly Platform[] => {
   ]
 }
 
-const wallMarks = (before: readonly Wall[], after: readonly Wall[]): readonly GameEvent[] =>
-  after.flatMap<GameEvent>((wall, index) => {
-    const was = before[index]?.state
-    const { x, y, w, h } = wall.platform
-    if (was === 'whole' && wall.state === 'struck') return [{ kind: 'struck', x, y, w, h }]
-    return was !== 'open' && wall.state === 'open' ? [{ kind: 'opened', x, y, w, h }] : []
+interface WallTaken {
+  events: readonly GameEvent[]
+  wiped: readonly Platform[]
+  faults: readonly string[]
+}
+
+const takeWall = (before: Wall, wall: Wall): WallTaken => {
+  const result = runOperation(party, 'take_wall', {
+    was: before.state,
+    now: wall.state,
   })
+  if (!result.ok) return { events: [], wiped: [], faults: [faultOf('take_wall', result.failures)] }
+  const marks = result.value
+  const { x, y, w, h } = wall.platform
+  return {
+    events: [
+      ...(marks.struck ? [{ kind: 'struck', x, y, w, h } as const] : []),
+      ...(marks.shattered ? [{ kind: 'opened', x, y, w, h } as const] : []),
+    ],
+    wiped: marks.wipes_ink ? [wall.platform] : [],
+    faults: [],
+  }
+}
 
 export const takeWorld = (game: Game, snapshot: WorldSnapshot, last: number): Judged<Game> => {
   const result = runOperation(party, 'accept_world', {
@@ -209,9 +225,7 @@ export const takeWorld = (game: Game, snapshot: WorldSnapshot, last: number): Ju
   if (result.output === 'stale') return { value: game, faults: [] }
   const ledges = game.ledges.map((ledge, index) => ({ ...ledge, ...snapshot.ledges[index] }))
   const walls = game.walls.map((wall, index) => ({ ...wall, ...snapshot.walls[index] }))
-  const shattered = walls
-    .filter((wall, index) => wall.state === 'open' && game.walls[index]?.state !== 'open')
-    .map((wall) => wall.platform)
+  const taken = game.walls.map((before, index) => takeWall(before, walls[index] as Wall))
   return {
     value: {
       ...game,
@@ -223,10 +237,13 @@ export const takeWorld = (game: Game, snapshot: WorldSnapshot, last: number): Ju
       ledges,
       walls,
       level: { ...game.level, platforms: platformsWith(game, { ledges, walls }) },
-      strokes: wipeInk(game.strokes, shattered),
-      events: [...game.events, ...wallMarks(game.walls, walls)],
+      strokes: wipeInk(
+        game.strokes,
+        taken.flatMap((item) => item.wiped),
+      ),
+      events: [...game.events, ...taken.flatMap((item) => item.events)],
     },
-    faults: [],
+    faults: taken.flatMap((item) => item.faults),
   }
 }
 

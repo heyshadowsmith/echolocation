@@ -244,6 +244,31 @@ definitions:
             start_y,
           ]
 
+  wall_state:
+    description: The state of a hollow wall
+    type: string
+    rules:
+      - enum: [whole, struck, open]
+
+  wall_change:
+    description: The state of a hollow wall on the guest, and its state in a snapshot from the host
+    type: object
+    properties:
+      - was: wall_state
+      - now: wall_state
+    rules:
+      - required: [was, now]
+
+  wall_marks:
+    description: What the guest shows for a hollow wall that changed at the host
+    type: object
+    properties:
+      - struck: flag
+      - shattered: flag
+      - wipes_ink: flag
+    rules:
+      - required: [struck, shattered, wipes_ink]
+
 rules:
   makes_a_room:
     description: A room code has its number of characters, each from the alphabet of room codes
@@ -296,6 +321,19 @@ rules:
     rule: output.x == input.start_x && output.y == input.start_y
     failure_message: The wanderer must come back at the start of the cavern
 
+  shows_the_hit:
+    description: The guest shows the hit on a wall that the host struck
+    rule: output.struck && !output.shattered && !output.wipes_ink
+    failure_message: The guest must show the hit, and keep the wall and its ink
+  shows_the_shatter:
+    description: The guest shows the shatter of a wall that opened at the host, and wipes the ink of the wall
+    rule: '!output.struck && output.shattered && output.wipes_ink'
+    failure_message: The guest must show the shatter, and wipe the ink of the wall
+  shows_nothing:
+    description: The guest shows nothing for a wall that did not change
+    rule: '!output.struck && !output.shattered && !output.wipes_ink'
+    failure_message: The guest must show nothing for a wall that did not change
+
 operations:
   check_room:
     description: Decide if a code is a room code. A room code has 5 characters from an alphabet without look-alikes
@@ -346,6 +384,25 @@ operations:
       - newer:
           when: input.same_level && input.seq > input.last
       - stale: otherwise
+
+  take_wall:
+    description: >-
+      Decide what the guest shows for a hollow wall in a snapshot from the host.
+      A wall that the host struck shows the hit. A wall that opened at the host shatters, and its ink goes
+    input: wall_change
+    output:
+      - struck_at_host:
+          value: wall_marks
+          when: input.was == 'whole' && input.now == 'struck'
+          rules: [shows_the_hit]
+      - opened_at_host:
+          value: wall_marks
+          when: input.was != 'open' && input.now == 'open'
+          rules: [shows_the_shatter]
+      - unchanged:
+          value: wall_marks
+          when: otherwise
+          rules: [shows_nothing]
 
   hear_partner:
     description: Decide if the partner is still here. A partner who sends nothing for 4 seconds is gone

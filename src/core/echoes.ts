@@ -40,7 +40,7 @@ export const echoes = {
   chord_at: ({ bar, mode_name, stones }) => {
     const progression = progressions[mode_name]
     const root = at(progression, bar)
-    const voices = 3 + Math.min(stones, tunings.stoneVoices)
+    const voices = 3 + Math.min(stones, promises.stoneVoices)
     return answer('chord', {
       degrees: Array.from({ length: voices }, (_, index) => root + index * 2),
     })
@@ -92,6 +92,7 @@ export const echoes = {
     answer('ink_plan', {
       rays: Math.round(Math.min(ink.most, Math.max(ink.fewest, radius * ink.density))),
       lasts: dark ? ink.darkLasts : ink.lasts,
+      lasting: ink.lasting,
     }),
 
   measure_danger: ({ hunters, eyes, spiders }) =>
@@ -124,6 +125,25 @@ export const echoes = {
 
   echo_sound: (input) =>
     choose('echo_sound', input) === 'returns'
-      ? answer('returns', { x: input.left + input.right - input.x })
+      ? answer('returns', { x: input.left + input.right - input.x, delay: tunings.echoDelay })
       : answer('fades'),
+
+  time_effect: ({ effect }) => answer('effect_life', { lasts: tunings.effects[effect] }),
+
+  show_stone: (input) => {
+    switch (choose('show_stone', input)) {
+      case 'taken': {
+        return answer('taken')
+      }
+      case 'missed': {
+        return answer('missed')
+      }
+      case 'glimpsed': {
+        return answer('glimpsed')
+      }
+      case 'unseen': {
+        return answer('unseen')
+      }
+    }
+  },
 } satisfies DomainCore
