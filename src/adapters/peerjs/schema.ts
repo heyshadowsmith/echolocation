@@ -97,6 +97,9 @@ const ledge = v.object({
   timer: finite,
 })
 
+const seat = v.pipe(v.number(), v.integer(), v.minValue(0))
+const name = v.pipe(v.string(), v.maxLength(promises.longestName))
+
 const message = v.variant('kind', [
   v.object({
     kind: v.literal('hello'),
@@ -109,11 +112,17 @@ const message = v.variant('kind', [
       }),
     ),
     pose: v.exactOptional(pose),
-    name: v.exactOptional(v.pipe(v.string(), v.maxLength(promises.longestName))),
+    name: v.exactOptional(name),
+    seat: v.exactOptional(seat),
   }),
-  v.object({ kind: v.literal('pose'), pose }),
-  v.object({ kind: v.literal('sounds'), sounds: v.array(sound) }),
-  v.object({ kind: v.literal('throw'), pebble }),
+  v.object({ kind: v.literal('full') }),
+  v.object({
+    kind: v.literal('roster'),
+    members: v.array(v.object({ seat, name: v.exactOptional(name) })),
+  }),
+  v.object({ kind: v.literal('pose'), from: seat, pose }),
+  v.object({ kind: v.literal('sounds'), from: seat, sounds: v.array(sound) }),
+  v.object({ kind: v.literal('throw'), from: seat, pebble }),
   v.object({
     kind: v.literal('world'),
     world: v.object({

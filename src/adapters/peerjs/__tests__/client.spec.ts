@@ -19,10 +19,11 @@ const emitter = () => {
   }
 }
 
-const fakeConnection = () => {
+const fakeConnection = (id = 'echolocation-ABCDE') => {
   const events = emitter()
   const sent: unknown[] = []
   const connection = {
+    peer: id,
     open: false,
     on: events.on,
     send: (data: unknown) => {
@@ -46,6 +47,7 @@ const fakePeer = (connection: ConnectionLike) => {
 
 const pose: PartyMessage = {
   kind: 'pose',
+  from: 1,
   pose: {
     x: 1,
     y: 2,
@@ -64,32 +66,46 @@ const pose: PartyMessage = {
 }
 
 describe('the PeerJS link', () => {
-  it('hosts a room under its code, and takes the first partner only', async () => {
-    const first = fakeConnection()
-    const second = fakeConnection()
+  it('hosts a room under its code, takes each guest, and sends to one of them', async () => {
+    const first = fakeConnection('bea')
+    const second = fakeConnection('cy')
     const { peer, events } = fakePeer(first.connection)
     const ids: (string | undefined)[] = []
     const link = createPeerLink((id) => {
       ids.push(id)
       return peer
     })
-    const opened = vi.fn<() => void>()
+    const opened: string[] = []
+    const closed: string[] = []
     link.listen({
-      message: vi.fn<(message: PartyMessage) => void>(),
-      open: opened,
-      close: vi.fn<() => void>(),
+      message: vi.fn<(message: PartyMessage, peer: string) => void>(),
+      open: (id) => {
+        opened.push(id)
+      },
+      close: (id) => {
+        closed.push(id)
+      },
     })
     const hosting = link.host('ABCDE')
     events.emit('open', 'echolocation-ABCDE')
     events.emit('connection', first.connection)
     events.emit('connection', second.connection)
+    first.connection.open = true
+    second.connection.open = true
     first.events.emit('open')
-    expect([
-      await hosting,
-      ids,
-      opened.mock.calls.length,
-      second.connection.close.mock.calls.length,
-    ]).toStrictEqual([{ ok: true, value: 'ABCDE' }, ['echolocation-ABCDE'], 1, 1])
+    second.events.emit('open')
+    link.send(pose, 'cy')
+    second.events.emit('close')
+    link.send(pose, 'cy')
+    first.events.emit('close')
+    expect([await hosting, ids, opened, closed, first.sent, second.sent]).toStrictEqual([
+      { ok: true, value: 'ABCDE' },
+      ['echolocation-ABCDE'],
+      ['bea', 'cy'],
+      ['cy', 'bea'],
+      [],
+      [pose],
+    ])
   })
 
   it('joins a room, sends only while open, and passes on only valid messages', async () => {
@@ -97,27 +113,30 @@ describe('the PeerJS link', () => {
     const { peer, events } = fakePeer(connection)
     const link = createPeerLink(() => peer)
     const received: PartyMessage[] = []
+    const senders: string[] = []
     const closed = vi.fn<() => void>()
     link.listen({
-      message: (message) => {
+      message: (message, from) => {
         received.push(message)
+        senders.push(from)
       },
       open: vi.fn<() => void>(),
       close: closed,
     })
     const joining = link.join('ABCDE')
-    link.send(pose)
+    link.send(pose, 'echolocation-ABCDE')
     events.emit('open', 'guest')
     connection.open = true
     connectionEvents.emit('open')
-    link.send(pose)
+    link.send(pose, 'echolocation-ABCDE')
     connectionEvents.emit('data', pose)
     connectionEvents.emit('data', { kind: 'pose', pose: { x: 'far' } })
     connectionEvents.emit('close')
-    expect([await joining, sent, received, closed.mock.calls.length]).toStrictEqual([
+    expect([await joining, sent, received, senders, closed.mock.calls.length]).toStrictEqual([
       { ok: true, value: 'ABCDE' },
       [pose],
       [pose],
+      ['echolocation-ABCDE'],
       1,
     ])
   })
@@ -129,7 +148,7 @@ describe('the PeerJS link', () => {
     const link = createPeerLink(() => peer)
     const opened = vi.fn<() => void>()
     link.listen({
-      message: vi.fn<(message: PartyMessage) => void>(),
+      message: vi.fn<(message: PartyMessage, peer: string) => void>(),
       open: opened,
       close: vi.fn<() => void>(),
     })
@@ -188,8 +207,14 @@ describe('the message schema', () => {
       { kind: 'hello', version: 1, start: { seed: 4, depth: 1, mode: 'descent' } },
       { kind: 'hello', version: 1 },
       pose,
-      { kind: 'sounds', sounds: [{ x: 1, y: 2, verb: 'clap', surface: 'stone', intensity: 1 }] },
-      { kind: 'throw', pebble: { x: 1, y: 2, vx: 3, vy: 4, bounces: 0, age: 0 } },
+      {
+        kind: 'sounds',
+        from: 0,
+        sounds: [{ x: 1, y: 2, verb: 'clap', surface: 'stone', intensity: 1 }],
+      },
+      { kind: 'throw', from: 2, pebble: { x: 1, y: 2, vx: 3, vy: 4, bounces: 0, age: 0 } },
+      { kind: 'full' },
+      { kind: 'roster', members: [{ seat: 0, name: 'Ada' }, { seat: 1 }] },
       {
         kind: 'world',
         world: {
@@ -205,7 +230,8 @@ describe('the message schema', () => {
         },
       },
       { kind: 'advance', depth: 2, won: false },
-      { kind: 'sounds', sounds: [{ x: Infinity }] },
+      { kind: 'sounds', from: 0, sounds: [{ x: Infinity }] },
+      { ...pose, from: -1 },
       'hello',
     ]
     expect(messages.map((message) => parseMessage(message) !== undefined)).toStrictEqual([
@@ -216,6 +242,9 @@ describe('the message schema', () => {
       true,
       true,
       true,
+      true,
+      true,
+      false,
       false,
       false,
     ])

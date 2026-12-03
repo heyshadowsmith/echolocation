@@ -9,14 +9,23 @@ export interface Card {
 export const useCards = (
   playing: Ref<boolean>,
   level: () => string | undefined,
-  party: Pick<PartyRoom, 'partner' | 'error'>,
+  party: Pick<PartyRoom, 'members' | 'error'>,
 ): Ref<Card | undefined> => {
   const card = ref<Card>()
   const show = (name: string) => {
     card.value = { name, key: (card.value?.key ?? 0) + 1 }
   }
-  watch(party.partner, (state) => {
-    if (state === 'lost' && playing.value) show('Your partner is lost in the dark')
+  watch(party.members, (members, before) => {
+    if (!playing.value || members.length === 0) return
+    for (const member of members) {
+      const was = before.find((item) => item.seat === member.seat)?.state
+      if (member.state === 'lost' && was !== 'lost')
+        show(`${member.name ?? 'A partner'} is lost in the dark`)
+    }
+    for (const member of before) {
+      const gone = members.every((item) => item.seat !== member.seat)
+      if (gone) show(`${member.name ?? 'A partner'} left the room`)
+    }
   })
   watch(party.error, (error) => {
     if (error !== undefined && playing.value) show(error)

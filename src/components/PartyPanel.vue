@@ -53,8 +53,8 @@ const choice =
 
     <form v-else ref="form" class="flex flex-col items-center gap-4" @submit.prevent="submit">
       <p class="max-w-sm text-sm text-white/60">
-        Play one cavern together on two devices. One of you hosts and starts to play at once. The
-        other joins with the code.
+        Play one cavern together on up to four devices. One of you hosts and starts to play at once.
+        The others join with the code.
       </p>
       <Field name="player" class="flex flex-col items-center gap-2">
         <FieldLabel class="text-xs tracking-widest text-white/50 uppercase">Your name</FieldLabel>

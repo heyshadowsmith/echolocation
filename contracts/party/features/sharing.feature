@@ -85,27 +85,34 @@ Feature: Share what happens, and end a level together
       | true  |
     Then the output is "keep"
 
-  Scenario Outline: The level ends when both are at the threshold, or the partner is gone
+  Scenario Outline: The level ends when each living partner who is here is at the threshold
     When I run "finish_level" with:
-      | home | partner_home   | partner_present   |
-      | true | <partner_home> | <partner_present> |
+      | home | partners   |
+      | true | <partners> |
     Then the output is "finished"
 
     Examples:
-      | partner_home | partner_present |
-      | true         | true            |
-      | false        | false           |
+      | partners                                                                                                                                        |
+      | []                                                                                                                                              |
+      | [{"present": true, "alive": true, "home": true}]                                                                                                |
+      | [{"present": true, "alive": true, "home": true}, {"present": false, "alive": true, "home": false}, {"present": true, "alive": false, "home": false}] |
 
   Scenario Outline: Until then, the level goes on
     When I run "finish_level" with:
-      | home   | partner_home   | partner_present |
-      | <home> | <partner_home> | true            |
+      | home   | partners   |
+      | <home> | <partners> |
     Then the output is "waiting"
 
     Examples:
-      | home  | partner_home |
-      | true  | false        |
-      | false | true         |
+      | home  | partners                                                                                           |
+      | true  | [{"present": true, "alive": true, "home": true}, {"present": true, "alive": true, "home": false}] |
+      | false | [{"present": true, "alive": true, "home": true}]                                                   |
+
+  Scenario: A room has no more than three partners of a wanderer
+    When I run "finish_level" with:
+      | home | partners |
+      | true | [{"present": true, "alive": true, "home": true}, {"present": true, "alive": true, "home": true}, {"present": true, "alive": true, "home": true}, {"present": true, "alive": true, "home": true}] |
+    Then the input is rejected by "maxItems" of "fellows"
 
   Scenario: This device follows the partner to a deeper cavern
     When I run "follow_level" with:

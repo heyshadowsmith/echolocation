@@ -7,7 +7,6 @@ import {
   hearPartner,
   joinParty,
   meetPartner,
-  partnerBody,
   partnerTurn,
   poseOf,
   roomFrom,
@@ -16,22 +15,16 @@ import {
   takeWorld,
   worldOf,
 } from '../together'
-import type { Game, GameEvent, PartnerPose, Pebble, Wall } from '../types'
-import { fresh, idle, room, run, settled } from './fixtures'
+import type { Game, PartnerPose, Pebble, Wall } from '../types'
+import { faultsOf, fresh, idle, room, run, settled } from './fixtures'
 import { level, wall } from './room-level'
 import { hitWall } from '../secrets'
 
 const dt = 1 / 60
 const base = settled({ ...room, enemies: [] })
-const host = joinParty(base, true)
-const guest = joinParty(base, false)
+const host = joinParty(base, true, 0)
+const guest = joinParty(base, false, 1)
 const pose: PartnerPose = { ...poseOf(base), x: 300, y: 470 }
-const faultsOf = (game: Game) =>
-  game.events
-    .filter(
-      (event): event is Extract<GameEvent, { kind: 'violation' }> => event.kind === 'violation',
-    )
-    .map((event) => event.message.split(':', 1)[0])
 const clap = { x: 300, y: 480, verb: 'clap', surface: 'stone', intensity: 1 } as const
 
 describe('rooms', () => {
@@ -53,7 +46,7 @@ describe('rooms', () => {
   })
 
   it('greets a partner of the same version only, and reports a broken version', () => {
-    const seen = [greets(4).value, greets(3).value, greets(0).faults.length]
+    const seen = [greets(5).value, greets(4).value, greets(0).faults.length]
     expect(seen).toStrictEqual([true, false, 1])
   })
 })
@@ -64,7 +57,7 @@ describe('roles', () => {
   })
 
   it('reports a broken role and keeps the request', () => {
-    const odd = joinParty(base, 'yes' as unknown as boolean)
+    const odd = joinParty(base, 'yes' as unknown as boolean, 0)
     expect([odd.party?.runsWorld, faultsOf(odd)]).toStrictEqual(['yes', ['split_roles']])
   })
 })
@@ -81,7 +74,7 @@ describe('sharing', () => {
   it('shares only the sounds that this device made', () => {
     const own = run(host, { ...idle, pulse: true }, 1)
     const tapped = run(own, idle, 1)
-    const heard = hearPartner(host, [clap])
+    const heard = hearPartner(host, 1, [clap])
     expect([
       soundsToShare(tapped).value.map((sound) => sound.verb),
       soundsToShare(heard).value,
@@ -100,7 +93,7 @@ describe('sharing', () => {
 
 describe('the partner', () => {
   it('paints ink and alerts creatures for a sound of the partner', () => {
-    const heard = hearPartner(host, [clap])
+    const heard = hearPartner(host, 1, [clap])
     expect([heard.strokes.length > host.strokes.length, heard.waves.length]).toStrictEqual([
       true,
       host.waves.length + 1,
@@ -108,22 +101,22 @@ describe('the partner', () => {
   })
 
   it('shows the partner when a wave touches them, and loses a silent partner', () => {
-    const met = meetPartner(hearPartner(host, [clap]), pose)
+    const met = meetPartner(hearPartner(host, 1, [clap]), 1, pose)
     const later = (game: Game): Game => partnerTurn({ ...game, time: game.time + dt }, dt)
     const shown = later(later(met))
     const silent = Array.from({ length: 250 }).reduce<Game>((game) => later(game), met)
     expect([
-      (shown.party?.partner?.revealed ?? 0) > 0,
-      shown.party?.partner?.present,
-      silent.party?.partner?.present,
+      (shown.party?.partners[0]?.revealed ?? 0) > 0,
+      shown.party?.partners[0]?.present,
+      silent.party?.partners[0]?.present,
     ]).toStrictEqual([true, true, false])
   })
 
   it('reports a broken silence', () => {
-    const met = meetPartner(host, pose)
+    const met = meetPartner(host, 1, pose)
     const odd = {
       ...met,
-      party: { ...met.party, partner: { ...met.party?.partner, silentFor: NaN } },
+      party: { ...met.party, partners: [{ ...met.party?.partners[0], silentFor: NaN }] },
     } as Game
     expect(faultsOf(partnerTurn(odd, dt))).toStrictEqual(['hear_partner'])
   })
@@ -151,7 +144,7 @@ describe('snapshots', () => {
 
   it('removes a fallen ledge from the floors of the guest, and brings it back', () => {
     const ledge = { x: 500, y: 300, w: 80, h: 20, mat: 'stone', crumble: true } as const
-    const ledged = joinParty(settled({ ...room, platforms: [...room.platforms, ledge] }), false)
+    const ledged = joinParty(settled({ ...room, platforms: [...room.platforms, ledge] }), false, 1)
     const fallen = takeWorld(
       ledged,
       { ...worldOf(ledged, 1), ledges: [{ state: 'fallen', timer: 1 }] },
@@ -174,7 +167,7 @@ describe('a guest in a cavern with rooms', () => {
 
   it('takes the open walls and the found stones of the host', () => {
     const host = run(hitWall(game, 0), idle, 60)
-    const guest = { ...joinParty(game, false), strokes: [{ ...wallStroke, born: 0, lasts: 9 }] }
+    const guest = { ...joinParty(game, false, 1), strokes: [{ ...wallStroke, born: 0, lasts: 9 }] }
     const taken = takeWorld(guest, worldOf(host, 1), 0).value
     expect([
       taken.level.platforms.includes(wall),
@@ -186,7 +179,7 @@ describe('a guest in a cavern with rooms', () => {
 
   it('shows a wall that the host struck, and keeps it in the way', () => {
     const host = run(hitWall(game, 0), idle, 2)
-    const guest = joinParty(game, false)
+    const guest = joinParty(game, false, 1)
     const taken = takeWorld(guest, worldOf(host, 1), 0).value
     const seen = [taken.walls[0]?.state, taken.level.platforms.includes(wall), marks(taken)]
     expect(seen).toStrictEqual(['struck', true, ['struck']])
@@ -194,12 +187,12 @@ describe('a guest in a cavern with rooms', () => {
 
   it('reports a wall in a snapshot that breaks the party contract', () => {
     const broken = { ...worldOf(game, 1), walls: [{ state: 'molten' as Wall['state'], timer: 0 }] }
-    const taken = takeWorld(joinParty(game, false), broken, 0)
+    const taken = takeWorld(joinParty(game, false, 1), broken, 0)
     expect(taken.faults.map((fault) => fault.split(':', 1)[0])).toContain('take_wall')
   })
 
   it('keeps its own stones when the host has another number of them', () => {
-    const guest = joinParty(game, false)
+    const guest = joinParty(game, false, 1)
     const taken = takeWorld(guest, { ...worldOf(game, 1), stones: [] }, 0).value
     expect(taken.stones).toStrictEqual(guest.stones)
   })
@@ -209,94 +202,72 @@ describe('the threshold', () => {
   const atExit = (game: Game): Game => ({ ...game, player: { ...game.player, x: 910, y: 470 } })
 
   it('waits at the threshold for a partner who is still playing', () => {
-    const waiting = run(atExit(meetPartner(host, pose)), idle, 1)
+    const waiting = run(atExit(meetPartner(host, 1, pose)), idle, 1)
     expect(waiting.status).toBe('home')
   })
 
   it('ends the level when the partner is home too, or gone', () => {
-    const home = run(atExit(meetPartner(host, { ...pose, home: true })), idle, 1)
+    const home = run(atExit(meetPartner(host, 1, { ...pose, home: true })), idle, 1)
     const alone = run(atExit(host), idle, 1)
     expect([home.status, alone.status]).toStrictEqual(['escaped', 'escaped'])
   })
 
   it('keeps the cavern going while the host waits or is dead, and not after the level', () => {
-    const waiting = run(atExit(meetPartner(host, pose)), idle, 1)
+    const waiting = run(atExit(meetPartner(host, 1, pose)), idle, 1)
     const later = run(waiting, idle, 1)
-    const dead = run({ ...meetPartner(host, pose), status: 'dead' }, idle, 1)
+    const dead = run({ ...meetPartner(host, 1, pose), status: 'dead' }, idle, 1)
     const done = run({ ...host, status: 'escaped' }, idle, 1)
     expect([later.status, dead.status, done.statusTime]).toStrictEqual(['home', 'dead', dt])
   })
 
   it('reports a broken partner at the threshold', () => {
-    const met = meetPartner(host, pose)
+    const met = meetPartner(host, 1, pose)
     const odd = {
       ...met,
       status: 'home' as const,
       party: {
         ...met.party,
-        partner: { ...met.party?.partner, pose: { ...pose, home: 'x' } },
+        partners: [{ ...met.party?.partners[0], pose: { ...pose, home: 'x' } }],
       },
     } as unknown as Game
     expect(faultsOf(partnerTurn(odd, dt))).toStrictEqual(['finish_level'])
   })
 
   it('lets the guest wait at the threshold while only fading its world', () => {
-    const waiting = run(atExit(meetPartner(guest, pose)), idle, 1)
+    const waiting = run(atExit(meetPartner(guest, 1, pose)), idle, 1)
     expect([waiting.status, run(waiting, idle, 1).pending]).toStrictEqual(['home', []])
-  })
-})
-
-describe('poses', () => {
-  it('tells the partner if this wanderer is alive or home', () => {
-    expect([
-      poseOf({ ...base, status: 'dead' }).alive,
-      poseOf({ ...base, status: 'home' }).home,
-      poseOf({ ...base, status: 'escaped' }).home,
-    ]).toStrictEqual([false, true, true])
-  })
-})
-
-describe('drawing the partner', () => {
-  it('gives the body of a partner who plays, and how much of them shows', () => {
-    const met = meetPartner(host, pose)
-    expect([
-      partnerBody(met)?.body.x,
-      partnerBody(met)?.shown,
-      partnerBody(host),
-      partnerBody(meetPartner(host, { ...pose, alive: false })),
-      partnerBody(meetPartner(host, { ...pose, home: true })),
-    ]).toStrictEqual([300, 0, undefined, undefined, undefined])
   })
 })
 
 describe('the partner in the cavern of the host', () => {
   it('cracks a crumbling ledge that the partner stands on', () => {
     const ledge = { x: 500, y: 300, w: 80, h: 20, mat: 'stone', crumble: true } as const
-    const ledged = joinParty(settled({ ...room, platforms: [...room.platforms, ledge] }), true)
+    const ledged = joinParty(settled({ ...room, platforms: [...room.platforms, ledge] }), true, 0)
     const standing = { ...pose, x: 520, y: 270, grounded: true }
-    const after = run(meetPartner(ledged, standing), idle, 1)
-    const whileDead = run({ ...meetPartner(ledged, standing), status: 'dead' }, idle, 1)
+    const after = run(meetPartner(ledged, 1, standing), idle, 1)
+    const whileDead = run({ ...meetPartner(ledged, 1, standing), status: 'dead' }, idle, 1)
     const states = [after.ledges[0]?.state, whileDead.ledges[0]?.state]
     expect(states).toStrictEqual(['cracking', 'cracking'])
   })
 
   it('leaves a ledge whole under a partner who is dead, home or gone', () => {
     const ledge = { x: 500, y: 300, w: 80, h: 20, mat: 'stone', crumble: true } as const
-    const ledged = joinParty(settled({ ...room, platforms: [...room.platforms, ledge] }), true)
+    const ledged = joinParty(settled({ ...room, platforms: [...room.platforms, ledge] }), true, 0)
     const standing = { ...pose, x: 520, y: 270, grounded: true }
-    const met = meetPartner(ledged, standing)
+    const met = meetPartner(ledged, 1, standing)
     const gone = {
       ...met,
       party: {
         hosting: true,
         runsWorld: true,
-        partner: { pose: standing, revealed: 0, silentFor: 9, present: false },
+        seat: 0,
+        partners: [{ seat: 1, pose: standing, revealed: 0, silentFor: 9, present: false }],
       },
     }
     expect(
       [
-        meetPartner(ledged, { ...standing, alive: false }),
-        meetPartner(ledged, { ...standing, home: true }),
+        meetPartner(ledged, 1, { ...standing, alive: false }),
+        meetPartner(ledged, 1, { ...standing, home: true }),
         gone,
       ].map((game) => run(game, idle, 1).ledges[0]?.state),
     ).toStrictEqual(['whole', 'whole', 'whole'])
@@ -310,7 +281,7 @@ describe('the partner in the cavern of the host', () => {
   })
 
   it('meets no partner in a game for one player', () => {
-    expect(meetPartner(base, pose).party).toBeUndefined()
+    expect(meetPartner(base, 1, pose).party).toBeUndefined()
   })
 })
 

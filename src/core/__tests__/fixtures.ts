@@ -1,5 +1,5 @@
 import { createGame, stepGame } from '../game'
-import type { Controls, Game, Level } from '../types'
+import type { Controls, Game, GameEvent, Level } from '../types'
 
 export const idle: Controls = {
   left: false,
@@ -45,6 +45,13 @@ export const run = (game: Game, controls: Controls, frames: number, dt = 1 / 60)
 export const fresh = (level: Level, deaths: number): Game => createGame(level, deaths)
 
 export const settled = (level: Level): Game => run(createGame(level, 0), idle, 30)
+
+export const faultsOf = (game: Game): readonly (string | undefined)[] =>
+  game.events
+    .filter(
+      (event): event is Extract<GameEvent, { kind: 'violation' }> => event.kind === 'violation',
+    )
+    .map((event) => event.message.split(':', 1)[0])
 
 export const eventKinds = (game: Game): readonly string[] => game.events.map((event) => event.kind)
 

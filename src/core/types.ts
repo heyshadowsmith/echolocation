@@ -228,6 +228,7 @@ export interface Sound extends Point {
   surface: SoundSurface
   intensity: number
   heard?: boolean
+  from?: number
   echo?: boolean
 }
 
@@ -251,6 +252,7 @@ export interface PartnerPose extends Pick<
 }
 
 export interface Partner {
+  seat: number
   pose: PartnerPose
   revealed: number
   silentFor: number
@@ -260,7 +262,8 @@ export interface Partner {
 interface Party {
   hosting: boolean
   runsWorld: boolean
-  partner: Partner | undefined
+  seat: number
+  partners: readonly Partner[]
   footing?: Point
 }
 
@@ -305,10 +308,24 @@ export interface LevelStart {
   mode: 'descent' | 'random'
 }
 
+export interface Member {
+  seat: number
+  name?: string
+}
+
 export type PartyMessage =
-  | { kind: 'hello'; version: number; start?: LevelStart; pose?: PartnerPose; name?: string }
-  | { kind: 'pose'; pose: PartnerPose }
-  | { kind: 'sounds'; sounds: readonly Sound[] }
-  | { kind: 'throw'; pebble: Pebble }
+  | {
+      kind: 'hello'
+      version: number
+      start?: LevelStart
+      pose?: PartnerPose
+      name?: string
+      seat?: number
+    }
+  | { kind: 'full' }
+  | { kind: 'roster'; members: readonly Member[] }
+  | { kind: 'pose'; from: number; pose: PartnerPose }
+  | { kind: 'sounds'; from: number; sounds: readonly Sound[] }
+  | { kind: 'throw'; from: number; pebble: Pebble }
   | { kind: 'world'; world: WorldSnapshot }
   | { kind: 'advance'; depth: number; won: boolean }

@@ -309,10 +309,11 @@ The generated harness is `src/core/contracts/<domain>/<domain>.generated.ts`.
 | cavern    | `contracts/cavern/cavern.manifest.yaml`       | `src/core/cavern.ts`    | Chunks, the shape of a cavern, themes, exits, the key of each depth, secrets and crumbling ledges |
 | echoes    | `contracts/echoes/echoes.manifest.yaml`       | `src/core/echoes.ts`    | Music, ink, dark runs, echo halls, danger, the exit glow, waves, the ridges and the threshold     |
 | controls  | `contracts/controls/controls.manifest.yaml`   | `src/core/controls.ts`  | Touches, aims, keys, steering, the pace of a death, respawns and leaving the threshold            |
-| party     | `contracts/party/party.manifest.yaml`         | `src/core/party.ts`     | Rooms, roles, what two devices share and when, a lost partner and the end of a level together     |
+| party     | `contracts/party/party.manifest.yaml`         | `src/core/party.ts`     | Rooms, seats, colors, what the devices share and when, a lost partner and the end of a level      |
 
-`src/core/together.ts` applies the poses, sounds, throws and snapshots of the partner to a game, through the party contract.
-The PeerJS adapter in `src/adapters/peerjs/` sends the messages between the two devices.
+`src/core/together.ts` applies the poses, sounds, throws and snapshots of the partners to a game, through the party contract.
+`src/core/fellows.ts` keeps the list of partners and their poses.
+The PeerJS adapter in `src/adapters/peerjs/` sends the messages between the host and each guest.
 
 Put a new rule in the domain that it is about.
 Make a new domain only if no domain fits.

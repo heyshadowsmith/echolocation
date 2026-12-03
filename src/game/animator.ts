@@ -111,8 +111,10 @@ const fromPartner = (event: GameEvent): boolean =>
 export const ownEvents = (events: readonly GameEvent[]): readonly GameEvent[] =>
   events.filter((event) => !fromPartner(event))
 
-export const partnerEvents = (events: readonly GameEvent[]): readonly GameEvent[] =>
-  events.filter((event) => fromPartner(event))
+export const partnerEvents = (events: readonly GameEvent[], seat: number): readonly GameEvent[] =>
+  events.filter(
+    (event) => fromPartner(event) && event.kind === 'sound' && event.source.from === seat,
+  )
 
 export const stepAnim = (anim: Anim, game: Game, dt: number) => {
   const { player } = game
