@@ -2,7 +2,7 @@ manifest:
   namespace: echolocation
   domain: cavern
   description: How a cavern is built from chunks, the key of each depth, the checks of each piece, crumbling ledges and hollow walls
-  version: 0.5.0
+  version: 0.6.0
 
 definitions:
   depth:
