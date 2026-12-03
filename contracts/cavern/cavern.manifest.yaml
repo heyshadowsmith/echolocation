@@ -121,6 +121,18 @@ definitions:
     rules:
       - required: [depth, pick]
 
+  exit_check:
+    description: The way to the exit of a cavern, with the gaps, rises and spans of the floors that the player crosses to the exit
+    type: object
+    properties:
+      - direction: direction
+      - gaps: lengths
+      - rises: lengths
+      - spans: lengths
+    rules:
+      - required: [direction, gaps, rises, spans]
+      - one_span_for_each_step
+
   exit_way:
     description: The way to the exit of a cavern
     type: object
@@ -208,6 +220,7 @@ definitions:
       - theme: theme
       - stone_floors: count
       - crystals: count
+      - grown: count
     rules:
       - required:
           [
@@ -227,6 +240,7 @@ definitions:
             theme,
             stone_floors,
             crystals,
+            grown,
           ]
       - one_span_for_each_step
 
@@ -404,11 +418,26 @@ rules:
   fits_the_theme:
     description: >-
       In an overgrown cavern, the floors of the calm chunks are moss.
+      The theme turns no other floor to moss, so the moss of a chunk that is not calm is the moss of its kind.
       In a crystal cavern, each chunk has a vein of crystal, and in no other cavern does a chunk have one
     rule: >-
       (input.theme != 'overgrown' || !(input.kind in ['run', 'pit', 'stones', 'moss', 'descend', 'climb']) || input.stone_floors == 0)
+      && ((input.theme == 'overgrown' && input.kind in ['run', 'pit', 'stones', 'moss', 'descend', 'climb']) || input.grown == 0)
       && ((input.theme == 'crystal') == (input.crystals > 0))
     failure_message: The materials of this chunk do not fit the theme of its cavern
+
+  reaches_the_exit:
+    description: >-
+      The way to the exit can be crossed, and the exit stands on a floor at least 90 wide.
+      A way to the right keeps each gap to 130 and each rise to 90, which one jump can cross.
+      A way up rises at most 270, for wall jumps, as a shaft does. A way down only drops
+    rule: >-
+      size(input.spans) > 0 && input.spans[size(input.spans) - 1] >= 90.0
+      && input.gaps.all(gap, gap >= 0.0 && gap <= 130.0)
+      && (input.direction != 'right' || input.rises.all(rise, rise <= 90.0))
+      && (input.direction != 'up' || input.rises.all(rise, rise <= 270.0))
+      && (input.direction != 'down' || input.rises.all(rise, rise <= 0.0))
+    failure_message: The way to the exit cannot be crossed
 
   cycles_the_themes:
     description: The themes come in turn with depth, from stone at depth 1, then overgrown, then crystal
@@ -504,6 +533,14 @@ operations:
     input: exit_request
     output:
       - exit_way: [opens_to_the_right_first]
+
+  check_exit:
+    description: Check that the way to the exit of a cavern can be crossed
+    input: exit_check
+    output:
+      - exit_reached:
+          value: exit_way
+          rules: [reaches_the_exit]
 
   crumble_ledge:
     description: >-

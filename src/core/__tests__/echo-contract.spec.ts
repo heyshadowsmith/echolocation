@@ -99,3 +99,20 @@ describe('sweep_cave', () => {
     })
   })
 })
+
+describe('the view of effects and echo stones', () => {
+  it('shows each effect for as long as its tuning', () => {
+    const result = runOperation(echoes, 'time_effect', { effect: 'shards' })
+    expect(result.ok && result.value.lasts).toBe(tunings.effects.shards)
+  })
+
+  it.each([
+    { found: true, revealed: 1, status: 'playing', output: 'taken' },
+    { found: false, revealed: 0, status: 'home', output: 'missed' },
+    { found: false, revealed: 0.5, status: 'playing', output: 'glimpsed' },
+    { found: false, revealed: 0, status: 'playing', output: 'unseen' },
+  ] as const)('shows a stone as $output', ({ output, ...input }) => {
+    const result = runOperation(echoes, 'show_stone', input)
+    expect(result.ok && result.output).toBe(output)
+  })
+})

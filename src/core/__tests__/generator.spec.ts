@@ -8,7 +8,7 @@ const moves = {
   runSpeed: tunings.run.speed,
   gravity: tunings.gravity,
 }
-import { checkPiece, chunkCount, chunkKind, generateLevel, keyFor } from '../generator'
+import { checkExit, checkPiece, chunkCount, chunkKind, generateLevel, keyFor } from '../generator'
 import { between, mix, unit } from '../random'
 import type { Level } from '../types'
 import { finishes, settle } from './bot'
@@ -209,8 +209,21 @@ describe('generateLevel', () => {
       index: 1,
       cursor: { x: 0, y: 900 },
       theme: 'stone',
+      grown: 0,
     })
     expect(faults.map((fault) => fault.split(':', 1)[0])).toStrictEqual(['check_chunk'])
+  })
+
+  it('reports a way to the exit that is out of reach', () => {
+    const cliff = { x: 100, y: 300, w: 260, h: 1000, mat: 'stone' as const }
+    const ending = {
+      platforms: [cliff],
+      path: [cliff],
+      exit: { x: 270, y: 215, w: 44, h: 85 },
+      width: 390,
+    }
+    const faults = checkExit(ending, { x: 100, y: 900 }, 'right')
+    expect(faults.map((fault) => fault.split(':', 1)[0])).toStrictEqual(['check_exit'])
   })
 
   it('reports a cavern that breaks the cavern contract', () => {

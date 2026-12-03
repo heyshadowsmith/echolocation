@@ -114,16 +114,6 @@ const nouns = ['VAULT', 'THROAT', 'GALLERY', 'WELL', 'NAVE', 'WARREN', 'CHAMBER'
 const pickWord = (words: readonly string[], seed: number, salt: number): string =>
   words[Math.floor(unit(seed, salt) * words.length)] as string
 
-const finale = (cursor: Cursor, seed: number, depth: number): Judged<Finale> => {
-  const roll: Roll = { seed: mix(seed, 99), hard: Math.min(1, depth / 5), height }
-  const result = runCavern(cavern, 'choose_exit', { depth, pick: unit(seed, 98) })
-  const way = result.ok ? result.value.direction : 'right'
-  return {
-    value: finales[way](cursor, roll),
-    faults: result.ok ? [] : [faultOf('choose_exit', result.failures)],
-  }
-}
-
 const themeOf = (depth: number): Judged<Theme> => {
   const result = runCavern(cavern, 'theme_of_depth', { depth })
   return result.ok
@@ -157,12 +147,42 @@ const measureOf = (cursor: Cursor, path: readonly Platform[]): Measure =>
     { gaps: [], rises: [], spans: [], at: cursor },
   )
 
+export const checkExit = (
+  ending: Finale,
+  cursor: Cursor,
+  direction: keyof typeof finales,
+): readonly string[] => {
+  const { gaps, rises, spans } = measureOf(cursor, ending.path)
+  const result = runCavern(cavern, 'check_exit', {
+    direction,
+    gaps: [...gaps],
+    rises: [...rises],
+    spans: [...spans],
+  })
+  return result.ok ? [] : [faultOf('check_exit', result.failures)]
+}
+
+const finale = (cursor: Cursor, seed: number, depth: number): Judged<Finale> => {
+  const roll: Roll = { seed: mix(seed, 99), hard: Math.min(1, depth / 5), height }
+  const result = runCavern(cavern, 'choose_exit', { depth, pick: unit(seed, 98) })
+  const way = result.ok ? result.value.direction : 'right'
+  const value = finales[way](cursor, roll)
+  return {
+    value,
+    faults: [
+      ...(result.ok ? [] : [faultOf('choose_exit', result.failures)]),
+      ...checkExit(value, cursor, way),
+    ],
+  }
+}
+
 interface Placed {
   kind: ChunkKind
   depth: number
   index: number
   cursor: Cursor
   theme: Theme
+  grown: number
 }
 
 export const checkPiece = (piece: Piece, placed: Placed): readonly string[] => {
@@ -184,6 +204,7 @@ export const checkPiece = (piece: Piece, placed: Placed): readonly string[] => {
     theme: placed.theme,
     stone_floors: piece.path.filter((platform) => platform.mat === 'stone').length,
     crystals: piece.platforms.filter((platform) => platform.mat === 'crystal').length,
+    grown: placed.grown,
   })
   return result.ok ? [] : [faultOf('check_chunk', result.failures)]
 }
@@ -213,6 +234,7 @@ export const generateLevel = (seed: number, depth: number): Level => {
         index,
         cursor: built.cursor,
         theme: theme.value,
+        grown: next.path.filter((platform, at) => platform.mat !== raw.path[at]?.mat).length,
       })
       return {
         pieces: [...built.pieces, next],

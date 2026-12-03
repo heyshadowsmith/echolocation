@@ -1,7 +1,9 @@
 import { noise } from '@/core/geometry'
-import { remainsLife, rubbleLife, type Remains, type Rubble } from '../animator'
+import type { Remains, Rubble } from '../animator'
+import { effectTimes } from '../effects'
 import type { Ledge } from '@/core/types'
 
+const { remainsLife, rubbleLife } = effectTimes
 const droplets = 14
 
 const splash = (context: CanvasRenderingContext2D, item: Remains, time: number) => {

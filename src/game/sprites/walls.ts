@@ -1,10 +1,12 @@
 import { noise } from '@/core/geometry'
 import { inkOf } from '@/core/ink'
 import type { Wall } from '@/core/types'
-import { shardLife, type Shatter } from '../animator'
+import type { Shatter } from '../animator'
+import { effectTimes } from '../effects'
 
 type Context = CanvasRenderingContext2D
 
+const { shardLife, crackTime, flashTime } = effectTimes
 const shardCount = 9
 const gravity = 700
 
@@ -28,9 +30,9 @@ const crack = (context: Context, wall: Wall, grown: number) => {
 
 const shaking = (context: Context, wall: Wall, struck: number, time: number) => {
   const age = Math.max(0, time - struck)
-  const grown = Math.min(1, age / 0.35)
+  const grown = Math.min(1, age / crackTime)
   const jolt = (0.4 + grown * 0.8) * Math.sin(time * 45)
-  const flash = Math.max(0, 1 - age / 0.12)
+  const flash = Math.max(0, 1 - age / flashTime)
   const { x, y, w, h } = wall.platform
   context.save()
   context.translate(jolt, jolt * 0.3)

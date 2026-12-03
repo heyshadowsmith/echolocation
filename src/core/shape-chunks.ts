@@ -97,6 +97,7 @@ export const galleryChunk = (cursor: Cursor, roll: Roll): Piece => {
 
 export interface Finale {
   platforms: readonly Platform[]
+  path: readonly Platform[]
   exit: Box
   width: number
 }
@@ -111,17 +112,27 @@ const exitOn = (floor: Platform): Box => ({
 export const rightFinale = (cursor: Cursor, roll: Roll): Finale => {
   const y = level(cursor.y + unit(roll.seed, 99) * 80 - 40)
   const ledge = ground({ x: cursor.x, y, w: 260 }, roll)
-  return { platforms: [ledge], exit: exitOn(ledge), width: cursor.x + 260 + 30 }
+  return { platforms: [ledge], path: [ledge], exit: exitOn(ledge), width: cursor.x + 260 + 30 }
 }
 
 export const upFinale = (cursor: Cursor, roll: Roll): Finale => {
   const climb = shaftChunk(cursor, roll)
   const summit = climb.path.at(-1) as Platform
-  return { platforms: climb.platforms, exit: exitOn(summit), width: summit.x + summit.w + 30 }
+  return {
+    platforms: climb.platforms,
+    path: climb.path,
+    exit: exitOn(summit),
+    width: summit.x + summit.w + 30,
+  }
 }
 
 export const downFinale = (cursor: Cursor, roll: Roll): Finale => {
   const edge = ground({ x: cursor.x, y: cursor.y, w: 120 }, roll)
   const low = ground({ x: cursor.x + 120, y: level(cursor.y + 330), w: 280 }, roll)
-  return { platforms: [edge, low], exit: exitOn(low), width: low.x + low.w + 30 }
+  return {
+    platforms: [edge, low],
+    path: [edge, low],
+    exit: exitOn(low),
+    width: low.x + low.w + 30,
+  }
 }

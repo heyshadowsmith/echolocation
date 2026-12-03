@@ -6,4 +6,5 @@ export const promises = {
     lydian: [0, 2, 4, 6, 7, 9, 11],
     wholetone: [0, 2, 4, 6, 8, 10],
   },
+  stoneVoices: 4,
 } as const

@@ -37,14 +37,17 @@ const nearestHit = (
 interface InkPlan {
   rays: number
   lasts: number
+  lasting: number
 }
+
+type InkLife = Omit<InkPlan, 'rays'>
 
 const planInk = (radius: number, dark = false): Judged<InkPlan> => {
   const result = runOperation(echoes, 'plan_ink', { radius, dark })
   return result.ok
     ? { value: result.value, faults: [] }
     : {
-        value: { rays: rays.fewest, lasts: rays.lasts },
+        value: { rays: rays.fewest, lasts: rays.lasts, lasting: rays.lasts },
         faults: [faultOf('plan_ink', result.failures)],
       }
 }
@@ -70,25 +73,25 @@ export const traceRay = (
 
 const edgeKey = (hit: SurfaceHit): string => `${hit.platform}:${hit.nx}:${hit.ny}`
 
-const strokeFrom = (a: SurfaceHit, b: SurfaceHit, time: number, lasts: number): Stroke => ({
+const strokeFrom = (a: SurfaceHit, b: SurfaceHit, time: number, life: InkLife): Stroke => ({
   x1: a.x,
   y1: a.y,
   x2: b.x,
   y2: b.y,
   mat: a.mat,
   born: time + Math.min(a.travelled, b.travelled) / waveSpeed,
-  lasts: inkOf(a.mat).lasting ? tunings.ink.crystalLasts : lasts,
+  lasts: inkOf(a.mat).lasting ? life.lasting : life.lasts,
   seed: noise(a.x * 0.37 + a.y * 1.91),
   nx: a.nx,
   ny: a.ny,
 })
 
-const dotStroke = (hit: SurfaceHit, time: number, lasts: number): Stroke =>
+const dotStroke = (hit: SurfaceHit, time: number, life: InkLife): Stroke =>
   strokeFrom(
     { ...hit, x: hit.x - hit.ny * 4, y: hit.y - hit.nx * 4 },
     { ...hit, x: hit.x + hit.ny * 4, y: hit.y + hit.nx * 4 },
     time,
-    lasts,
+    life,
   )
 
 const pairs = (hits: readonly (SurfaceHit | undefined)[]) =>
@@ -129,15 +132,15 @@ const joinsOf = (
 const strokesOfLayer = (
   hits: readonly (SurfaceHit | undefined)[],
   time: number,
-  lasts: number,
+  life: InkLife,
 ): Judged<readonly Stroke[]> => {
   const joined = joinsOf(hits)
   const strokes = hits.flatMap((hit, index) => {
     if (hit === undefined) return []
     const next = joined.value[index]
-    if (next !== undefined) return [strokeFrom(hit, next, time, lasts)]
+    if (next !== undefined) return [strokeFrom(hit, next, time, life)]
     return joined.value[(index + hits.length - 1) % hits.length] === undefined
-      ? [dotStroke(hit, time, lasts)]
+      ? [dotStroke(hit, time, life)]
       : []
   })
   return { value: strokes, faults: joined.faults }
@@ -162,7 +165,7 @@ export const sonarStrokes = (
     strokesOfLayer(
       traces.map((trace) => trace[layer]),
       emission.time,
-      plan.value.lasts,
+      plan.value,
     ),
   )
   return {

@@ -159,4 +159,6 @@ export const cavern = {
     }),
 
   choose_exit: ({ depth, pick }) => answer('exit_way', { direction: exitFrom(depth, pick) }),
+
+  check_exit: ({ direction }) => answer('exit_reached', { direction }),
 } satisfies DomainCore

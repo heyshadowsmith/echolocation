@@ -1,4 +1,5 @@
 import { shownShare } from '@/core/display'
+import { stoneSight } from '../effects'
 import type { Game, Stone } from '@/core/types'
 
 type Context = CanvasRenderingContext2D
@@ -26,16 +27,11 @@ const drawMissed = (context: Context, stone: Stone, time: number) => {
 }
 
 export const drawStones = (context: Context, game: Game) => {
-  const ended = game.status === 'escaped' || game.status === 'home'
   for (const stone of game.stones) {
-    if (stone.found) continue
-    if (ended) {
-      drawMissed(context, stone, game.time)
-      continue
-    }
-    const seen = shownShare(stone.revealed)
-    if (seen <= 0) continue
-    context.globalAlpha = seen
+    const sight = stoneSight(stone, game.status)
+    if (sight === 'missed') drawMissed(context, stone, game.time)
+    if (sight !== 'glimpsed') continue
+    context.globalAlpha = shownShare(stone.revealed)
     context.fillStyle = stoneInk
     diamond(context, stone, 7 + Math.sin(game.time * 4) * 1.2)
     context.fill()
