@@ -31,7 +31,7 @@ export interface Shatter {
   at: number
 }
 
-export const shardLife = 1.4
+export const shardLife = 1.1
 
 const poseDelay = 0.15
 
@@ -99,7 +99,7 @@ const remember = (anim: Anim, event: GameEvent, game: Game) => {
     anim.struck = [...anim.struck, { x: event.x, y: event.y, w: event.w, h: event.h, at }]
   }
   if (event.kind === 'opened') {
-    anim.rubble = [...anim.rubble, { x: event.x - 10, y: event.y + event.h, w: 40, at }]
+    anim.rubble = [...anim.rubble, { x: event.x - 4, y: event.y + event.h, w: event.w + 8, at }]
     anim.shards = [...anim.shards, { x: event.x, y: event.y, w: event.w, h: event.h, at }]
   }
   if (event.kind === 'slain') {

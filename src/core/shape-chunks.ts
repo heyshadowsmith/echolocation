@@ -18,7 +18,7 @@ interface Nook {
 }
 
 export const nookAt = (x: number, y: number): Nook => {
-  const wall: Platform = { ...slab(x, y - 150, { w: 20, h: 60 }), mat: 'hollow' }
+  const wall: Platform = { ...slab(x, y - 150, { w: 10, h: 60 }), mat: 'hollow' }
   return {
     platforms: [
       slab(x, y - 90, { w: 170, h: 18 }),

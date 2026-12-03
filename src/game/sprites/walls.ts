@@ -5,8 +5,8 @@ import { shardLife, type Shatter } from '../animator'
 
 type Context = CanvasRenderingContext2D
 
-const shardCount = 16
-const gravity = 1100
+const shardCount = 9
+const gravity = 700
 
 const crack = (context: Context, wall: Wall, grown: number) => {
   const { x, y, w, h } = wall.platform
@@ -14,7 +14,7 @@ const crack = (context: Context, wall: Wall, grown: number) => {
   context.beginPath()
   for (let index = 0; index < 5; index += 1) {
     const angle = (index / 5) * Math.PI * 2 + noise(x + index * 11) * 0.9
-    const reach = Math.max(w, h) * 0.6 * grown
+    const reach = Math.max(w, h) * 0.45 * grown
     const bend = (noise(y + index * 5) - 0.5) * 0.8
     context.moveTo(center.x, center.y)
     context.lineTo(
@@ -29,22 +29,22 @@ const crack = (context: Context, wall: Wall, grown: number) => {
 const shaking = (context: Context, wall: Wall, struck: number, time: number) => {
   const age = Math.max(0, time - struck)
   const grown = Math.min(1, age / 0.35)
-  const jolt = (1.5 + grown * 2.5) * Math.sin(time * 70)
-  const flash = Math.max(0, 1 - age / 0.15)
+  const jolt = (0.4 + grown * 0.8) * Math.sin(time * 45)
+  const flash = Math.max(0, 1 - age / 0.12)
   const { x, y, w, h } = wall.platform
   context.save()
   context.translate(jolt, jolt * 0.3)
   context.shadowColor = inkOf('hollow').color
-  context.shadowBlur = 12 + flash * 18
+  context.shadowBlur = 6 + flash * 6
   context.strokeStyle = inkOf('hollow').color
-  context.lineWidth = 2.5
-  context.globalAlpha = 0.9
+  context.lineWidth = 1.5
+  context.globalAlpha = 0.8
   context.strokeRect(x, y, w, h)
   context.fillStyle = '#FFF6E0'
-  context.globalAlpha = flash * 0.85
+  context.globalAlpha = flash * 0.35
   context.fillRect(x, y, w, h)
-  context.globalAlpha = 0.95
-  context.lineWidth = 1.5
+  context.globalAlpha = 0.8
+  context.lineWidth = 1
   const edge = new Path2D()
   edge.rect(x - 2, y - 2, w + 4, h + 4)
   context.clip(edge)
@@ -55,18 +55,18 @@ const shaking = (context: Context, wall: Wall, struck: number, time: number) => 
 const scatter = (context: Context, item: Shatter, time: number) => {
   const age = time - item.at
   if (age < 0 || age > shardLife) return
-  context.globalAlpha = (1 - age / shardLife) ** 1.3
+  context.globalAlpha = 0.8 * (1 - age / shardLife) ** 1.3
   for (let index = 0; index < shardCount; index += 1) {
     const seed = item.x * 0.31 + item.y * 0.17 + index * 7.3
     const side = noise(seed) < 0.5 ? -1 : 1
-    const vx = side * (90 + noise(seed + 1) * 260)
-    const vy = -80 - noise(seed + 2) * 320
+    const vx = side * (25 + noise(seed + 1) * 70)
+    const vy = -20 - noise(seed + 2) * 90
     const startX = item.x + noise(seed + 3) * item.w
     const startY = item.y + noise(seed + 4) * item.h
     const px = startX + vx * age
     const py = startY + vy * age + 0.5 * gravity * age * age
-    const size = 3 + noise(seed + 5) * 6
-    const turn = (noise(seed + 6) - 0.5) * 20 * age
+    const size = 2 + noise(seed + 5) * 3
+    const turn = (noise(seed + 6) - 0.5) * 6 * age
     context.save()
     context.translate(px, py)
     context.rotate(turn)
@@ -104,7 +104,7 @@ export const drawWalls = (
   context.fillStyle = inkOf('hollow').color
   context.lineWidth = 1
   context.shadowColor = inkOf('hollow').color
-  context.shadowBlur = 6
+  context.shadowBlur = 3
   for (const item of frame.shards) scatter(context, item, frame.time)
   context.restore()
 }

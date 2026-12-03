@@ -50,20 +50,20 @@ const skitter = (mixer: Mixer, at: Point, listener: Point) => {
 
 const thud = (mixer: Mixer, at: Point, listener: Point) => {
   const out = placeAt(mixer, placementOf(at, listener, 0.6))
-  burst(mixer, out, { filter: 'lowpass', frequency: 140, length: 0.35, peak: 0.5 })
+  burst(mixer, out, { filter: 'lowpass', frequency: 160, length: 0.2, peak: 0.22 })
   crackle(mixer, out, 0.3)
 }
 
 const shatter = (mixer: Mixer, at: Point, listener: Point) => {
   const out = placeAt(mixer, placementOf(at, listener, 0.8))
-  for (const step of [0, 1, 2, 3, 4, 5, 6, 7, 8]) {
+  for (const step of [0, 1, 2, 3, 4, 5]) {
     burst(mixer, out, {
       filter: 'bandpass',
       frequency: 2600 + (step % 4) * 900,
       length: 0.04,
-      peak: 0.22 - step * 0.015,
+      peak: 0.12 - step * 0.012,
       delay: step * 0.03 + (step % 3) * 0.012,
-      offset: step / 9,
+      offset: step / 6,
     })
   }
 }
@@ -87,7 +87,6 @@ export const playWorld = (mixer: Mixer, event: WorldEvent, listener: Point) => {
     }
     case 'opened': {
       shatter(mixer, { x: event.x, y: event.y + event.h / 2 }, listener)
-      collapse(mixer, { x: event.x, y: event.y + event.h / 2 }, listener)
       return
     }
     case 'collapse': {
