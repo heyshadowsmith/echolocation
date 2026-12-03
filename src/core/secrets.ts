@@ -5,7 +5,18 @@ import { faultOf, violationsOf } from './faults'
 import { overlaps } from './geometry'
 import { touchedByWave } from './hunters'
 import { bodiesOf } from './ledges'
-import type { Box, Game, GameEvent, Level, Pending, Platform, Sound, Stone, Wall } from './types'
+import type {
+  Box,
+  Game,
+  GameEvent,
+  Level,
+  Pending,
+  Platform,
+  Sound,
+  Stone,
+  Stroke,
+  Wall,
+} from './types'
 
 const stoneSize = 14
 
@@ -76,11 +87,30 @@ const stepWall = (wall: Wall, dt: number) => {
   return {
     wall: { ...wall, state: step.state, timer: step.timer, hit: false },
     events: marksOf(wall, step),
+    wipes: step.wipes_ink,
   }
 }
 
+const onWall = (stroke: Stroke, platform: Platform): boolean => {
+  const middle = { x: (stroke.x1 + stroke.x2) / 2, y: (stroke.y1 + stroke.y2) / 2 }
+  return (
+    stroke.mat === 'hollow' &&
+    middle.x >= platform.x - 2 &&
+    middle.x <= platform.x + platform.w + 2 &&
+    middle.y >= platform.y - 2 &&
+    middle.y <= platform.y + platform.h + 2
+  )
+}
+
+export const wipeInk = (
+  strokes: readonly Stroke[],
+  walls: readonly Platform[],
+): readonly Stroke[] =>
+  strokes.filter((stroke) => walls.every((platform) => !onWall(stroke, platform)))
+
 export const stepWalls = (game: Game, dt: number): Game => {
   const steps = game.walls.map((wall) => stepWall(wall, dt))
+  const wiped = steps.filter((step) => step.wipes === true).map((step) => step.wall.platform)
   const gone = new Set(
     steps.filter((step) => step.wall.state === 'open').map((step) => step.wall.platform),
   )
@@ -91,6 +121,7 @@ export const stepWalls = (game: Game, dt: number): Game => {
       platforms: game.level.platforms.filter((platform) => !gone.has(platform)),
     },
     walls: steps.map((step) => step.wall),
+    strokes: wipeInk(game.strokes, wiped),
     events: [...game.events, ...steps.flatMap((step) => step.events)],
   }
 }

@@ -39,6 +39,17 @@ describe('hollow walls', () => {
     ])
   })
 
+  it('take their ink with them when they shatter', () => {
+    const onWall = (current: Game) =>
+      current.strokes.filter(
+        (stroke) =>
+          stroke.mat === 'hollow' && stroke.x1 >= wall.x - 2 && stroke.x1 <= wall.x + wall.w + 2,
+      ).length
+    const lit = later(emitSound(game, sound('clap', 400)), 0.3)
+    const opened = later(emitSound(lit, sound('pebble', 400)), 1)
+    expect([onWall(lit) > 0, onWall(opened)]).toStrictEqual([true, 0])
+  })
+
   it('mark the hit and the shatter once each', () => {
     const kinds = collect(emitSound(game, sound('pebble', 400)), idle, 60).filter(
       (kind) => kind === 'struck' || kind === 'opened',

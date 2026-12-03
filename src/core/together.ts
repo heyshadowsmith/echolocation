@@ -8,6 +8,7 @@ import { promises } from './party.promises'
 import { tunings } from './party.tunings'
 import { bodyOfPose } from './player'
 import { revealCave } from './reveal'
+import { wipeInk } from './secrets'
 import { emitSounds } from './sounds'
 import type {
   Game,
@@ -208,6 +209,9 @@ export const takeWorld = (game: Game, snapshot: WorldSnapshot, last: number): Ju
   if (result.output === 'stale') return { value: game, faults: [] }
   const ledges = game.ledges.map((ledge, index) => ({ ...ledge, ...snapshot.ledges[index] }))
   const walls = game.walls.map((wall, index) => ({ ...wall, ...snapshot.walls[index] }))
+  const shattered = walls
+    .filter((wall, index) => wall.state === 'open' && game.walls[index]?.state !== 'open')
+    .map((wall) => wall.platform)
   return {
     value: {
       ...game,
@@ -219,6 +223,7 @@ export const takeWorld = (game: Game, snapshot: WorldSnapshot, last: number): Ju
       ledges,
       walls,
       level: { ...game.level, platforms: platformsWith(game, { ledges, walls }) },
+      strokes: wipeInk(game.strokes, shattered),
       events: [...game.events, ...wallMarks(game.walls, walls)],
     },
     faults: [],

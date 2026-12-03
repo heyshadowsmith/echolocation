@@ -65,7 +65,7 @@ const modeOf = (pick: number): 'minor' | 'dorian' | 'phrygian' => {
 }
 
 const quiet = { cracked: false, collapsed: false, restored: false }
-const still = { struck: false, shattered: false }
+const still = { struck: false, shattered: false, wipes_ink: false }
 
 export const cavern = {
   choose_chunk: ({ depth, count, index, pick }) =>
@@ -127,12 +127,7 @@ export const cavern = {
   shatter_wall: (input) => {
     switch (choose('shatter_wall', input)) {
       case 'struck': {
-        return answer('struck', {
-          state: 'struck',
-          timer: wall.shakeTime,
-          struck: true,
-          shattered: false,
-        })
+        return answer('struck', { ...still, state: 'struck', timer: wall.shakeTime, struck: true })
       }
       case 'stands': {
         return answer('stands', { ...still, state: 'whole', timer: input.timer })
@@ -141,7 +136,13 @@ export const cavern = {
         return answer('shakes', { ...still, state: 'struck', timer: input.timer - input.dt })
       }
       case 'shatters': {
-        return answer('shatters', { state: 'open', timer: 0, struck: false, shattered: true })
+        return answer('shatters', {
+          ...still,
+          state: 'open',
+          timer: 0,
+          shattered: true,
+          wipes_ink: true,
+        })
       }
       case 'stays_open': {
         return answer('stays_open', { ...still, state: 'open', timer: input.timer })

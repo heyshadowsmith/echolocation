@@ -309,8 +309,9 @@ definitions:
       - timer: seconds
       - struck: flag
       - shattered: flag
+      - wipes_ink: flag
     rules:
-      - required: [state, timer, struck, shattered]
+      - required: [state, timer, struck, shattered, wipes_ink]
 
   stone_request:
     description: An echo stone, if it was found already, and if a living wanderer touches it
@@ -444,11 +445,11 @@ rules:
     failure_message: A ledge must come back whole
 
   wall_marks_nothing:
-    description: The wall is not struck and does not shatter in this step
-    rule: '!output.struck && !output.shattered'
+    description: The wall is not struck, does not shatter and keeps its ink in this step
+    rule: '!output.struck && !output.shattered && !output.wipes_ink'
   takes_the_hit:
     description: A whole wall that a pebble hits is struck, and it shakes for a moment before it shatters
-    rule: output.state == 'struck' && output.timer > 0.0 && output.struck && !output.shattered
+    rule: output.state == 'struck' && output.timer > 0.0 && output.struck && !output.shattered && !output.wipes_ink
     failure_message: A wall must be struck, and shake for a moment before it shatters
   stands_whole:
     description: A whole wall that nothing hits stays whole
@@ -459,9 +460,9 @@ rules:
     rule: output.state == 'struck' && output.timer == input.timer - input.dt && wall_marks_nothing()
     failure_message: A struck wall must stay struck and count down
   shatters_when_its_time_is_over:
-    description: A struck wall shatters when its time is over, and the way is open
-    rule: output.state == 'open' && output.timer == 0.0 && output.shattered && !output.struck
-    failure_message: A struck wall must shatter when its time is over
+    description: A struck wall shatters when its time is over, the way is open, and the ink of the wall goes at once
+    rule: output.state == 'open' && output.timer == 0.0 && output.shattered && output.wipes_ink && !output.struck
+    failure_message: A struck wall must shatter when its time is over, and its ink must go with it
   stays_open:
     description: An open wall stays open
     rule: output.state == 'open' && wall_marks_nothing()
@@ -547,7 +548,7 @@ operations:
   shatter_wall:
     description: >-
       Move a hollow wall on by one step.
-      A pebble strikes a whole wall, the wall shakes for a moment, then it shatters and stays open
+      A pebble strikes a whole wall, the wall shakes for a moment, then it shatters, its ink goes, and it stays open
     input: shatter_request
     output:
       - struck:
