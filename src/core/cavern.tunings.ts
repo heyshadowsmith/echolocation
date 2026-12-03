@@ -21,7 +21,6 @@ export const tunings = {
     den: 1.2,
     bridge: 1.2,
     lure: 1.2,
-    lock: 1.4,
     hall: 1,
     dark: 1,
   },

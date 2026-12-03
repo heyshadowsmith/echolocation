@@ -1,8 +1,8 @@
 export const promises = {
   earlyDepth: 2,
   deepDepth: 3,
-  earlyKinds: ['hunter', 'gauntlet', 'well', 'crumble', 'lock'],
+  earlyKinds: ['hunter', 'gauntlet', 'well', 'crumble'],
   deepKinds: ['tower', 'den', 'bridge', 'lure'],
   calmKinds: ['run', 'pit', 'stones', 'moss', 'descend', 'climb'],
-  peakKinds: ['hunter', 'tower', 'well', 'den', 'bridge', 'lure', 'lock', 'hall', 'dark'],
+  peakKinds: ['hunter', 'tower', 'well', 'den', 'bridge', 'lure', 'hall', 'dark'],
 } as const

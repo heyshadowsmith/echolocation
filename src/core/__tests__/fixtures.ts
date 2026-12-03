@@ -29,7 +29,6 @@ export const room: Level = {
   eyes: [],
   spiders: [],
   stones: [],
-  locks: [],
   halls: [],
   darks: [],
   key: { root: 0, mode: 'minor' },

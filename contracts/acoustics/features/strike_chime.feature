@@ -2,8 +2,8 @@ Feature: Strike a Resonance Chime
 
   Scenario Outline: A clap or a pebble makes a chime ring
     When I run "strike_chime" with:
-      | verb   | locked |
-      | <verb> | false  |
+      | verb   |
+      | <verb> |
     Then the output is "resonance"
 
     Examples:
@@ -13,8 +13,8 @@ Feature: Strike a Resonance Chime
 
   Scenario Outline: Another sound does not strike a chime
     When I run "strike_chime" with:
-      | verb   | locked |
-      | <verb> | false  |
+      | verb   |
+      | <verb> |
     Then the output is "no_resonance":
       | verb   |
       | <verb> |
@@ -29,27 +29,6 @@ Feature: Strike a Resonance Chime
       | flap     |
       | cry      |
       | crack    |
-
-  Scenario: A tap rings a bell of a chime lock
-    When I run "strike_chime" with:
-      | verb | locked |
-      | tap  | true   |
-    Then the output is "resonance"
-
-  Scenario Outline: Only a tap rings a bell of a chime lock
-    When I run "strike_chime" with:
-      | verb   | locked |
-      | <verb> | true   |
-    Then the output is "no_resonance":
-      | verb   |
-      | <verb> |
-
-    Examples:
-      | verb    |
-      | clap    |
-      | pebble  |
-      | landing |
-      | chime   |
 
   Scenario: A resonance cannot last less than no time
     When I check a "resonance" with:

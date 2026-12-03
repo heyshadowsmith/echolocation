@@ -34,13 +34,6 @@ export interface EyeSpot extends Point {
   nest?: true
 }
 
-export interface LockSpot {
-  bells: readonly number[]
-  order: readonly number[]
-  gate: Platform
-  entry: number
-}
-
 export interface SpiderSpot extends Point {
   side: -1 | 1
   minY: number
@@ -65,7 +58,6 @@ export interface Level {
   eyes: readonly EyeSpot[]
   spiders: readonly SpiderSpot[]
   stones: readonly Point[]
-  locks: readonly LockSpot[]
   halls: readonly Box[]
   darks: readonly Box[]
   key: Key
@@ -183,12 +175,6 @@ export interface Wall {
   open: boolean
 }
 
-export interface Lock extends LockSpot {
-  open: boolean
-  progress: number
-  shown: boolean
-}
-
 export interface Chime extends ChimeSpot {
   remaining: number
   pulseTimer: number
@@ -200,7 +186,6 @@ export type Pending =
   | { kind: 'strike'; at: number; chime: number; verb: SoundVerb }
   | { kind: 'skitter'; at: number; spider: number; target: Point }
   | { kind: 'echo'; at: number; sound: Sound }
-  | { kind: 'demo'; at: number; chime: number }
   | { kind: 'break'; at: number; wall: number }
 
 export type GameEvent =
@@ -285,7 +270,6 @@ export interface WorldSnapshot {
   ledges: readonly Pick<Ledge, 'state' | 'timer'>[]
   stones: readonly Stone[]
   walls: readonly boolean[]
-  locks: readonly Pick<Lock, 'open' | 'progress' | 'shown'>[]
 }
 
 export interface Game {
@@ -301,7 +285,6 @@ export interface Game {
   ledges: readonly Ledge[]
   stones: readonly Stone[]
   walls: readonly Wall[]
-  locks: readonly Lock[]
   pebbles: readonly Pebble[]
   chimes: readonly Chime[]
   waves: readonly Wave[]

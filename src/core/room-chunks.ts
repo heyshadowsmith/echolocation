@@ -10,9 +10,9 @@ import {
   type Piece,
   type Roll,
 } from './chunks'
-import { between, unit } from './random'
+import { between } from './random'
 import { crumbleChunk } from './wall-chunks'
-import type { ChimeSpot, HunterSpot, Platform } from './types'
+import type { HunterSpot, Platform } from './types'
 
 const slab = (x: number, y: number, size: { w: number; h: number }): Platform => ({
   x,
@@ -85,33 +85,6 @@ export const lureChunk = (cursor: Cursor, roll: Roll): Piece => {
   return {
     ...piece([entry, corridor, exit], { x: exit.x + exit.w, y: exit.y }, [entry, corridor, exit]),
     enemies: [hunter],
-  }
-}
-
-const orders = [
-  [0, 1, 2],
-  [0, 2, 1],
-  [1, 0, 2],
-  [1, 2, 0],
-  [2, 0, 1],
-  [2, 1, 0],
-] as const
-
-export const lockChunk = (cursor: Cursor, roll: Roll): Piece => {
-  const { y } = cursor
-  const w = 1120
-  const floor = ground({ x: cursor.x, y, w }, roll)
-  const bells: readonly ChimeSpot[] = [0, 1, 2].map((index) => ({
-    x: cursor.x + 220 + index * 300,
-    y: y - 180,
-    radius: 16,
-  }))
-  const gate = slab(cursor.x + w - 120, 30, { w: 30, h: y - 30 })
-  const order = orders[Math.floor(unit(roll.seed, 5) * orders.length)] as (typeof orders)[number]
-  return {
-    ...piece([floor, gate], { x: cursor.x + w, y }, [floor]),
-    chimes: bells,
-    locks: [{ bells: [0, 1, 2], order, gate, entry: cursor.x + 80 }],
   }
 }
 

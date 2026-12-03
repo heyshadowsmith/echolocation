@@ -97,20 +97,4 @@ export const cavern = {
 
   touch_stone: (input) =>
     choose('touch_stone', input) === 'found' ? answer('found') : answer('hidden'),
-
-  try_lock: (input) => {
-    switch (choose('try_lock', input)) {
-      case 'opens': {
-        return answer('opens')
-      }
-      case 'advances': {
-        return answer('advances', { progress: input.progress + 1 })
-      }
-      case 'resets': {
-        return answer('resets', { progress: 0 })
-      }
-    }
-  },
-
-  show_lock: (input) => (choose('show_lock', input) === 'show' ? answer('show') : answer('wait')),
 } satisfies DomainCore

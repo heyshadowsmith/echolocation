@@ -16,17 +16,7 @@ import { finishes, settle } from './bot'
 const seeds = Array.from({ length: 24 }, (_, index) => mix(2026, index))
 const depths = [1, 2, 3, 4, 6, 8]
 const levels = seeds.flatMap((seed) => depths.map((depth) => generateLevel(seed, depth)))
-const withoutHunters = (cavern: Level): Level => {
-  const gates = new Set(cavern.locks.map((lock) => lock.gate))
-  return {
-    ...cavern,
-    platforms: cavern.platforms.filter((platform) => !gates.has(platform)),
-    enemies: [],
-    eyes: [],
-    spiders: [],
-    locks: [],
-  }
-}
+const withoutHunters = (cavern: Level): Level => ({ ...cavern, enemies: [], eyes: [], spiders: [] })
 
 describe('random', () => {
   it('gives the same number for the same seed and salt', () => {
@@ -62,7 +52,7 @@ describe('chunkKind', () => {
     )
   const calm = new Set(['run', 'pit', 'stones', 'moss', 'descend', 'climb'])
 
-  it('keeps hunters, chime gauntlets, locks, towers, wells and crumbling bridges out of the first depth', () => {
+  it('keeps hunters, chime gauntlets, towers, wells and crumbling bridges out of the first depth', () => {
     expect(kinds(1)).toStrictEqual(
       new Set([...calm, 'eye', 'chasm', 'ledge', 'shaft', 'cache', 'hall', 'dark']),
     )
@@ -74,7 +64,7 @@ describe('chunkKind', () => {
 
   it('makes the chunk before the last a signature room, deeper down', () => {
     expect(kinds(6, (count) => [count - 2])).toStrictEqual(
-      new Set(['hunter', 'tower', 'well', 'den', 'bridge', 'lure', 'lock', 'hall', 'dark']),
+      new Set(['hunter', 'tower', 'well', 'den', 'bridge', 'lure', 'hall', 'dark']),
     )
   })
 

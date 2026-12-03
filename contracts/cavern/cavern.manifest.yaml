@@ -79,7 +79,6 @@ definitions:
             den,
             bridge,
             lure,
-            lock,
             hall,
             dark,
           ]
@@ -243,36 +242,6 @@ definitions:
     rules:
       - required: [found, touching, alive]
 
-  lock_request:
-    description: A chime lock, the bell that comes next in its order, and the bell that was struck
-    type: object
-    properties:
-      - expected: index
-      - struck: index
-      - progress: count
-      - length: count
-    rules:
-      - required: [expected, struck, progress, length]
-      - progress_is_short_of_the_end
-
-  lock_progress:
-    description: How many bells of the order were struck in turn
-    type: object
-    properties:
-      - progress: count
-    rules:
-      - required: [progress]
-
-  showing_request:
-    description: If a wanderer is in a chime lock, if the lock showed its order already, and if it is open
-    type: object
-    properties:
-      - entered: flag
-      - shown: flag
-      - open: flag
-    rules:
-      - required: [entered, shown, open]
-
 rules:
   one_span_for_each_step:
     description: Each step of a chunk has a gap, a rise and a span
@@ -286,21 +255,21 @@ rules:
 
   opens_gently:
     description: >-
-      Hunters, chime gauntlets, wells, crumbling bridges and chime locks start at an early depth.
+      Hunters, chime gauntlets, wells and crumbling bridges start at an early depth.
       Towers, and the rooms that combine a hunter with something else, start deeper
     parameters: { early: depth, deep: depth }
     rule: >-
-      !(input.depth < early && output.kind in ['hunter', 'gauntlet', 'well', 'crumble', 'lock'])
+      !(input.depth < early && output.kind in ['hunter', 'gauntlet', 'well', 'crumble'])
       && !(input.depth < deep && output.kind in ['tower', 'den', 'bridge', 'lure'])
     failure_message: This kind of chunk cannot come at this depth
 
   paces_the_level:
     description: >-
       A cavern opens and ends with a calm chunk. The chunk before the last is its peak, and only the peak is a signature room:
-      a hunter, a tower, a well, a den, a bridge over a hunter, a lure, a chime lock, an echo hall or a dark run
+      a hunter, a tower, a well, a den, a bridge over a hunter, a lure, an echo hall or a dark run
     rule: >-
       ((input.index != 0 && input.index != input.count - 1) || output.kind in ['run', 'pit', 'stones', 'moss', 'descend', 'climb'])
-      && ((input.index == input.count - 2) == (output.kind in ['hunter', 'tower', 'well', 'den', 'bridge', 'lure', 'lock', 'hall', 'dark']))
+      && ((input.index == input.count - 2) == (output.kind in ['hunter', 'tower', 'well', 'den', 'bridge', 'lure', 'hall', 'dark']))
     failure_message: A cavern must open and end calm, with one signature room as its peak just before the end
 
   drops_a_semitone_each_depth:
@@ -332,15 +301,14 @@ rules:
     description: >-
       Only a hunter corridor, a den, a bridge over a hunter or a lure has hunters, and from depth 2. Only an eye floor or a den has eyes.
       A nest eye comes only from depth 3. Only a shaft, a tower or a well has spiders, and from depth 3, and a well from depth 3 always has one.
-      Only a chime gauntlet or a chime lock has chimes. Only a cache has an echo stone, behind a hollow wall
+      Only a chime gauntlet has chimes. Only a cache has an echo stone, behind a hollow wall
     rule: >-
       (input.hunters == 0 || (input.kind in ['hunter', 'den', 'bridge', 'lure'] && input.depth >= 2))
       && (input.eyes == 0 || input.kind in ['eye', 'den'])
       && (input.nests == 0 || (input.kind == 'eye' && input.depth >= 3))
       && (input.spiders == 0 || (input.kind in ['shaft', 'tower', 'well'] && input.depth >= 3))
       && (input.kind != 'well' || input.depth < 3 || input.spiders > 0)
-      && (input.chimes == 0 || input.kind in ['gauntlet', 'lock'])
-      && (input.kind != 'lock' || input.chimes == 3)
+      && (input.chimes == 0 || input.kind == 'gauntlet')
       && (input.stones == 0 || input.kind == 'cache')
       && (input.kind != 'cache' || (input.stones == 1 && input.walls == 1))
       && (input.walls == 0 || input.kind == 'cache')
@@ -370,20 +338,6 @@ rules:
     description: A fallen ledge comes back whole
     rule: output.state == 'whole' && output.timer == 0.0 && output.restored && !output.cracked && !output.collapsed
     failure_message: A ledge must come back whole
-
-  progress_is_short_of_the_end:
-    description: A lock that is not open has struck fewer bells than its order holds
-    rule: self.progress < self.length
-    failure_message: The progress of a lock must be short of its order
-
-  moves_on:
-    description: A right bell moves the lock one bell on
-    rule: output.progress == input.progress + 1
-    failure_message: A right bell must move the lock one bell on
-  starts_again:
-    description: A wrong bell starts the order again
-    rule: output.progress == 0
-    failure_message: A wrong bell must start the order again
 
 operations:
   choose_chunk:
@@ -457,30 +411,3 @@ operations:
       - found:
           when: input.found || (input.touching && input.alive)
       - hidden: otherwise
-
-  try_lock:
-    description: >-
-      Decide what a struck bell does to a chime lock.
-      The right bell moves the lock on, and the last right bell opens it. A wrong bell starts the order again
-    input: lock_request
-    output:
-      - opens:
-          when: input.struck == input.expected && input.progress + 1 == input.length
-      - advances:
-          value: lock_progress
-          when: input.struck == input.expected
-          rules: [moves_on]
-      - resets:
-          value: lock_progress
-          when: otherwise
-          rules: [starts_again]
-
-  show_lock:
-    description: >-
-      Decide if a chime lock shows its order. It shows it once when a wanderer enters,
-      and again after a wrong bell, while it is closed
-    input: showing_request
-    output:
-      - show:
-          when: input.entered && !input.shown && !input.open
-      - wait: otherwise

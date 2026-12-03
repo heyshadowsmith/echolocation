@@ -19,17 +19,9 @@ import { cavern } from './cavern'
 import { runOperation as runCavern, type ChunkKind } from './contracts/cavern/cavern.generated'
 import { faultOf, type Judged } from './faults'
 import { mix, unit } from './random'
-import {
-  bridgeChunk,
-  cacheChunk,
-  darkChunk,
-  denChunk,
-  hallChunk,
-  lockChunk,
-  lureChunk,
-} from './room-chunks'
+import { bridgeChunk, cacheChunk, darkChunk, denChunk, hallChunk, lureChunk } from './room-chunks'
 import { crumbleChunk, shaftChunk, towerChunk, wellChunk } from './wall-chunks'
-import type { Key, Level, LockSpot, Platform } from './types'
+import type { Key, Level, Platform } from './types'
 
 export type { ChunkKind } from './contracts/cavern/cavern.generated'
 
@@ -62,7 +54,6 @@ const builders: Readonly<Record<ChunkKind, (cursor: Cursor, roll: Roll) => Piece
   den: denChunk,
   bridge: bridgeChunk,
   lure: lureChunk,
-  lock: lockChunk,
   hall: hallChunk,
   dark: darkChunk,
 }
@@ -164,22 +155,6 @@ export const checkPiece = (piece: Piece, placed: Placed): readonly string[] => {
   return result.ok ? [] : [faultOf('check_chunk', result.failures)]
 }
 
-const locksOf = (pieces: readonly Piece[]): readonly LockSpot[] =>
-  pieces.reduce<{ locks: readonly LockSpot[]; chimes: number }>(
-    (state, item) => ({
-      locks: [
-        ...state.locks,
-        ...item.locks.map((lock) => ({
-          ...lock,
-          bells: lock.bells.map((bell) => bell + state.chimes),
-          order: lock.order.map((bell) => bell + state.chimes),
-        })),
-      ],
-      chimes: state.chimes + item.chimes.length,
-    }),
-    { locks: [], chimes: 0 },
-  ).locks
-
 interface Built {
   pieces: readonly Piece[]
   cursor: Cursor
@@ -222,7 +197,6 @@ export const generateLevel = (seed: number, depth: number): Level => {
     eyes: pieces.flatMap((item) => item.eyes),
     spiders: pieces.flatMap((item) => item.spiders),
     stones: pieces.flatMap((item) => item.stones),
-    locks: locksOf(pieces),
     halls: pieces.flatMap((item) => item.halls),
     darks: pieces.flatMap((item) => item.darks),
     key: key.value,

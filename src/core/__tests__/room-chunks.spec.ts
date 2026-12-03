@@ -1,24 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { tunings as sound } from '../acoustics.tunings'
 import { tunings as moves } from '../movement.tunings'
 import { generateLevel } from '../generator'
 import { mix } from '../random'
-import {
-  bridgeChunk,
-  cacheChunk,
-  darkChunk,
-  denChunk,
-  hallChunk,
-  lockChunk,
-  lureChunk,
-} from '../room-chunks'
+import { bridgeChunk, cacheChunk, darkChunk, denChunk, hallChunk, lureChunk } from '../room-chunks'
 import type { Platform } from '../types'
 
 const roll = { seed: 5, hard: 1, height: 1300 }
 const cursor = { x: 1000, y: 900 }
 const jump = moves.jumpRise ** 2 / (2 * moves.gravity)
-const reach = sound.radius.tap + 16
-const head = 15
 
 describe('a cache', () => {
   const cache = cacheChunk(cursor, roll)
@@ -38,36 +27,6 @@ describe('a cache', () => {
       stone.x > wall.x + wall.w && stone.x < shelf.x + shelf.w,
       stone.y < shelf.y,
     ]).toStrictEqual(['hollow', shelf.y, true, true])
-  })
-})
-
-describe('a chime lock', () => {
-  const lock = lockChunk(cursor, roll)
-  const bells = lock.chimes
-  const floor = lock.platforms[0] as Platform
-
-  it('hangs each bell in reach of a tap from right under it, and the other bells out of reach', () => {
-    const heard = bells.map((bell) =>
-      bells.map((other) => Math.hypot(other.x - bell.x, other.y - (floor.y - head)) <= reach),
-    )
-    expect(heard).toStrictEqual([
-      [true, false, false],
-      [false, true, false],
-      [false, false, true],
-    ])
-  })
-
-  it('closes the way with a gate from the ceiling to the floor, after the last bell', () => {
-    const gate = lock.locks[0]?.gate as Platform
-    expect([
-      gate.y + gate.h,
-      gate.x > (bells.at(-1)?.x ?? 0),
-      lock.platforms.includes(gate),
-    ]).toStrictEqual([floor.y, true, true])
-  })
-
-  it('orders all of its bells', () => {
-    expect([...(lock.locks[0]?.order ?? [])].sort((a, b) => a - b)).toStrictEqual([0, 1, 2])
   })
 })
 
@@ -118,17 +77,6 @@ describe('rooms of sound', () => {
 
 describe('generated caverns', () => {
   const levels = Array.from({ length: 24 }, (_, index) => generateLevel(mix(77, index), 6))
-
-  it('point each lock at its own bells and gate', () => {
-    const wrong = levels.flatMap((cavern) =>
-      cavern.locks.filter(
-        (lock) =>
-          !cavern.platforms.includes(lock.gate) ||
-          lock.bells.some((bell) => cavern.chimes[bell] === undefined),
-      ),
-    )
-    expect([levels.some((cavern) => cavern.locks.length > 0), wrong]).toStrictEqual([true, []])
-  })
 
   it('hide echo stones in some caverns', () => {
     expect(levels.some((cavern) => cavern.stones.length > 0)).toBe(true)

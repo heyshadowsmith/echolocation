@@ -129,15 +129,14 @@ New dangers come in order: first alone, and deeper down in combinations.
 
 These rooms can be the peak:
 
-| Room                           | What happens                                                                         |
-| ------------------------------ | ------------------------------------------------------------------------------------ |
-| Hunter corridor, tower or well | The climbs and corridors from before. From depth 3, a well always has a spider       |
-| Den                            | A hunter hears the roll of an eye, and follows it away from you                      |
-| Bridge                         | Each crack of a crumbling ledge wakes the hunter that waits on the far side          |
-| Lure                           | A hunter guards a stone corridor below you, and a pebble behind it pulls it away     |
-| Chime lock                     | Three bells ring in an order when you enter. Tap them in that order to open the gate |
-| Echo hall                      | Each sound comes back from across the hall two seconds later                         |
-| Dark run                       | The ink of each sound fades almost at once                                           |
+| Room                           | What happens                                                                     |
+| ------------------------------ | -------------------------------------------------------------------------------- |
+| Hunter corridor, tower or well | The climbs and corridors from before. From depth 3, a well always has a spider   |
+| Den                            | A hunter hears the roll of an eye, and follows it away from you                  |
+| Bridge                         | Each crack of a crumbling ledge wakes the hunter that waits on the far side      |
+| Lure                           | A hunter guards a stone corridor below you, and a pebble behind it pulls it away |
+| Echo hall                      | Each sound comes back from across the hall two seconds later                     |
+| Dark run                       | The ink of each sound fades almost at once                                       |
 
 ### Secrets
 

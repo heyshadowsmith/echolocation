@@ -6,7 +6,6 @@ import type {
   ChimeSpot,
   EyeSpot,
   HunterSpot,
-  LockSpot,
   Platform,
   PlatformMaterial,
   Point,
@@ -32,7 +31,6 @@ export interface Piece {
   spiders: readonly SpiderSpot[]
   stones: readonly Point[]
   walls: readonly Platform[]
-  locks: readonly LockSpot[]
   halls: readonly Box[]
   darks: readonly Box[]
   path: readonly Platform[]
@@ -80,7 +78,6 @@ export const piece = (
   spiders: [],
   stones: [],
   walls: [],
-  locks: [],
   halls: [],
   darks: [],
   path,

@@ -5,7 +5,6 @@ import { stepLedges } from './ledges'
 import { revealAfter, ringChime } from './acts'
 import { violationsOf } from './faults'
 import { alertSpider, spiderCenter, stepSpider } from './spiders'
-import { demoSound, showLocks } from './rooms'
 import { openWall, stepStones } from './secrets'
 import { emitSound, emitSounds, strikeChime } from './sounds'
 import { fadeWorld } from './world'
@@ -62,14 +61,8 @@ const skitter = (game: Game, item: Extract<Pending, { kind: 'skitter' }>): Game 
   }
 }
 
-const settleRoom = (
-  game: Game,
-  item: Extract<Pending, { kind: 'echo' | 'demo' | 'break' }>,
-): Game => {
-  if (item.kind === 'echo') return emitSound(game, item.sound)
-  if (item.kind === 'demo') return emitSounds(game, demoSound(game, item.chime))
-  return openWall(game, item.wall)
-}
+const settleRoom = (game: Game, item: Extract<Pending, { kind: 'echo' | 'break' }>): Game =>
+  item.kind === 'echo' ? emitSound(game, item.sound) : openWall(game, item.wall)
 
 const settle = (game: Game, item: Pending): Game => {
   if (item.kind === 'strike') return strikeChime(game, item.chime, item.verb)
@@ -124,7 +117,7 @@ const actSpiders = (game: Game, dt: number): Game => {
 }
 
 const actWorld = (game: Game, dt: number): Game =>
-  fadeWorld(showLocks(stepStones(actSpiders(actHunters(game, dt), dt), dt)), dt)
+  fadeWorld(stepStones(actSpiders(actHunters(game, dt), dt), dt), dt)
 
 export const worldTurn = (game: Game, dt: number): Game => {
   if (!runsWorld(game)) return { ...fadeWorld(game, dt), pending: [] }

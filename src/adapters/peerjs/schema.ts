@@ -126,7 +126,6 @@ const message = v.variant('kind', [
       ledges: v.array(ledge),
       stones: v.array(v.object({ ...point, found: v.boolean(), revealed: finite })),
       walls: v.array(v.boolean()),
-      locks: v.array(v.object({ open: v.boolean(), progress: finite, shown: v.boolean() })),
     }),
   }),
   v.object({ kind: v.literal('advance'), depth: finite, won: v.boolean() }),

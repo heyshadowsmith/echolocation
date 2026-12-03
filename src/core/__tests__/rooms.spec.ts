@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { demoSound } from '../rooms'
 import { openWall, wallBreaks } from '../secrets'
-import { emitSound, strikeChime } from '../sounds'
+import { emitSound } from '../sounds'
 import { tunings } from '../echoes.tunings'
-import type { Game, GameEvent, Lock, Sound } from '../types'
-import { gate, level, wall } from './room-level'
+import type { Game, GameEvent, Sound } from '../types'
+import { level, wall } from './room-level'
 import { eventKinds, fresh, idle, room, run } from './fixtures'
 
 const game = fresh(level, 0)
@@ -79,63 +78,6 @@ describe('echo stones', () => {
   })
 })
 
-describe('chime locks', () => {
-  const entered = run(game, idle, 1)
-
-  it('show their order to a wanderer who enters, one bell at a time', () => {
-    const bells = collectBells(entered, 3)
-    expect([entered.locks[0]?.shown, bells]).toStrictEqual([true, [800, 400, 600]])
-  })
-
-  it('open when their bells are tapped in the order, and let the wanderer through', () => {
-    const struck = [2, 0, 1].reduce((current, bell) => strikeChime(current, bell, 'tap'), entered)
-    expect([struck.locks[0]?.open, struck.level.platforms.includes(gate)]).toStrictEqual([
-      true,
-      false,
-    ])
-  })
-
-  it('start the order again, and show it again, after a wrong bell', () => {
-    const wrong = strikeChime(strikeChime(entered, 2, 'tap'), 1, 'tap')
-    expect([wrong.locks[0]?.progress, wrong.locks[0]?.shown]).toStrictEqual([0, false])
-  })
-
-  it('ignore a clap on a bell, and a bell that belongs to no lock', () => {
-    const clapped = strikeChime(entered, 2, 'clap')
-    const loose = fresh({ ...level, locks: [] }, 0)
-    expect([
-      clapped.locks[0]?.progress,
-      strikeChime(loose, 0, 'clap').chimes[0]?.remaining,
-    ]).toStrictEqual([0, 8])
-  })
-
-  it('stay open once open', () => {
-    const struck = [2, 0, 1].reduce((current, bell) => strikeChime(current, bell, 'tap'), entered)
-    expect(strikeChime(struck, 2, 'tap').locks[0]).toStrictEqual(struck.locks[0])
-  })
-
-  it('report a lock in a broken state', () => {
-    const lock = entered.locks[0] as Lock
-    const broken = { ...entered, locks: [{ ...lock, progress: 7 }] }
-    const hidden = { ...game, locks: [{ ...lock, shown: 'no' as unknown as boolean }] }
-    expect([faultsOf(strikeChime(broken, 2, 'tap')), faultsOf(run(hidden, idle, 1))]).toStrictEqual(
-      [['try_lock'], ['show_lock']],
-    )
-  })
-})
-
-describe('two locks that share a bell', () => {
-  it('both move on when it rings', () => {
-    const lock = game.locks[0] as Lock
-    const both = { ...run(game, idle, 1), locks: [lock, lock] }
-    expect(strikeChime(both, 2, 'tap').locks.map((item) => item.progress)).toStrictEqual([1, 1])
-  })
-
-  it('show no bell that is not there', () => {
-    expect(demoSound(game, 9)).toStrictEqual([])
-  })
-})
-
 describe('echo halls', () => {
   it('send a sound back from across the hall, once', () => {
     const tapped = emitSound(game, sound('tap', 250))
@@ -191,10 +133,6 @@ function soundsBy(
     },
     { game: start, xs: [] },
   ).xs
-}
-
-function collectBells(start: Game, seconds: number): readonly number[] {
-  return soundsBy(start, seconds, (event) => event.verb === 'chime')
 }
 
 function soundsAt(start: Game, seconds: number): readonly number[] {

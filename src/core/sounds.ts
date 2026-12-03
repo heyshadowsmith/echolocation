@@ -4,7 +4,7 @@ import { centerOf, distance } from './geometry'
 import { echoNotes } from './music'
 import { violationsOf } from './faults'
 import { keptStrokes, sonarStrokes, waveSpeed } from './sonar'
-import { echoOf, inDark, isBell, ringBell } from './rooms'
+import { echoOf, inDark } from './rooms'
 import { wallBreaks } from './secrets'
 import { spiderCenter } from './spiders'
 import type { Game, GameEvent, Pending, Point, Sound, SoundVerb } from './types'
@@ -154,20 +154,18 @@ export const emitSounds = (game: Game, sounds: readonly Sound[]): Game =>
   sounds.reduce((current, sound) => emitSound(current, sound), game)
 
 export const strikeChime = (game: Game, index: number, verb: SoundVerb): Game => {
-  const locked = isBell(game, index)
-  const result = runOperation(acoustics, 'strike_chime', { verb, locked })
+  const result = runOperation(acoustics, 'strike_chime', { verb })
   if (!result.ok)
     return { ...game, events: [...game.events, violation('strike_chime', result.failures)] }
   if (result.output === 'no_resonance') return game
   const struck = game.chimes[index]
   if (struck === undefined) return game
   const event: GameEvent = { kind: 'resonance', x: struck.x, y: struck.y }
-  const rung = {
+  return {
     ...game,
     chimes: game.chimes.map((chime, at) =>
       at === index ? { ...chime, remaining: result.value.duration, pulseTimer: 0 } : chime,
     ),
     events: [...game.events, event],
   }
-  return locked ? ringBell(rung, index) : rung
 }

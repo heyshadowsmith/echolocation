@@ -114,16 +114,12 @@ definitions:
     rules:
       - required: [radius]
 
-  locked:
-    description: If a chime is a bell of a chime lock
-    type: boolean
-
   strike_request:
-    description: A sound that reaches a Resonance Chime, and if the chime is a bell of a chime lock
+    description: A sound that reaches a Resonance Chime
     type: object
-    properties: [verb, locked]
+    properties: [verb]
     rules:
-      - required: [verb, locked]
+      - required: [verb]
 
   listener:
     description: A thing that can react to a sound
@@ -267,13 +263,11 @@ operations:
           rules: [names_the_radius]
 
   strike_chime:
-    description: >-
-      Decide if a sound strikes a Resonance Chime. Only a charged clap or a pebble strikes it.
-      A bell of a chime lock answers only a tap, so that each bell can ring alone
+    description: Decide if a sound strikes a Resonance Chime. Only a charged clap or a pebble strikes it
     input: strike_request
     output:
       - resonance:
-          when: "input.locked ? input.verb == 'tap' : input.verb in ['clap', 'pebble']"
+          when: input.verb in ['clap', 'pebble']
           rules: [rings_for_a_while]
       - no_resonance:
           when: otherwise

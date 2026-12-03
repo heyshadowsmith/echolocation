@@ -44,7 +44,7 @@ export const wallBreaks = (
     return [...faults, ...pending]
   })
 
-export const withoutPlatform = (game: Game, platform: Platform): Game => ({
+const withoutPlatform = (game: Game, platform: Platform): Game => ({
   ...game,
   level: { ...game.level, platforms: game.level.platforms.filter((item) => item !== platform) },
 })

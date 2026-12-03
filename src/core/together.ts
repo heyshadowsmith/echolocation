@@ -12,7 +12,6 @@ import { emitSounds } from './sounds'
 import type {
   Game,
   Ledge,
-  Lock,
   Partner,
   PartnerPose,
   Player,
@@ -172,21 +171,16 @@ export const worldOf = (game: Game, seq: number): WorldSnapshot => ({
   ledges: game.ledges.map((ledge) => ({ state: ledge.state, timer: ledge.timer })),
   stones: game.stones,
   walls: game.walls.map((wall) => wall.open),
-  locks: game.locks.map(({ open, progress, shown }) => ({ open, progress, shown })),
 })
 
 interface Opened {
   ledges: readonly Ledge[]
   walls: readonly Wall[]
-  locks: readonly Lock[]
 }
 
 const platformsWith = (game: Game, opened: Opened): readonly Platform[] => {
   const crumbling = new Set(game.ledges.map((ledge) => ledge.platform))
-  const gone = new Set([
-    ...opened.walls.filter((wall) => wall.open).map((wall) => wall.platform),
-    ...opened.locks.filter((lock) => lock.open).map((lock) => lock.gate),
-  ])
+  const gone = new Set(opened.walls.filter((wall) => wall.open).map((wall) => wall.platform))
   return [
     ...game.level.platforms.filter((platform) => !crumbling.has(platform) && !gone.has(platform)),
     ...opened.ledges.filter((ledge) => ledge.state !== 'fallen').map((ledge) => ledge.platform),
@@ -203,7 +197,6 @@ export const takeWorld = (game: Game, snapshot: WorldSnapshot, last: number): Ju
   if (result.output === 'stale') return { value: game, faults: [] }
   const ledges = game.ledges.map((ledge, index) => ({ ...ledge, ...snapshot.ledges[index] }))
   const walls = game.walls.map((wall, index) => ({ ...wall, open: snapshot.walls[index] === true }))
-  const locks = game.locks.map((lock, index) => ({ ...lock, ...snapshot.locks[index] }))
   return {
     value: {
       ...game,
@@ -214,8 +207,7 @@ export const takeWorld = (game: Game, snapshot: WorldSnapshot, last: number): Ju
       stones: snapshot.stones.length === game.stones.length ? snapshot.stones : game.stones,
       ledges,
       walls,
-      locks,
-      level: { ...game.level, platforms: platformsWith(game, { ledges, walls, locks }) },
+      level: { ...game.level, platforms: platformsWith(game, { ledges, walls }) },
     },
     faults: [],
   }

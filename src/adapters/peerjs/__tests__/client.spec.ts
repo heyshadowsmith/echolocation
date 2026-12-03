@@ -202,7 +202,6 @@ describe('the message schema', () => {
           ledges: [{ state: 'whole', timer: 0 }],
           stones: [{ x: 1, y: 2, found: true, revealed: 0 }],
           walls: [true],
-          locks: [{ open: false, progress: 1, shown: true }],
         },
       },
       { kind: 'advance', depth: 2, won: false },
