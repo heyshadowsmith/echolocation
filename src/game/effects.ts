@@ -106,7 +106,8 @@ const burst = (fx: Effects, game: Game) => {
 
 const loud = (event: GameEvent): number => {
   if (event.kind === 'death') return 6
-  if (event.kind === 'collapse' || event.kind === 'slain') return 4
+  if (event.kind === 'collapse' || event.kind === 'slain' || event.kind === 'opened') return 4
+  if (event.kind === 'struck') return 2.5
   if (event.kind === 'sound' && event.radius >= 400) return 3
   return 0
 }

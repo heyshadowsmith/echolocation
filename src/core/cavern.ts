@@ -6,7 +6,7 @@ import {
 } from './contracts/cavern/cavern.generated'
 import { promises } from './cavern.promises'
 import { tunings } from './cavern.tunings'
-const { chunks, ledge } = tunings
+const { chunks, ledge, wall } = tunings
 const { earlyDepth: early, deepDepth: deep } = promises
 
 const kinds = Object.keys(tunings.weights) as readonly ChunkKind[]
@@ -65,6 +65,7 @@ const modeOf = (pick: number): 'minor' | 'dorian' | 'phrygian' => {
 }
 
 const quiet = { cracked: false, collapsed: false, restored: false }
+const still = { struck: false, shattered: false }
 
 export const cavern = {
   choose_chunk: ({ depth, count, index, pick }) =>
@@ -122,6 +123,31 @@ export const cavern = {
 
   break_wall: (input) =>
     choose('break_wall', input) === 'breaks' ? answer('breaks') : answer('holds'),
+
+  shatter_wall: (input) => {
+    switch (choose('shatter_wall', input)) {
+      case 'struck': {
+        return answer('struck', {
+          state: 'struck',
+          timer: wall.shakeTime,
+          struck: true,
+          shattered: false,
+        })
+      }
+      case 'stands': {
+        return answer('stands', { ...still, state: 'whole', timer: input.timer })
+      }
+      case 'shakes': {
+        return answer('shakes', { ...still, state: 'struck', timer: input.timer - input.dt })
+      }
+      case 'shatters': {
+        return answer('shatters', { state: 'open', timer: 0, struck: false, shattered: true })
+      }
+      case 'stays_open': {
+        return answer('stays_open', { ...still, state: 'open', timer: input.timer })
+      }
+    }
+  },
 
   touch_stone: (input) =>
     choose('touch_stone', input) === 'found' ? answer('found') : answer('hidden'),

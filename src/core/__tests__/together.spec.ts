@@ -19,7 +19,7 @@ import {
 import type { Game, GameEvent, PartnerPose, Pebble } from '../types'
 import { fresh, idle, room, run, settled } from './fixtures'
 import { level, wall } from './room-level'
-import { openWall } from '../secrets'
+import { hitWall } from '../secrets'
 
 const dt = 1 / 60
 const base = settled({ ...room, enemies: [] })
@@ -170,15 +170,29 @@ describe('snapshots', () => {
 
 describe('a guest in a cavern with rooms', () => {
   const game = fresh(level, 0)
+  const marks = (taken: Game) =>
+    taken.events.map((event) => event.kind).filter((kind) => kind === 'struck' || kind === 'opened')
 
   it('takes the open walls and the found stones of the host', () => {
-    const host = run(openWall(game, 0), idle, 1)
+    const host = run(hitWall(game, 0), idle, 60)
     const guest = joinParty(game, false)
     const taken = takeWorld(guest, worldOf(host, 1), 0).value
-    expect([taken.level.platforms.includes(wall), taken.stones[0]?.found]).toStrictEqual([
-      false,
-      true,
-    ])
+    expect([
+      taken.level.platforms.includes(wall),
+      taken.stones[0]?.found,
+      marks(taken),
+    ]).toStrictEqual([false, true, ['opened']])
+  })
+
+  it('shows a wall that the host struck, and keeps it in the way', () => {
+    const host = run(hitWall(game, 0), idle, 2)
+    const guest = joinParty(game, false)
+    const taken = takeWorld(guest, worldOf(host, 1), 0).value
+    expect([
+      taken.walls[0]?.state,
+      taken.level.platforms.includes(wall),
+      marks(taken),
+    ]).toStrictEqual(['struck', true, ['struck']])
   })
 
   it('keeps its own stones when the host has another number of them', () => {

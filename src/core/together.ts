@@ -11,6 +11,7 @@ import { revealCave } from './reveal'
 import { emitSounds } from './sounds'
 import type {
   Game,
+  GameEvent,
   Ledge,
   Partner,
   PartnerPose,
@@ -170,7 +171,7 @@ export const worldOf = (game: Game, seq: number): WorldSnapshot => ({
   chimes: game.chimes,
   ledges: game.ledges.map((ledge) => ({ state: ledge.state, timer: ledge.timer })),
   stones: game.stones,
-  walls: game.walls.map((wall) => wall.open),
+  walls: game.walls.map((wall) => ({ state: wall.state, timer: wall.timer })),
 })
 
 interface Opened {
@@ -180,12 +181,22 @@ interface Opened {
 
 const platformsWith = (game: Game, opened: Opened): readonly Platform[] => {
   const crumbling = new Set(game.ledges.map((ledge) => ledge.platform))
-  const gone = new Set(opened.walls.filter((wall) => wall.open).map((wall) => wall.platform))
+  const gone = new Set(
+    opened.walls.filter((wall) => wall.state === 'open').map((wall) => wall.platform),
+  )
   return [
     ...game.level.platforms.filter((platform) => !crumbling.has(platform) && !gone.has(platform)),
     ...opened.ledges.filter((ledge) => ledge.state !== 'fallen').map((ledge) => ledge.platform),
   ]
 }
+
+const wallMarks = (before: readonly Wall[], after: readonly Wall[]): readonly GameEvent[] =>
+  after.flatMap<GameEvent>((wall, index) => {
+    const was = before[index]?.state
+    const { x, y, w, h } = wall.platform
+    if (was === 'whole' && wall.state === 'struck') return [{ kind: 'struck', x, y, w, h }]
+    return was !== 'open' && wall.state === 'open' ? [{ kind: 'opened', x, y, w, h }] : []
+  })
 
 export const takeWorld = (game: Game, snapshot: WorldSnapshot, last: number): Judged<Game> => {
   const result = runOperation(party, 'accept_world', {
@@ -196,7 +207,7 @@ export const takeWorld = (game: Game, snapshot: WorldSnapshot, last: number): Ju
   if (!result.ok) return { value: game, faults: [faultOf('accept_world', result.failures)] }
   if (result.output === 'stale') return { value: game, faults: [] }
   const ledges = game.ledges.map((ledge, index) => ({ ...ledge, ...snapshot.ledges[index] }))
-  const walls = game.walls.map((wall, index) => ({ ...wall, open: snapshot.walls[index] === true }))
+  const walls = game.walls.map((wall, index) => ({ ...wall, ...snapshot.walls[index] }))
   return {
     value: {
       ...game,
@@ -208,6 +219,7 @@ export const takeWorld = (game: Game, snapshot: WorldSnapshot, last: number): Ju
       ledges,
       walls,
       level: { ...game.level, platforms: platformsWith(game, { ledges, walls }) },
+      events: [...game.events, ...wallMarks(game.walls, walls)],
     },
     faults: [],
   }

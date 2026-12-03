@@ -173,7 +173,9 @@ export interface Stone extends Point {
 
 export interface Wall {
   platform: Platform
-  open: boolean
+  state: 'whole' | 'struck' | 'open'
+  timer: number
+  hit: boolean
 }
 
 export interface Chime extends ChimeSpot {
@@ -211,7 +213,8 @@ export type GameEvent =
   | { kind: 'skitter'; x: number; y: number }
   | { kind: 'collapse'; x: number; y: number; w: number }
   | { kind: 'found'; x: number; y: number }
-  | { kind: 'opened'; x: number; y: number; h: number }
+  | { kind: 'struck'; x: number; y: number; w: number; h: number }
+  | { kind: 'opened'; x: number; y: number; w: number; h: number }
   | { kind: 'death'; cause: string }
   | { kind: 'escape' }
   | { kind: 'violation'; message: string }
@@ -270,7 +273,7 @@ export interface WorldSnapshot {
   chimes: readonly Chime[]
   ledges: readonly Pick<Ledge, 'state' | 'timer'>[]
   stones: readonly Stone[]
-  walls: readonly boolean[]
+  walls: readonly Pick<Wall, 'state' | 'timer'>[]
 }
 
 export interface Game {

@@ -1,6 +1,7 @@
 export const tunings = {
   chunks: { first: 4, most: 12 },
   ledge: { crackTime: 0.55, returnTime: 3.5 },
+  wall: { shakeTime: 0.45 },
   weights: {
     run: 3,
     pit: 3,

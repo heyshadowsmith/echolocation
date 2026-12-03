@@ -201,7 +201,7 @@ describe('the message schema', () => {
           chimes: [],
           ledges: [{ state: 'whole', timer: 0 }],
           stones: [{ x: 1, y: 2, found: true, revealed: 0 }],
-          walls: [true],
+          walls: [{ state: 'struck', timer: 0.2 }],
         },
       },
       { kind: 'advance', depth: 2, won: false },
