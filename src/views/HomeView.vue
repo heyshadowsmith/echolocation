@@ -6,6 +6,7 @@ import TouchControls from '@/components/TouchControls.vue'
 import TouchDeck from '@/components/TouchDeck.vue'
 import PartyPanel from '@/components/PartyPanel.vue'
 import RoomChip from '@/components/RoomChip.vue'
+import PlayToast from '@/components/PlayToast.vue'
 import PlayStatus from '@/components/PlayStatus.vue'
 import { usePartyRoom } from '@/game/use-party'
 import { useCards } from '@/game/use-cards'
@@ -127,10 +128,6 @@ const toMenu = () => {
   party.leave()
 }
 
-const proceed = () => {
-  session.value?.proceed()
-}
-
 const restart = () => {
   paused.value = false
   session.value?.restart()
@@ -186,8 +183,9 @@ onBeforeUnmount(() => {
         </span>
       </div>
 
+      <PlayToast v-if="card && playing && card.small" :key="card.key" :text="card.name" />
       <div
-        v-if="card && playing"
+        v-else-if="card && playing"
         :key="card.key"
         class="card pointer-events-none absolute inset-0 flex items-center justify-center px-6 text-center text-2xl tracking-[0.3em] text-[#F5F5F5] uppercase sm:text-4xl"
         aria-hidden="true"
@@ -211,7 +209,7 @@ onBeforeUnmount(() => {
         v-if="playing && view?.status === 'escaped' && !paused"
         type="button"
         class="onward absolute inset-0 flex flex-col items-center justify-end gap-3 pb-[max(2.5rem,env(safe-area-inset-bottom))] text-xs tracking-[0.3em] text-white/70 uppercase focus-visible:outline-none"
-        @click="proceed"
+        @click="session?.proceed()"
       >
         <span v-if="stoneLine" class="text-[#FFD166]">{{ stoneLine }}</span>
         <span>{{ device.touch ? 'Tap to continue' : 'Press Space to continue' }}</span>

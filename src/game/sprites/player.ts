@@ -1,7 +1,7 @@
 import { chargeShare } from '@/core/display'
 import type { Game, Player, Point } from '@/core/types'
 import type { Anim } from '../animator'
-import { aimHand, arms, jointsOf, legs } from './player-limbs'
+import { seedHand, arms, jointsOf, legs } from './player-limbs'
 import { poseOf, type Pose } from './player-pose'
 import { headgear } from './wanderer-parts'
 
@@ -88,8 +88,8 @@ const scaleOf = (pose: Pose, player: Player): Point => ({
 export const aimedSeed = (game: Game, anim: Anim): Point | undefined => {
   const { player } = game
   const pose = poseOf(game, anim)
-  if (pose.arms !== 'aim') return undefined
-  const local = aimHand(pose, player)
+  if (pose.arms !== 'windup') return undefined
+  const local = seedHand(pose, player)
   const lifted = { x: local.x, y: local.y + 15 }
   const turned = {
     x: lifted.x * Math.cos(pose.spin) - lifted.y * Math.sin(pose.spin),

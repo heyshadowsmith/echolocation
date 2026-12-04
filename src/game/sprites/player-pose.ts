@@ -16,6 +16,7 @@ type ArmMode =
   | 'stretch'
   | 'cling'
   | 'hold'
+  | 'windup'
 
 export interface Pose {
   time: number
@@ -63,7 +64,7 @@ const atEdge = (game: Game): boolean => {
 }
 
 const heldArms = (player: Player): ArmMode | undefined => {
-  if (player.aiming) return 'aim'
+  if (player.aiming) return player.holding ? 'windup' : 'aim'
   if (player.charging) return 'charge'
   return player.cling === 0 ? undefined : 'cling'
 }

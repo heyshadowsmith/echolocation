@@ -156,12 +156,17 @@ export interface Frame {
 }
 
 const drawSelf = (context: Context, game: Game, frame: Frame) => {
+  const aimed = aimedSeed(game, frame.anim)
+  const seed = () => {
+    drawHeldSeed(context, game, { fx: frame.fx.seeds, aimed })
+  }
+  if (aimed !== undefined) seed()
   if (game.status !== 'home') {
     const seat = game.party?.seat
     const color = seat === undefined ? inkOf('stone').color : seatColor(seat)
     drawPlayer(context, game, frame.anim, { color, strength: 1 })
   }
-  drawHeldSeed(context, game, { fx: frame.fx.seeds, aimed: aimedSeed(game, frame.anim) })
+  if (aimed === undefined) seed()
 }
 
 export const render = (context: Context, game: Game, frame: Frame) => {
