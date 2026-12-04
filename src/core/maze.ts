@@ -219,13 +219,13 @@ export const sweepFor = (maze: Maze, steps: readonly number[], cell: number): Si
 export interface Rewards {
   ends: readonly number[]
   farthest: number
-  flares: readonly number[]
+  storms: readonly number[]
   hidden: readonly number[]
 }
 
 export const rewardsOf = (maze: Maze, steps: readonly number[]): Rewards => {
   const ends = deadEndsOf(maze)
   const farthest = Math.max(0, ...ends.map((cell) => steps[cell] as number))
-  const flares = ends.filter((cell) => steps[cell] === farthest).slice(0, 1)
-  return { ends, farthest, flares, hidden: ends.filter((cell) => !flares.includes(cell)) }
+  const storms = ends.filter((cell) => steps[cell] === farthest).slice(0, 1)
+  return { ends, farthest, storms, hidden: ends.filter((cell) => !storms.includes(cell)) }
 }

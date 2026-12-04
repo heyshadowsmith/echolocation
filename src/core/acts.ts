@@ -72,6 +72,20 @@ export const retires = (flight: {
     : { value: true, faults: [faultOf('retire_pebble', result.failures)] }
 }
 
+export const throwsSeed = (holding: boolean): Judged<boolean> => {
+  const result = runOperation(actions, 'choose_throw', { holding })
+  return result.ok
+    ? kept(result.output === 'seed')
+    : { value: false, faults: [faultOf('choose_throw', result.failures)] }
+}
+
+export const bursts = (flight: { bounces: number; stopped: boolean }): Judged<boolean> => {
+  const result = runOperation(actions, 'burst_seed', flight)
+  return result.ok
+    ? kept(result.output === 'bursts')
+    : { value: true, faults: [faultOf('burst_seed', result.failures)] }
+}
+
 export interface Ringing {
   remaining: number
   pulse_timer: number

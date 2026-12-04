@@ -9,7 +9,7 @@ export interface SessionView {
   status: Game['status'] | 'won'
   violations: number
   stones: { found: number; total: number }
-  flares: number
+  holding: boolean
   hint: Hint | undefined
 }
 
@@ -33,6 +33,6 @@ export const viewOf = (route: Route, game: Game): SessionView => ({
     found: game.stones.filter((stone) => stone.found).length,
     total: game.stones.length,
   },
-  flares: game.flares.filter((flare) => flare.taken).length,
+  holding: game.player.holding,
   hint: game.hint,
 })

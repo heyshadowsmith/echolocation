@@ -1,10 +1,11 @@
 import { noise } from '@/core/geometry'
-import { grid, pitchOf } from '@/core/music'
+import { grid } from '@/core/music'
 import type { GameEvent, Point } from '@/core/types'
 import { placeAt, placementOf, type Mixer } from './mixer'
 import { playFanfare } from './fanfare'
 import { crackle, isWorldEvent, playWorld } from './rocks'
-import { beat, bowed, currentKey, felt, glass, marimba, playNote } from './instruments'
+import { beat, bowed, felt, glass, marimba, playNote } from './instruments'
+import { playStorm } from './storm'
 import { burst, shout, tone } from './voices'
 
 type SoundEvent = Extract<GameEvent, { kind: 'sound' }>
@@ -239,26 +240,12 @@ const call = (mixer: Mixer, event: Point, listener: Point) => {
   glass(mixer, out, { at: at + grid * 2, degree: 16, peak: 0.06 })
 }
 
-const flare = (mixer: Mixer) => {
-  const out = near(mixer, 0.7)
-  burst(mixer, out, { filter: 'highpass', frequency: 1800, length: 0.6, peak: 0.18 })
-  const at = beat(mixer)
-  for (const degree of [7, 11, 14]) {
-    bowed(mixer, out, {
-      at,
-      frequency: pitchOf(degree, currentKey()),
-      length: 2.4,
-      peak: 0.07,
-      swoop: 0.04,
-    })
-  }
-}
-
 export const playEvent = (mixer: Mixer, event: GameEvent, listener: Point) => {
   if (isWorldEvent(event)) {
     playWorld(mixer, event, listener)
     return
   }
+  if (playStorm(mixer, event, listener)) return
   switch (event.kind) {
     case 'sound': {
       playSound(mixer, event, listener)
@@ -294,10 +281,7 @@ export const playEvent = (mixer: Mixer, event: GameEvent, listener: Point) => {
       call(mixer, event, listener)
       return
     }
-    case 'flare': {
-      flare(mixer)
-      return
-    }
+
     case 'death':
     case 'escape': {
       ending(mixer, event.kind)

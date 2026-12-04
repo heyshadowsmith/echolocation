@@ -25,20 +25,20 @@ Feature: Draw the whole cave at the threshold
       | 0     | 3600  |
     Then the value is rejected by "exclusiveMinimum" of "speed"
 
-  Scenario: A flare lights the whole cave for a short time
-    When I run "light_flare" with:
+  Scenario: A storm lights the whole cave for a short time
+    When I run "light_storm" with:
       | farthest |
       | 2400     |
-    Then the output is "flare_light"
+    Then the output is "storm_light"
 
-  Scenario: A flare needs a distance
-    When I run "light_flare" with:
+  Scenario: A storm needs a distance
+    When I run "light_storm" with:
       | farthest |
       | -1       |
     Then the input is rejected by "minimum" of "distance"
 
-  Scenario Outline: A burning flare burns down by one step
-    When I run "burn_flare" with:
+  Scenario Outline: A burning storm burns down by one step
+    When I run "burn_storm" with:
       | left   | dt   |
       | <left> | <dt> |
     Then the output is "burning":
@@ -50,8 +50,8 @@ Feature: Draw the whole cave at the threshold
       | 2    | 0.25 | 1.75  |
       | 0.5  | 0.25 | 0.25  |
 
-  Scenario Outline: A flare goes out when its time is over
-    When I run "burn_flare" with:
+  Scenario Outline: A storm goes out when its time is over
+    When I run "burn_storm" with:
       | left   | dt   |
       | <left> | <dt> |
     Then the output is "burnt_out"
@@ -61,8 +61,8 @@ Feature: Draw the whole cave at the threshold
       | 0.25 | 0.25 |
       | 0    | 0.1  |
 
-  Scenario: A burning flare needs a step
-    When I run "burn_flare" with:
+  Scenario: A burning storm needs a step
+    When I run "burn_storm" with:
       | left | dt |
       | 2    | 0  |
     Then the input is rejected by "exclusiveMinimum" of "step"

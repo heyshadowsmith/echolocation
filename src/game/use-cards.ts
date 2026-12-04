@@ -35,12 +35,12 @@ export const useCards = (
     () => {
       const current = view()
       return playing.value && current
-        ? { name: current.name, ...current.stones, flares: current.flares }
+        ? { name: current.name, ...current.stones, holding: current.holding }
         : undefined
     },
     (now, before) => {
       if (now?.name === undefined || now.name !== before?.name) return
-      if (now.flares > before.flares) show('A flare lights the cave')
+      if (now.holding && !before.holding) show('Storm seed in hand · throw it to call lightning')
       if (now.found <= before.found) return
       show(
         now.found === now.total

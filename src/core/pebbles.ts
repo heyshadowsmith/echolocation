@@ -23,10 +23,10 @@ export const pebbleBox = (pebble: Point): Box => ({
 
 export const handOf = (player: Player): Point => ({ x: player.x + player.w / 2, y: player.y + 8 })
 
-export const throwPebble = (player: Player, direction: Point): Judged<Pebble> => {
+export const throwPebble = (player: Player, direction: Point, seed = false): Judged<Pebble> => {
   const speed = throwAlong(direction)
   return {
-    value: { ...handOf(player), vx: speed.value.x, vy: speed.value.y, bounces: 0, age: 0 },
+    value: { ...handOf(player), vx: speed.value.x, vy: speed.value.y, bounces: 0, age: 0, seed },
     faults: speed.faults,
   }
 }

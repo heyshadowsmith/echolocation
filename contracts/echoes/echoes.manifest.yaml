@@ -318,7 +318,7 @@ definitions:
     description: A short effect that the view shows after an event
     type: string
     rules:
-      - enum: [spark, arc, ring, stain, rubble, remains, shards, crack, flash, landing, flip]
+      - enum: [spark, arc, ring, stain, rubble, remains, shards, crack, flash, landing, flip, bolt]
 
   effect_request:
     description: An effect of the view
@@ -462,16 +462,16 @@ definitions:
     rules:
       - required: [joined]
 
-  flare_request:
-    description: The farthest surface of the cave from a flare that lights, in pixels
+  storm_request:
+    description: The farthest surface of the cave from a storm seed that bursts, in pixels
     type: object
     properties:
       - farthest: distance
     rules:
       - required: [farthest]
 
-  flare_light:
-    description: How fast the light of a flare spreads from it, and how long the cave stays lit
+  storm_light:
+    description: How fast the lightning of a storm seed spreads from its burst, and how long the cave stays lit
     type: object
     properties:
       - speed: speed
@@ -480,7 +480,7 @@ definitions:
       - required: [speed, lasts]
 
   burn_request:
-    description: The time that a flare still burns, and one step of time
+    description: The time that a storm still burns, and one step of time
     type: object
     properties:
       - left: seconds
@@ -489,7 +489,7 @@ definitions:
       - required: [left, dt]
 
   burn:
-    description: The time that a flare still burns after the step
+    description: The time that a storm still burns after the step
     type: object
     properties:
       - left: seconds
@@ -505,6 +505,24 @@ definitions:
       - every: seconds
     rules:
       - required: [since, dt, every]
+
+  crackle_request:
+    description: The time since a storm seed last crackled, one step of time, and the time between two crackles
+    type: object
+    properties:
+      - since: seconds
+      - dt: step
+      - every: seconds
+    rules:
+      - required: [since, dt, every]
+
+  crackle_wait:
+    description: The time since the seed last crackled, after the step
+    type: object
+    properties:
+      - since: seconds
+    rules:
+      - required: [since]
 
   call_wait:
     description: The time since the last call after the step
@@ -639,21 +657,25 @@ rules:
       input.touched ? output.lit > 0.0 : output.lit == math.greatest(0.0, input.lit - input.dt)
     failure_message: A wave must light the exit for a while, and the light must count down
   lights_the_cave_for_a_while:
-    description: The light of a flare spreads over the whole cave, and it stays for a short time, not more than 20 seconds
+    description: The lightning of a storm seed spreads over the whole cave, and it stays for a short time, not more than 20 seconds
     rule: output.speed > 0.0 && output.lasts > 0.0 && output.lasts <= 20.0
-    failure_message: A flare must light the whole cave for a short time
+    failure_message: A storm must light the whole cave for a short time
   burns_down:
-    description: A burning flare burns down by one step
+    description: A burning storm burns down by one step
     rule: output.left == input.left - input.dt
-    failure_message: A flare must burn down by one step
+    failure_message: A storm must burn down by one step
   counts_the_wait:
     description: A hidden stone counts the time until its next call
     rule: output.since == input.since + input.dt
     failure_message: A stone must count the time until its next call
+  counts_to_the_crackle:
+    description: A storm seed counts the time until its next crackle
+    rule: output.since == input.since + input.dt
+    failure_message: A storm seed must count the time until its next crackle
   glows_around_the_stone:
     description: >-
       A found stone lights the cave near it for a while.
-      The last stone of a cavern lights the whole cave, as a flare does
+      The last stone of a cavern lights the whole cave, as a storm seed does
     rule: output.radius > 0.0 && output.lasts > 0.0 && output.last_one == (input.found == input.total)
     failure_message: A found stone must light the cave near it, and the last stone must light the whole cave
 
@@ -791,16 +813,16 @@ operations:
           when: input.revealed > 0.0
       - unseen: otherwise
 
-  light_flare:
-    description: Plan the light of a flare. It spreads from the flare to the farthest surface, and the cave stays lit for a while
-    input: flare_request
+  light_storm:
+    description: Plan the lightning of a storm seed that bursts. It spreads from the burst to the farthest surface, and the cave stays lit for a while
+    input: storm_request
     output:
-      - flare_light: [lights_the_cave_for_a_while]
+      - storm_light: [lights_the_cave_for_a_while]
 
-  burn_flare:
+  burn_storm:
     description: >-
-      Count down a burning flare.
-      While a flare burns, each creature, chime and stone shows, and when the time is over the flare is out
+      Count down a burning storm.
+      While a storm burns, each creature, chime and stone shows, and when the time is over the storm is out
     input: burn_request
     output:
       - burning:
@@ -821,6 +843,20 @@ operations:
           value: call_wait
           when: otherwise
           rules: [counts_the_wait]
+
+  crackle_storm:
+    description: >-
+      Decide if a storm seed crackles in this step.
+      A seed in the cave or in a hand crackles at a fixed interval with a spark and static that only the player hears,
+      so the player can find it by ear
+    input: crackle_request
+    output:
+      - crackles:
+          when: input.since + input.dt >= input.every
+      - waits:
+          value: crackle_wait
+          when: otherwise
+          rules: [counts_to_the_crackle]
 
   glow_stone:
     description: Plan the light of a stone that the wanderer finds

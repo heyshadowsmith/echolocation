@@ -1,7 +1,7 @@
 import { onCrumble, partnersOf, revealPartner, withPartners } from './fellows'
 import { runOperation } from './contracts/party/party.generated'
 import { faultOf, violationsOf, type Judged } from './faults'
-import { glowStones, kindleFlares, revealCave } from './lights'
+import { glowStones, kindleStorms, revealCave } from './lights'
 import { party } from './party'
 import { promises } from './party.promises'
 import { tunings } from './party.tunings'
@@ -16,6 +16,7 @@ import type {
   Platform,
   Point,
   Sound,
+  Storm,
   Wall,
   WorldSnapshot,
 } from './types'
@@ -210,7 +211,7 @@ export const takeWorld = (game: Game, snapshot: WorldSnapshot, last: number): Ju
     spiders: snapshot.spiders,
     chimes: snapshot.chimes,
     stones: snapshot.stones.length === game.stones.length ? snapshot.stones : game.stones,
-    flares: snapshot.flares.length === game.flares.length ? snapshot.flares : game.flares,
+    storms: mergeStorms(game.storms, snapshot.storms),
     lit: snapshot.lit,
     ledges,
     walls,
@@ -221,20 +222,28 @@ export const takeWorld = (game: Game, snapshot: WorldSnapshot, last: number): Ju
     ),
     events: [...game.events, ...taken.flatMap((item) => item.events)],
   }
-  const lit = glowStones(kindleFlares({ ...shown, events: lights }))
+  const lit = glowStones(kindleStorms({ ...shown, events: lights }))
   return {
     value: { ...lit, events: [...shown.events, ...lit.events] },
     faults: taken.flatMap((item) => item.faults),
   }
 }
 
+const mergeStorms = (own: readonly Storm[], shared: readonly Storm[]): readonly Storm[] =>
+  shared.length === own.length
+    ? own.map((storm, index) => {
+        const sent = shared[index] as Storm
+        return sent.state === 'burst' ? sent : storm
+      })
+    : own
+
 const lightsOf = (game: Game, snapshot: WorldSnapshot): readonly GameEvent[] => {
   const total = snapshot.stones.length
   const found = snapshot.stones.filter((stone) => stone.found).length
   return [
-    ...snapshot.flares.flatMap((flare, index) =>
-      flare.taken && game.flares[index]?.taken === false
-        ? [{ kind: 'flare', x: flare.x, y: flare.y } as const]
+    ...snapshot.storms.flatMap((storm, index) =>
+      storm.state === 'burst' && game.storms[index]?.state !== 'burst'
+        ? [{ kind: 'storm', x: storm.x, y: storm.y } as const]
         : [],
     ),
     ...snapshot.stones.flatMap((stone, index) =>

@@ -1,6 +1,7 @@
 import { shownShare } from '@/core/display'
 import { stoneSight } from '../effects'
-import type { Flare, Game, Stone } from '@/core/types'
+import { handOf } from '@/core/pebbles'
+import type { Game, Point, Stone } from '@/core/types'
 
 type Context = CanvasRenderingContext2D
 
@@ -38,25 +39,46 @@ export const drawStones = (context: Context, game: Game) => {
   }
 }
 
-const flareInk = '#FFF1C1'
-const flameInk = '#FF8A3D'
+const shellInk = '#1B1D22'
+export const crackInk = '#8FD4FF'
 
-const flame = (context: Context, flare: Flare, time: number) => {
-  const flicker = Math.sin(time * 17 + flare.x) * 1.5
-  const path = new Path2D()
-  path.moveTo(flare.x, flare.y - 12 - flicker)
-  path.quadraticCurveTo(flare.x + 7, flare.y - 2, flare.x, flare.y + 4)
-  path.quadraticCurveTo(flare.x - 7, flare.y - 2, flare.x, flare.y - 12 - flicker)
-  context.fillStyle = flameInk
-  context.fill(path)
-  context.fillStyle = flareInk
-  context.fillRect(flare.x - 2, flare.y + 2, 4, 8)
+export const drawSeed = (context: Context, at: Point, time: number) => {
+  const shell = new Path2D()
+  shell.moveTo(at.x, at.y - 9)
+  shell.lineTo(at.x + 7, at.y - 4)
+  shell.lineTo(at.x + 7, at.y + 4)
+  shell.lineTo(at.x, at.y + 7)
+  shell.lineTo(at.x - 7, at.y + 4)
+  shell.lineTo(at.x - 6, at.y - 5)
+  shell.closePath()
+  context.fillStyle = shellInk
+  context.fill(shell)
+  const crack = new Path2D()
+  crack.moveTo(at.x - 4, at.y - 5)
+  crack.lineTo(at.x, at.y - 1)
+  crack.lineTo(at.x + 3, at.y - 3)
+  crack.lineTo(at.x + 5, at.y + 3)
+  crack.moveTo(at.x, at.y - 1)
+  crack.lineTo(at.x - 2, at.y + 5)
+  const flicker = 0.55 + 0.45 * Math.abs(Math.sin(time * 11 + at.x))
+  const alpha = context.globalAlpha
+  context.globalAlpha = alpha * flicker
+  context.strokeStyle = crackInk
+  context.lineWidth = 1.4
+  context.stroke(crack)
+  context.globalAlpha = alpha
 }
 
-export const drawFlares = (context: Context, game: Game) => {
-  for (const flare of game.flares) {
-    if (flare.taken) continue
-    context.globalAlpha = Math.max(0.18, shownShare(flare.revealed))
-    flame(context, flare, game.time)
+export const drawStorms = (context: Context, game: Game) => {
+  for (const storm of game.storms) {
+    if (storm.state === 'lying') {
+      context.globalAlpha = Math.max(0.18, shownShare(storm.revealed))
+      drawSeed(context, storm, game.time)
+    }
+    if (storm.state === 'held' && game.player.holding && game.status === 'playing') {
+      context.globalAlpha = 1
+      drawSeed(context, handOf(game.player), game.time)
+    }
   }
+  context.globalAlpha = 1
 }

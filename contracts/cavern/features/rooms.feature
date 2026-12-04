@@ -57,33 +57,24 @@ Feature: Hollow walls and echo stones
       | false    | true  |
       | true     | false |
 
-  Scenario: A living wanderer lights a flare that it touches
-    When I run "take_flare" with:
-      | taken | touching | alive |
-      | false | true     | true  |
-    Then the output is "lights"
+  Scenario: A living wanderer with an empty hand picks up a storm seed that it touches
+    When I run "take_storm" with:
+      | lying | touching | alive | holding |
+      | true  | true     | true  | false   |
+    Then the output is "grabs"
 
-  Scenario Outline: A flare burns one time
-    When I run "take_flare" with:
-      | taken | touching   | alive |
-      | true  | <touching> | true  |
-    Then the output is "spent"
-
-    Examples:
-      | touching |
-      | true     |
-      | false    |
-
-  Scenario Outline: A flare that nobody living touches waits
-    When I run "take_flare" with:
-      | taken | touching   | alive   |
-      | false | <touching> | <alive> |
-    Then the output is "waits"
+  Scenario Outline: A storm seed stays when it is gone, out of reach, the wanderer is dead, or the hand is full
+    When I run "take_storm" with:
+      | lying   | touching   | alive   | holding   |
+      | <lying> | <touching> | <alive> | <holding> |
+    Then the output is "stays"
 
     Examples:
-      | touching | alive |
-      | false    | true  |
-      | true     | false |
+      | lying | touching | alive | holding |
+      | false | true     | true  | false   |
+      | true  | false    | true  | false   |
+      | true  | true     | false | false   |
+      | true  | true     | true  | true    |
 
   Scenario Outline: A hint shows while the wanderer is in its area, edges included
     When I run "read_hint" with:

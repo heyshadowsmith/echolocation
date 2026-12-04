@@ -109,8 +109,8 @@ const hints: readonly Hint[] = [
   hint(
     5020,
     380,
-    'A flare lights the whole cave. Then walk into the gold exit.',
-    'A flare lights the whole cave. Then walk into the gold exit.',
+    'Pick up the crackling storm seed, then hold F, aim and release to throw it. Lightning lights the cave.',
+    'Pick up the crackling storm seed, then pull back on the sound pad and release to throw it. Lightning lights the cave.',
   ),
 ]
 
@@ -125,7 +125,7 @@ export const tutorial: Level = {
   eyes: [],
   spiders: [],
   stones: [{ x: 4860, y: floor - 20 }],
-  flares: [{ x: 5120, y: floor - 20 }],
+  storms: [{ x: 5120, y: floor - 20 }],
   halls: [],
   darks: [],
   theme: 'stone',

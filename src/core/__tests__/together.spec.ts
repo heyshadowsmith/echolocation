@@ -122,7 +122,7 @@ describe('the partner', () => {
   })
 
   it('lets the host catch a pebble of the guest, which the guest does not', () => {
-    const pebble: Pebble = { x: 300, y: 400, vx: 0, vy: 0, bounces: 0, age: 0 }
+    const pebble: Pebble = { x: 300, y: 400, vx: 0, vy: 0, bounces: 0, age: 0, seed: false }
     expect([
       catchPebble(host, pebble).pebbles.at(-1)?.partner,
       catchPebble(guest, pebble).pebbles.length,
@@ -274,7 +274,7 @@ describe('the partner in the cavern of the host', () => {
   })
 
   it('does not send back the bounces of a pebble of the partner', () => {
-    const pebble: Pebble = { x: 300, y: 495, vx: 0, vy: 400, bounces: 0, age: 0 }
+    const pebble: Pebble = { x: 300, y: 495, vx: 0, vy: 400, bounces: 0, age: 0, seed: false }
     const bounced = run(catchPebble(host, pebble), idle, 1)
     const sounds = bounced.events.filter((event) => event.kind === 'sound')
     expect([sounds.length > 0, soundsToShare(bounced).value]).toStrictEqual([true, []])

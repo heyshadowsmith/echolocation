@@ -173,11 +173,8 @@ export const cavern = {
   touch_stone: (input) =>
     choose('touch_stone', input) === 'found' ? answer('found') : answer('hidden'),
 
-  take_flare: (input) => {
-    const chosen = choose('take_flare', input)
-    if (chosen === 'lights') return answer('lights')
-    return chosen === 'spent' ? answer('spent') : answer('waits')
-  },
+  take_storm: (input) =>
+    choose('take_storm', input) === 'grabs' ? answer('grabs') : answer('stays'),
 
   read_hint: (input) =>
     choose('read_hint', input) === 'shown' ? answer('shown') : answer('hidden'),

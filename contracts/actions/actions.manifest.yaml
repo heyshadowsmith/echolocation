@@ -177,6 +177,23 @@ definitions:
     rules:
       - required: [bounces]
 
+  hand_request:
+    description: If the wanderer holds a storm seed when it throws
+    type: object
+    properties:
+      - holding: flag
+    rules:
+      - required: [holding]
+
+  seed_flight:
+    description: A thrown storm seed, its bounces, and if it stopped
+    type: object
+    properties:
+      - bounces: count
+      - stopped: flag
+    rules:
+      - required: [bounces, stopped]
+
   arm_request:
     description: The rest of the arm after a throw
     type: object
@@ -368,6 +385,26 @@ operations:
       - flying:
           when: otherwise
           rules: [keeps_the_count]
+
+  choose_throw:
+    description: >-
+      Decide what a throw sends.
+      A wanderer that holds a storm seed throws the seed, along the same aim as a pebble. Otherwise it throws a pebble
+    input: hand_request
+    output:
+      - seed:
+          when: input.holding
+      - pebble: otherwise
+
+  burst_seed:
+    description: >-
+      Decide if a thrown storm seed bursts.
+      It bursts at its first bounce, or when it stops, for example on a creature or a chime
+    input: seed_flight
+    output:
+      - bursts:
+          when: input.bounces >= 1 || input.stopped
+      - flies: otherwise
 
   cool_arm:
     description: Give the rest of the arm after one step

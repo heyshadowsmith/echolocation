@@ -34,6 +34,7 @@ export const createPlayer = (spawn: Point): Player => ({
   lock: 0,
   cling: 0,
   aiming: false,
+  holding: false,
   aim: { x: 1, y: -0.75 },
   cooldown: 0,
 })

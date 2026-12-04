@@ -7,7 +7,7 @@ import { touchedByWave } from './hunters'
 import { bodiesOf } from './ledges'
 import type {
   Box,
-  Flare,
+  Storm,
   Game,
   GameEvent,
   Level,
@@ -26,8 +26,8 @@ export const createWalls = (level: Level): readonly Wall[] =>
     .filter((platform) => platform.mat === 'hollow')
     .map((platform) => ({ platform, state: 'whole', timer: 0, hit: false }))
 
-export const createFlares = (level: Level): readonly Flare[] =>
-  level.flares.map((spot) => ({ ...spot, taken: false, revealed: 0 }))
+export const createStorms = (level: Level): readonly Storm[] =>
+  level.storms.map((spot) => ({ ...spot, state: 'lying', since: 0, revealed: 0 }))
 
 export const createStones = (level: Level): readonly Stone[] =>
   level.stones.map((spot) => ({ ...spot, found: false, revealed: 0, since: 0 }))

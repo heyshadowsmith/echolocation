@@ -85,7 +85,7 @@ export const worldOf = (game: Game, seq: number): WorldSnapshot => ({
   chimes: game.chimes,
   ledges: game.ledges.map((ledge) => ({ state: ledge.state, timer: ledge.timer })),
   stones: game.stones,
-  flares: game.flares,
+  storms: game.storms,
   lit: game.lit,
   walls: game.walls.map((wall) => ({ state: wall.state, timer: wall.timer })),
 })

@@ -58,7 +58,7 @@ export interface Level {
   eyes: readonly EyeSpot[]
   spiders: readonly SpiderSpot[]
   stones: readonly Point[]
-  flares: readonly Point[]
+  storms: readonly Point[]
   halls: readonly Box[]
   darks: readonly Box[]
   theme: 'stone' | 'overgrown' | 'crystal'
@@ -98,6 +98,7 @@ export interface Player extends Box {
   lock: number
   cling: -1 | 0 | 1
   aiming: boolean
+  holding: boolean
   aim: Point
   cooldown: number
 }
@@ -145,6 +146,7 @@ export interface Pebble extends Point {
   vy: number
   bounces: number
   age: number
+  seed: boolean
   partner?: boolean
 }
 
@@ -180,8 +182,11 @@ export interface Stone extends Point {
   since: number
 }
 
-export interface Flare extends Point {
-  taken: boolean
+type StormState = 'lying' | 'held' | 'burst'
+
+export interface Storm extends Point {
+  state: StormState
+  since: number
   revealed: number
 }
 
@@ -229,7 +234,9 @@ export type GameEvent =
   | { kind: 'collapse'; x: number; y: number; w: number }
   | { kind: 'found'; x: number; y: number; found: number; total: number }
   | { kind: 'call'; x: number; y: number }
-  | { kind: 'flare'; x: number; y: number }
+  | { kind: 'storm'; x: number; y: number }
+  | { kind: 'grab'; x: number; y: number }
+  | { kind: 'crackle'; x: number; y: number }
   | { kind: 'struck'; x: number; y: number; w: number; h: number }
   | { kind: 'opened'; x: number; y: number; w: number; h: number }
   | { kind: 'death'; cause: string }
@@ -293,7 +300,7 @@ export interface WorldSnapshot {
   ledges: readonly Pick<Ledge, 'state' | 'timer'>[]
   stones: readonly Stone[]
   walls: readonly Pick<Wall, 'state' | 'timer'>[]
-  flares: readonly Flare[]
+  storms: readonly Storm[]
   lit: number
 }
 
@@ -311,7 +318,7 @@ export interface Game {
   spiders: readonly Spider[]
   ledges: readonly Ledge[]
   stones: readonly Stone[]
-  flares: readonly Flare[]
+  storms: readonly Storm[]
   lit: number
   walls: readonly Wall[]
   pebbles: readonly Pebble[]

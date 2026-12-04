@@ -190,8 +190,8 @@ definitions:
       - planned: count
       - dead_ends: count
       - stones: count
-      - flares: count
-      - flare_steps: count
+      - storms: count
+      - storm_steps: count
       - farthest_steps: count
       - stair_rises: lengths
       - rung_rises: lengths
@@ -211,8 +211,8 @@ definitions:
             planned,
             dead_ends,
             stones,
-            flares,
-            flare_steps,
+            storms,
+            storm_steps,
             farthest_steps,
             stair_rises,
             rung_rises,
@@ -409,15 +409,18 @@ definitions:
     rules:
       - required: [found, touching, alive]
 
-  flare_request:
-    description: A flare, if it burned already, and if a living wanderer touches it
+  storm_request:
+    description: >-
+      A storm seed, if it still lies in the cave, if a living wanderer touches it,
+      and if that wanderer already holds a seed
     type: object
     properties:
-      - taken: flag
+      - lying: flag
       - touching: flag
       - alive: flag
+      - holding: flag
     rules:
-      - required: [taken, touching, alive]
+      - required: [lying, touching, alive, holding]
 
   place:
     description: A position on one axis of a cavern in pixels
@@ -586,19 +589,19 @@ rules:
     rule: input.dead_ends >= 1
     failure_message: A maze must have a dead end
 
-  places_one_flare:
+  places_one_storm:
     description: >-
-      A maze with a dead end has exactly one flare, in the dead end that is the most steps from the spawn.
-      A maze with no dead end has no flare
+      A maze with a dead end has exactly one storm seed, in the dead end that is the most steps from the spawn.
+      A maze with no dead end has no storm seed
     rule: >-
-      (input.dead_ends == 0 && input.flares == 0)
-      || (input.dead_ends >= 1 && input.flares == 1 && input.flare_steps == input.farthest_steps)
-    failure_message: A maze must have one flare in its far dead end, or none when it has no dead end
+      (input.dead_ends == 0 && input.storms == 0)
+      || (input.dead_ends >= 1 && input.storms == 1 && input.storm_steps == input.farthest_steps)
+    failure_message: A maze must have one storm in its far dead end, or none when it has no dead end
 
   hides_stones_in_dead_ends:
-    description: Each dead end that does not hold the flare holds an echo stone, so a wrong turn pays off
-    rule: input.stones + input.flares == input.dead_ends
-    failure_message: Each dead end without the flare must hold an echo stone
+    description: Each dead end that does not hold the storm holds an echo stone, so a wrong turn pays off
+    rule: input.stones + input.storms == input.dead_ends
+    failure_message: Each dead end without the storm must hold an echo stone
 
   keeps_passages_in_reach:
     description: >-
@@ -695,7 +698,7 @@ operations:
               winds_down_the_rows,
               joins_every_cell,
               leaves_a_dead_end,
-              places_one_flare,
+              places_one_storm,
               hides_stones_in_dead_ends,
               keeps_passages_in_reach,
             ]
@@ -807,17 +810,16 @@ operations:
           when: input.found || (input.touching && input.alive)
       - hidden: otherwise
 
-  take_flare:
+  take_storm:
     description: >-
-      Decide if a flare lights in this step.
-      A living wanderer lights a flare that it touches. Each flare burns one time, and then it stays spent
-    input: flare_request
+      Decide if a wanderer picks up a storm seed in this step.
+      A living wanderer with an empty hand picks up a seed that lies in the cave when it touches it.
+      Then it holds the seed until it throws it
+    input: storm_request
     output:
-      - lights:
-          when: '!input.taken && input.touching && input.alive'
-      - spent:
-          when: input.taken
-      - waits: otherwise
+      - grabs:
+          when: input.lying && input.touching && input.alive && !input.holding
+      - stays: otherwise
 
   read_hint:
     description: >-

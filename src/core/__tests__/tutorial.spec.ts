@@ -32,7 +32,7 @@ describe('the tutorial', () => {
       hints.every((hint) => hint.touch.length > 0),
       [tutorial.spawn.x, tutorial.exit.x].every((x) => covered(x)),
       tutorial.stones.length,
-      tutorial.flares.length,
+      tutorial.storms.length,
     ]).toStrictEqual([true, true, 1, 1])
   })
 

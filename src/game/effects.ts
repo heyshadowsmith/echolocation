@@ -19,6 +19,12 @@ interface Spark {
   born: number
 }
 
+export interface Bolt {
+  x: number
+  y: number
+  born: number
+}
+
 interface Arc {
   x: number
   y: number
@@ -39,6 +45,7 @@ export interface Effects {
   drops: Drop[]
   sparks: Spark[]
   arcs: Arc[]
+  bolts: Bolt[]
   stains: Map<string, Stain>
   seen: WeakSet<Stroke>
   reveal: number
@@ -53,6 +60,7 @@ export const createEffects = (): Effects => ({
   drops: [],
   sparks: [],
   arcs: [],
+  bolts: [],
   stains: new Map(),
   seen: new WeakSet(),
   reveal: -99,
@@ -101,7 +109,7 @@ const burst = (fx: Effects, game: Game, at: { x: number; y: number }, count: num
 
 const loud = (event: GameEvent): number => {
   if (event.kind === 'death') return 6
-  if (event.kind === 'collapse' || event.kind === 'slain') return 4
+  if (event.kind === 'collapse' || event.kind === 'slain' || event.kind === 'storm') return 4
   if (event.kind === 'opened' || event.kind === 'found') return 1.2
   if (event.kind === 'struck') return 0.6
   if (event.kind === 'sound' && event.radius >= 400) return 3
@@ -131,8 +139,9 @@ export const effectTimes = {
   flashTime: lifeOf('flash'),
   landingTime: lifeOf('landing'),
   flipTime: lifeOf('flip'),
+  boltLife: lifeOf('bolt'),
 }
-const { sparkLife, arcLife, ringLife } = effectTimes
+const { sparkLife, arcLife, ringLife, boltLife } = effectTimes
 
 export const stoneSight = (
   stone: Stone,
@@ -186,7 +195,12 @@ const remember = (fx: Effects, game: Game, event: GameEvent) => {
   if (event.kind === 'flap') {
     burst(fx, game, { x: player.x + player.w / 2, y: player.y + player.h / 2 }, 9)
   }
-  if (event.kind === 'found' || event.kind === 'flare') burst(fx, game, event, 28)
+  if (event.kind === 'found' || event.kind === 'grab') burst(fx, game, event, 28)
+  if (event.kind === 'crackle') burst(fx, game, event, 4)
+  if (event.kind === 'storm') {
+    burst(fx, game, event, 28)
+    fx.bolts.push({ x: event.x, y: event.y, born: game.time })
+  }
   if (event.kind === 'kick') {
     const side = player.vx > 0 ? -1 : 1
     const x = side === 1 ? player.x + player.w : player.x
@@ -233,6 +247,7 @@ const drift = (fx: Effects, game: Game, dt: number) => {
   }
   fx.sparks = fx.sparks.filter((spark) => game.time - spark.born < sparkLife)
   fx.arcs = fx.arcs.filter((arc) => game.time - arc.born < arcLife)
+  fx.bolts = fx.bolts.filter((bolt) => game.time - bolt.born < boltLife)
 }
 
 export const stepEffects = (fx: Effects, game: Game, dt: number) => {

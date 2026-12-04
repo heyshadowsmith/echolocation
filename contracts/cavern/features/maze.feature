@@ -53,13 +53,13 @@ Feature: Build each cavern as a maze of cells
 
   Scenario Outline: A maze that winds to the exit and rewards its dead ends is fair
     When I run "check_maze" with:
-      | chunks   | route   | rows   | turns   | drops   | cells   | reached   | links   | loops   | planned   | dead_ends   | stones   | flares   | flare_steps   | farthest_steps   | stair_rises   | rung_rises   | holes   |
-      | <chunks> | <route> | <rows> | <turns> | <drops> | <cells> | <reached> | <links> | <loops> | <planned> | <dead_ends> | <stones> | <flares> | <flare_steps> | <farthest_steps> | <stair_rises> | <rung_rises> | <holes> |
+      | chunks   | route   | rows   | turns   | drops   | cells   | reached   | links   | loops   | planned   | dead_ends   | stones   | storms   | storm_steps   | farthest_steps   | stair_rises   | rung_rises   | holes   |
+      | <chunks> | <route> | <rows> | <turns> | <drops> | <cells> | <reached> | <links> | <loops> | <planned> | <dead_ends> | <stones> | <storms> | <storm_steps> | <farthest_steps> | <stair_rises> | <rung_rises> | <holes> |
     Then the output is "maze_fair":
       | route   |
       | <route> |
 
     Examples:
-      | chunks | route | rows | turns | drops | cells | reached | links | loops | planned | dead_ends | stones | flares | flare_steps | farthest_steps | stair_rises | rung_rises   | holes     |
+      | chunks | route | rows | turns | drops | cells | reached | links | loops | planned | dead_ends | stones | storms | storm_steps | farthest_steps | stair_rises | rung_rises   | holes     |
       | 5      | 5     | 2    | 1     | 1     | 8     | 8       | 7     | 0     | 0       | 2         | 1      | 1      | 6           | 6              | [90, -90]   | [90, 40]     | [90]      |
       | 12     | 12    | 4    | 3     | 3     | 20    | 20      | 22    | 3     | 3       | 1         | 0      | 1      | 9           | 9              | []          | [90, 90, 40] | [60, 130] |

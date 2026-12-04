@@ -260,7 +260,11 @@ describe('the message schema', () => {
         from: 0,
         sounds: [{ x: 1, y: 2, verb: 'yell', surface: 'stone', intensity: 1 }],
       },
-      { kind: 'throw', from: 2, pebble: { x: 1, y: 2, vx: 3, vy: 4, bounces: 0, age: 0 } },
+      {
+        kind: 'throw',
+        from: 2,
+        pebble: { x: 1, y: 2, vx: 3, vy: 4, bounces: 0, age: 0, seed: true },
+      },
       { kind: 'full' },
       { kind: 'roster', members: [{ seat: 0, name: 'Ada' }, { seat: 1 }] },
       {
@@ -275,7 +279,7 @@ describe('the message schema', () => {
           ledges: [{ state: 'whole', timer: 0 }],
           stones: [{ x: 1, y: 2, found: true, revealed: 0, since: 0 }],
           walls: [{ state: 'struck', timer: 0.2 }],
-          flares: [{ x: 3, y: 4, taken: false, revealed: 0 }],
+          storms: [{ x: 3, y: 4, state: 'lying', since: 0, revealed: 0 }],
           lit: 0,
         },
       },
@@ -284,16 +288,9 @@ describe('the message schema', () => {
       { ...pose, from: -1 },
       'hello',
     ]
+    const good = messages.length - 3
     expect(messages.map((message) => parseMessage(message) !== undefined)).toStrictEqual([
-      true,
-      true,
-      true,
-      true,
-      true,
-      true,
-      true,
-      true,
-      true,
+      ...Array.from({ length: good }, () => true),
       false,
       false,
       false,

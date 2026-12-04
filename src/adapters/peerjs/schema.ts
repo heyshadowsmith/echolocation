@@ -43,7 +43,14 @@ const pose = v.object({
   footing: v.exactOptional(v.object(point)),
 })
 
-const pebble = v.object({ ...point, vx: finite, vy: finite, bounces: finite, age: finite })
+const pebble = v.object({
+  ...point,
+  vx: finite,
+  vy: finite,
+  bounces: finite,
+  age: finite,
+  seed: v.boolean(),
+})
 
 const hunter = v.object({
   ...point,
@@ -135,7 +142,14 @@ const message = v.variant('kind', [
       chimes: v.array(chime),
       ledges: v.array(ledge),
       stones: v.array(v.object({ ...point, found: v.boolean(), revealed: finite, since: finite })),
-      flares: v.array(v.object({ ...point, taken: v.boolean(), revealed: finite })),
+      storms: v.array(
+        v.object({
+          ...point,
+          state: v.picklist(['lying', 'held', 'burst']),
+          since: finite,
+          revealed: finite,
+        }),
+      ),
       lit: finite,
       walls: v.array(
         v.object({ state: v.picklist(['whole', 'struck', 'open'] as const), timer: finite }),

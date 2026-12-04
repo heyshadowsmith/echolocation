@@ -53,6 +53,12 @@ export const actions = {
       ? answer('spent', { bounces: input.bounces })
       : answer('flying', { bounces: input.bounces }),
 
+  choose_throw: (input) =>
+    choose('choose_throw', input) === 'seed' ? answer('seed') : answer('pebble'),
+
+  burst_seed: (input) =>
+    choose('burst_seed', input) === 'bursts' ? answer('bursts') : answer('flies'),
+
   cool_arm: ({ thrown, cooldown, dt }) =>
     answer('arm', {
       cooldown: thrown ? tunings.armRest : Math.max(0, cooldown - dt),

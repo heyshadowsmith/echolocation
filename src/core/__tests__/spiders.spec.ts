@@ -83,7 +83,7 @@ describe('a spider in the game', () => {
       { kind: 'skitter', at: 9, spider: 2, target },
       { kind: 'alert', at: 9, hunter: 0, target },
     ]
-    const pebble = { x: 721, y: 300, vx: 0, vy: 0, bounces: 0, age: 0 }
+    const pebble = { x: 721, y: 300, vx: 0, vy: 0, bounces: 0, age: 0, seed: false }
     const after = strikeCreatures({ ...game, pending, pebbles: [pebble] }).game
     const skitters = after.pending
       .filter((item): item is Skitter => item.kind === 'skitter')

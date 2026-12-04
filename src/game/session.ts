@@ -153,7 +153,9 @@ const advance = (state: State, input: InputSource, synth: Synth): boolean => {
     nextLevel(state)
     if (!state.won) synth.arrive()
   }
-  const found = state.game.events.some((event) => event.kind === 'found' || event.kind === 'flare')
+  const found = state.game.events.some(
+    (event) => event.kind === 'found' || event.kind === 'grab' || event.kind === 'storm',
+  )
   const changed = before !== state.game.status || hint !== state.game.hint
   return changed || faults.length > 0 || state.won || found
 }

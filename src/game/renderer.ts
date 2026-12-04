@@ -16,7 +16,8 @@ import { colorOf, partnersShown } from '@/core/together'
 import { drawRemains, drawRubble } from './sprites/remains'
 import { drawWalls } from './sprites/walls'
 import { drawSpider } from './sprites/spider'
-import { drawFlares, drawStones } from './sprites/stone'
+import { drawBolts } from './sprites/bolts'
+import { drawSeed, drawStorms, drawStones } from './sprites/stone'
 
 type Context = CanvasRenderingContext2D
 
@@ -89,7 +90,13 @@ const drawAim = (context: Context, game: Game) => {
 const drawPebbles = (context: Context, game: Game) => {
   context.globalAlpha = 0.7
   context.fillStyle = inkOf('stone').color
-  for (const pebble of game.pebbles) context.fillRect(pebble.x - 2, pebble.y - 2, 4, 4)
+  for (const pebble of game.pebbles) {
+    if (pebble.seed) drawSeed(context, pebble, game.time)
+    else {
+      context.fillStyle = inkOf('stone').color
+      context.fillRect(pebble.x - 2, pebble.y - 2, 4, 4)
+    }
+  }
 }
 
 const colors = new Map<number, string>()
@@ -179,7 +186,7 @@ export const render = (context: Context, game: Game, frame: Frame) => {
   drawExit(context, game)
   drawChimes(context, game)
   drawStones(context, game)
-  drawFlares(context, game)
+  drawStorms(context, game)
   for (const hunter of game.hunters) drawHunterOf(context, hunter, game.time)
   for (const eye of game.eyes) drawEye(context, eye)
   for (const spider of game.spiders) drawSpider(context, spider)
@@ -192,6 +199,7 @@ export const render = (context: Context, game: Game, frame: Frame) => {
     time: game.time,
   })
   drawTrails(context, frame.fx, game)
+  drawBolts(context, frame.fx.bolts, game.time)
   drawPebbles(context, game)
   drawAim(context, game)
   drawPartners(context, game, frame)

@@ -152,7 +152,7 @@ You can drop down a shaft, or climb back up it from ledge to ledge.
 A gap over a shaft is narrow, and a jump crosses it.
 
 Each dead end holds a reward.
-The dead end that is the most steps from the spawn holds a flare, and each other dead end holds an echo stone.
+The dead end that is the most steps from the spawn holds a storm seed, and each other dead end holds an echo stone.
 From depth 3, a maze also has loops, so two ways can lead to one cell.
 A loop does not close the last dead end at any time.
 
@@ -197,9 +197,14 @@ When you find a stone, it lights the cave near it for a few seconds.
 The last stone of a cavern lights the whole cave.
 A found stone stacks one more voice on the chords of the cavern, up to four.
 
-A flare waits in the dead end that is farthest from the start.
-Touch it to light the whole cave for 9 seconds.
-While the flare burns, you can see each creature, chime and stone.
+A storm seed waits in the dead end that is farthest from the start.
+It crackles every few seconds, thus you can find it by ear.
+Touch it to pick it up, and it crackles in your hand.
+Then throw it with the pebble controls.
+
+The seed bursts when it first hits a surface or a creature, and lightning lights the whole cave for 9 seconds.
+While the lightning lasts, you can see each creature, chime and stone.
+The bounce of the seed makes a sound, thus the hunters hear where it lands.
 At the threshold, the view marks each stone that you missed, and a line shows how many you found.
 
 ### Forks, detours and exits

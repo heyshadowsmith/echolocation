@@ -115,6 +115,6 @@ export const showAll = (game: Game): Game => {
     spiders: game.spiders.map((spider) => ({ ...spider, ...shown })),
     chimes: game.chimes.map((chime) => ({ ...chime, ...shown })),
     stones: game.stones.map((stone) => ({ ...stone, ...shown })),
-    flares: game.flares.map((flare) => ({ ...flare, ...shown })),
+    storms: game.storms.map((storm) => ({ ...storm, ...shown })),
   }
 }

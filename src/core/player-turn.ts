@@ -1,4 +1,5 @@
 import { centerOf } from './geometry'
+import { burstSeeds } from './lights'
 import { stepPebble } from './pebbles'
 import { stepPlayer } from './player'
 import { strikeCreatures } from './slaying'
@@ -7,7 +8,7 @@ import { runsWorld } from './fellows'
 import { violationsOf } from './faults'
 import { emitSounds, strikeChime } from './sounds'
 import { cooledDown, steeringOf, stepAim } from './throwing'
-import type { Controls, Game, GameEvent, Player, Sound } from './types'
+import type { Controls, Game, GameEvent, Pebble, Player, Sound } from './types'
 
 const soundOf = (player: Player): Sound => ({
   ...centerOf(player),
@@ -93,9 +94,14 @@ export const actPebbles = (game: Game, dt: number): Game => {
       ? step.sounds.map((sound) => ({ ...sound, heard: true }))
       : step.sounds,
   )
-  if (!runsWorld(game)) return emitSounds(moved, impacts)
+  const flights = steps.map((step, index) => ({
+    last: game.pebbles[index] as Pebble,
+    next: step.pebble,
+  }))
+  if (!runsWorld(game)) return burstSeeds(emitSounds(moved, impacts), flights)
   const struck = steps.flatMap((step) => step.struck)
   const slain = strikeCreatures(moved)
   const sounded = emitSounds(slain.game, [...impacts, ...slain.sounds])
-  return struck.reduce((current, index) => strikeChime(current, index, 'pebble'), sounded)
+  const rung = struck.reduce((current, index) => strikeChime(current, index, 'pebble'), sounded)
+  return burstSeeds(rung, flights)
 }

@@ -155,30 +155,37 @@ describe('a room of four', () => {
   })
 })
 
-describe('flares, stones and stomps of the host', () => {
-  const lit = { ...room, enemies: [], chimes: [], flares: [{ x: 109, y: 485 }] }
+describe('storms, stones and stomps of the host', () => {
+  const lit = { ...room, enemies: [], chimes: [], storms: [{ x: 109, y: 485 }] }
   const hunter = createHunter({ x: 300, y: 460, minX: 240, maxX: 400 })
 
-  it('lights the cave on a guest from a snapshot of the host', () => {
+  it('lights the cave on a guest when a seed bursts on the host', () => {
     const lighter = joinParty(fresh(lit, 0), true, 0)
     const guest = joinParty(fresh(lit, 0), false, 1)
-    const taken = run(lighter, idle, 1)
-    const shown = takeWorld(guest, worldOf(taken, 1), 0).value
-    const again = takeWorld({ ...shown, events: [] }, worldOf(taken, 2), 1).value
+    const burst = run(run(run(lighter, idle, 1), { ...idle, pebble: true }, 5), idle, 150)
+    const shown = takeWorld(guest, worldOf(burst, 1), 0).value
+    const again = takeWorld({ ...shown, events: [] }, worldOf(burst, 2), 1).value
     expect([
-      shown.flares[0]?.taken,
+      shown.storms[0]?.state,
       shown.lit > 0,
-      eventKinds(shown).includes('flare'),
-      eventKinds(again).includes('flare'),
-    ]).toStrictEqual([true, true, true, false])
+      eventKinds(shown).includes('storm'),
+      eventKinds(again).includes('storm'),
+    ]).toStrictEqual(['burst', true, true, false])
   })
 
-  it('keeps the flares and stones of a guest when a snapshot has other ones', () => {
+  it('lets a guest keep the seed in its own hand while the host still sees it lie', () => {
+    const host = joinParty(fresh(lit, 0), true, 0)
+    const guest = run(joinParty(fresh(lit, 0), false, 1), idle, 1)
+    const shown = takeWorld(guest, worldOf(host, 1), 0).value
+    expect([shown.storms[0]?.state, shown.player.holding]).toStrictEqual(['held', true])
+  })
+
+  it('keeps the storms and stones of a guest when a snapshot has other ones', () => {
     const level = { ...lit, stones: [{ x: 600, y: 485 }] }
     const guest = joinParty(fresh(level, 0), false, 1)
     const other = fresh({ ...room, enemies: [], chimes: [] }, 0)
     const shown = takeWorld(guest, { ...worldOf(other, 1), level: guest.level.name }, 0).value
-    expect([shown.flares.length, shown.stones.length]).toStrictEqual([1, 1])
+    expect([shown.storms.length, shown.stones.length]).toStrictEqual([1, 1])
   })
 
   it('lets the host squash the creature under a guest, which a guest does not', () => {

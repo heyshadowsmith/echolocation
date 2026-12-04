@@ -1,4 +1,4 @@
-import { coolArm, faceAim } from './acts'
+import { coolArm, faceAim, throwsSeed } from './acts'
 import type { Judged } from './faults'
 import { stepPebble, throwPebble } from './pebbles'
 import type { Chime, Controls, Pebble, Platform, Player, Point } from './types'
@@ -31,8 +31,13 @@ const hold = (player: Player, controls: Controls): AimStep => {
 export const stepAim = (player: Player, controls: Controls): AimStep => {
   if (controls.pebble) return hold(player, controls)
   if (!player.aiming) return { player, thrown: undefined, faults: [] }
-  const thrown = throwPebble(player, player.aim)
-  return { player: { ...player, aiming: false }, thrown: thrown.value, faults: thrown.faults }
+  const seed = throwsSeed(player.holding)
+  const thrown = throwPebble(player, player.aim, seed.value)
+  return {
+    player: { ...player, aiming: false, holding: player.holding && !seed.value },
+    thrown: thrown.value,
+    faults: [...seed.faults, ...thrown.faults],
+  }
 }
 
 interface Flight {

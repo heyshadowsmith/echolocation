@@ -6,7 +6,7 @@ import { revealAfter, ringChime } from './acts'
 import { violationsOf } from './faults'
 import { alertSpider, spiderCenter, stepSpider } from './spiders'
 import { hitWall, stepStones, stepWalls } from './secrets'
-import { callStones, glowStones, revealCave, stepFlares } from './lights'
+import { callStones, crackleStorms, glowStones, revealCave, stepStorms, takeStorms } from './lights'
 import { emitSound, emitSounds, strikeChime } from './sounds'
 import { fadeWorld } from './world'
 import { readHints } from './rooms'
@@ -120,13 +120,13 @@ const actSpiders = (game: Game, dt: number): Game => {
 }
 
 const actWorld = (game: Game, dt: number): Game =>
-  stepFlares(
+  stepStorms(
     fadeWorld(stepWalls(glowStones(stepStones(actSpiders(actHunters(game, dt), dt), dt)), dt), dt),
     dt,
   )
 
 export const worldTurn = (before: Game, dt: number): Game => {
-  const game = callStones(before, dt)
+  const game = crackleStorms(takeStorms(callStones(before, dt)), dt)
   if (!runsWorld(game)) return { ...fadeWorld(game, dt), pending: [] }
   const acted = actLedges(actEyes(actChimes(game, dt), dt), dt)
   return actWorld(actPending(acted), dt)

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { inkOf } from '@/core/ink'
+import { crackInk } from '@/game/sprites/stone'
 
 const props = defineProps<{ touch: boolean }>()
 
@@ -88,7 +89,11 @@ const finds: readonly (readonly [color: string, name: string, note: string])[] =
     'Echo stone',
     'It calls every few seconds. Find each one to light the cave.',
   ],
-  [inkOf('crumble').color, 'Flare', 'Touch it to light the whole cave for a short time.'],
+  [
+    crackInk,
+    'Storm seed',
+    'It crackles. Pick it up, then throw it like a pebble. Its lightning lights the cave.',
+  ],
   [inkOf('crumble').color, 'Orange ledge', 'It crumbles soon after you step on it.'],
   [inkOf('hazard').color, 'Red ground', 'It kills you at once.'],
   [inkOf('hollow').color, 'Hollow wall', 'Hit it with a pebble to break it open.'],

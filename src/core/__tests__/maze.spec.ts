@@ -80,9 +80,9 @@ describe('the maze of a cavern', () => {
     ])
   })
 
-  it('places one flare in each cavern, on the floor of a dead end', () => {
-    const flares = caverns.map((cavern) => cavern.level.flares.map((flare) => flare.y % band))
-    expect(new Set(flares.map((ys) => JSON.stringify(ys)))).toStrictEqual(
+  it('places one storm in each cavern, on the floor of a dead end', () => {
+    const storms = caverns.map((cavern) => cavern.level.storms.map((storm) => storm.y % band))
+    expect(new Set(storms.map((ys) => JSON.stringify(ys)))).toStrictEqual(
       new Set([JSON.stringify([floorY - 20])]),
     )
   })
@@ -123,8 +123,8 @@ describe('the maze of a cavern', () => {
       planned: 0,
       dead_ends: 0,
       stones: 0,
-      flares: 0,
-      flare_steps: 0,
+      storms: 0,
+      storm_steps: 0,
       farthest_steps: 0,
       stair_rises: [],
       rung_rises: [],
