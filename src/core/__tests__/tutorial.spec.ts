@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { readHints } from '../rooms'
+import { emitSound } from '../sounds'
 import { tutorial } from '../tutorial'
 import type { Hint } from '../types'
-import { faultsOf, fresh, idle, quietRoom, run } from './fixtures'
+import { collect, faultsOf, fresh, idle, quietRoom, room, run } from './fixtures'
 
 const at = (x: number) => {
   const game = fresh(tutorial, 0)
@@ -33,6 +34,21 @@ describe('the tutorial', () => {
       tutorial.stones.length,
       tutorial.flares.length,
     ]).toStrictEqual([true, true, 1, 1])
+  })
+
+  it('keeps the hunters of a lesson deaf to a yell', () => {
+    const alerts = (lesson: boolean) => {
+      const game = fresh({ ...room, lesson }, 0)
+      const yelled = emitSound(game, {
+        x: 760,
+        y: 470,
+        verb: 'yell',
+        surface: 'stone',
+        intensity: 1,
+      })
+      return collect(yelled, idle, 90).filter((kind) => kind === 'alert').length
+    }
+    expect([alerts(true), alerts(false) > 0]).toStrictEqual([0, true])
   })
 
   it('reports a hint in no place', () => {

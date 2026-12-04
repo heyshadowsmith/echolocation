@@ -33,7 +33,6 @@ export const createPlayer = (spawn: Point): Player => ({
   flapped: false,
   lock: 0,
   cling: 0,
-  ranUp: false,
   aiming: false,
   aim: { x: 1, y: -0.75 },
   cooldown: 0,
@@ -61,12 +60,7 @@ const steerOf = (player: Player, controls: Controls, dt: number): Judged<number>
 }
 
 const cutOf = (player: Player, held: boolean, flapped: boolean): Judged<number> => {
-  const result = runOperation(movement, 'cut_jump', {
-    held,
-    rise_speed: player.vy,
-    flapped,
-    wall_run: player.ranUp && !player.grounded,
-  })
+  const result = runOperation(movement, 'cut_jump', { held, rise_speed: player.vy, flapped })
   return result.ok
     ? { value: result.value.factor, faults: [] }
     : { value: 1, faults: [faultOf('cut_jump', result.failures)] }
@@ -171,33 +165,6 @@ const gripOf = (player: Player, controls: Controls, wall: Wall): Judged<Player> 
     : { value: { ...player, cling: 0 }, faults: [] }
 }
 
-const runUpOf = (
-  before: Player,
-  after: Player,
-  controls: Controls,
-  solids: readonly Platform[],
-): Judged<Player> => {
-  const grounded = after.grounded ? { ...after, ranUp: false } : after
-  const wall = wallBeside({ ...grounded, grounded: false }, solids)
-  const result = runOperation(movement, 'run_up_wall', {
-    wall: wall.value.side,
-    pushing: Number(controls.right) - Number(controls.left),
-    speed: after.vx === 0 ? Math.abs(before.vx) : 0,
-    fast: tunings.wallRun.fast,
-    used: grounded.ranUp,
-    fall_speed: grounded.vy,
-  })
-  if (!result.ok) {
-    return { value: grounded, faults: [...wall.faults, faultOf('run_up_wall', result.failures)] }
-  }
-  return result.output === 'wall_run'
-    ? {
-        value: { ...grounded, vy: result.value.rise, grounded: false, ranUp: true },
-        faults: wall.faults,
-      }
-    : { value: grounded, faults: wall.faults }
-}
-
 const flapOf = (player: Player): readonly Sound[] => [
   {
     x: player.x + player.w / 2,
@@ -251,8 +218,7 @@ export const stepPlayer = (
     : gripOf(gravity.value, controls, wall)
   const falling = gripped.value
   const body = moveBody(falling, solids, dt)
-  const ran = runUpOf(falling, body.value, controls, solids)
-  const travelled = ran.value
+  const travelled = body.value
   const moved = travelled.grounded ? { ...travelled, cling: 0 as const } : travelled
   const flapped = jumped.value.flapped && !player.flapped
   const landed = landing(falling, moved)
@@ -273,7 +239,6 @@ export const stepPlayer = (
       ...gravity.faults,
       ...gripped.faults,
       ...body.faults,
-      ...ran.faults,
       ...landed.faults,
     ],
   }

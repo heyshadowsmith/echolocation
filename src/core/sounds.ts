@@ -48,8 +48,12 @@ const listen = (
 
 type Listener = 'hunter' | 'spider' | 'chime'
 
-const heeds = (sound: Sound, listener: Listener): boolean => {
-  const result = runOperation(acoustics, 'heed_sound', { verb: sound.verb, listener })
+const heeds = (game: Game, sound: Sound, listener: Listener): boolean => {
+  const result = runOperation(acoustics, 'heed_sound', {
+    verb: sound.verb,
+    listener,
+    lesson: game.level.lesson === true,
+  })
   return result.ok && result.output === 'heeds'
 }
 
@@ -88,19 +92,20 @@ const isPending = (item: Pending | GameEvent): item is Pending => 'at' in item
 const isEvent = (item: Pending | GameEvent): item is GameEvent => !('at' in item)
 
 const heededBy = <T>(
+  game: Game,
   sound: Sound,
   listener: Listener,
   react: (heard: Sound) => readonly T[],
-): readonly T[] => (heeds(sound, listener) ? react(sound) : [])
+): readonly T[] => (heeds(game, sound, listener) ? react(sound) : [])
 
 const reactionsTo = (
   game: Game,
   sound: Sound,
   radius: number,
 ): readonly (Pending | GameEvent)[] => [
-  ...heededBy(sound, 'hunter', (heard) => hunterAlerts(game, heard, radius)),
-  ...heededBy(sound, 'spider', (heard) => spiderAlerts(game, heard, radius)),
-  ...heededBy(sound, 'chime', (heard) => chimeStrikes(game, heard, radius)),
+  ...heededBy(game, sound, 'hunter', (heard) => hunterAlerts(game, heard, radius)),
+  ...heededBy(game, sound, 'spider', (heard) => spiderAlerts(game, heard, radius)),
+  ...heededBy(game, sound, 'chime', (heard) => chimeStrikes(game, heard, radius)),
   ...wallBreaks(game, sound, { radius, at: (wall) => arrival(game, sound, wall) }),
   ...echoOf(game, sound),
 ]

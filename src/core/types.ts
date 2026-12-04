@@ -66,6 +66,7 @@ export interface Level {
   exit: Box
   faults: readonly string[]
   hints?: readonly Hint[]
+  lesson?: boolean
 }
 
 export interface Hint extends Box {
@@ -96,7 +97,6 @@ export interface Player extends Box {
   flapped: boolean
   lock: number
   cling: -1 | 0 | 1
-  ranUp: boolean
   aiming: boolean
   aim: Point
   cooldown: number

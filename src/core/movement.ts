@@ -30,20 +30,13 @@ export const movement = {
     }
   },
 
-  cut_jump: ({ held, rise_speed, flapped, wall_run }) =>
-    answer('speed_change', {
-      factor: !held && rise_speed < 0 && !flapped && !wall_run ? tunings.jumpCut : 1,
-    }),
+  cut_jump: ({ held, rise_speed, flapped }) =>
+    answer('speed_change', { factor: !held && rise_speed < 0 && !flapped ? tunings.jumpCut : 1 }),
 
   grip_wall: (input) =>
     choose('grip_wall', input) === 'cling'
       ? answer('cling', { slide: Math.min(input.fall_speed, tunings.slideSpeed), wall: input.wall })
       : answer('let_go', { fall_speed: input.fall_speed }),
-
-  run_up_wall: (input) =>
-    choose('run_up_wall', input) === 'wall_run'
-      ? answer('wall_run', { rise: -tunings.wallRun.rise })
-      : answer('no_wall_run', { fall_speed: input.fall_speed }),
 
   land: (input) =>
     choose('land', input) === 'thud'

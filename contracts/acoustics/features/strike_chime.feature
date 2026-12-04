@@ -38,8 +38,8 @@ Feature: Strike a Resonance Chime
 
   Scenario Outline: A hunter heeds every sound, also the roll of an eye
     When I run "heed_sound" with:
-      | verb   | listener |
-      | <verb> | hunter   |
+      | verb   | listener | lesson |
+      | <verb> | hunter   | false  |
     Then the output is "heeds"
 
     Examples:
@@ -50,8 +50,8 @@ Feature: Strike a Resonance Chime
 
   Scenario Outline: Everything else heeds every sound but the roll of an eye
     When I run "heed_sound" with:
-      | verb   | listener   |
-      | <verb> | <listener> |
+      | verb   | listener   | lesson |
+      | <verb> | <listener> | false  |
     Then the output is "<output>"
 
     Examples:
@@ -62,8 +62,33 @@ Feature: Strike a Resonance Chime
       | yell   | spider   | heeds   |
       | pebble | chime    | heeds   |
 
+  Scenario Outline: In the tutorial, hunters and spiders ignore every sound
+    When I run "heed_sound" with:
+      | verb   | listener   | lesson |
+      | <verb> | <listener> | true   |
+    Then the output is "ignores"
+
+    Examples:
+      | verb     | listener |
+      | yell     | hunter   |
+      | footstep | hunter   |
+      | roll     | hunter   |
+      | pebble   | spider   |
+
+  Scenario Outline: In the tutorial, chimes and walls still heed sounds
+    When I run "heed_sound" with:
+      | verb   | listener   | lesson |
+      | <verb> | <listener> | true   |
+    Then the output is "<output>"
+
+    Examples:
+      | verb   | listener | output  |
+      | pebble | chime    | heeds   |
+      | yell   | wall     | heeds   |
+      | roll   | chime    | ignores |
+
   Scenario: A listener must be a known thing
     When I run "heed_sound" with:
-      | verb | listener |
-      | yell | bat      |
+      | verb | listener | lesson |
+      | yell | bat      | false  |
     Then the input is rejected by "enum" of "listener"

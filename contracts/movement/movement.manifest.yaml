@@ -2,7 +2,7 @@ manifest:
   namespace: echolocation
   domain: movement
   description: How the wanderer runs, jumps, flaps, clings to walls, falls, lands and stops against stone
-  version: 1.0.0
+  version: 0.3.0
 
 definitions:
   seconds:
@@ -90,15 +90,14 @@ definitions:
       - required: [fall_speed]
 
   cut_request:
-    description: The rise of the wanderer when the jump key may be up, and if the rise is a flap or a wall run
+    description: The rise of the wanderer when the jump key may be up
     type: object
     properties:
       - held: flag
       - rise_speed: velocity
       - flapped: flag
-      - wall_run: flag
     rules:
-      - required: [held, rise_speed, flapped, wall_run]
+      - required: [held, rise_speed, flapped]
 
   speed_change:
     description: The factor that the vertical speed is multiplied by
@@ -131,37 +130,6 @@ definitions:
 
   let_go:
     description: The wanderer does not hold the wall
-    type: object
-    properties:
-      - fall_speed: velocity
-    rules:
-      - required: [fall_speed]
-
-  wall_run_request:
-    description: >-
-      The wall that the wanderer ran into in this step, the push of the player, the run speed at the hit,
-      the lowest speed of a wall run, and if the wanderer ran up a wall since it last stood on the ground
-    type: object
-    properties:
-      - wall: side
-      - pushing: side
-      - speed: velocity
-      - fast: velocity
-      - used: flag
-      - fall_speed: velocity
-    rules:
-      - required: [wall, pushing, speed, fast, used, fall_speed]
-
-  wall_run:
-    description: The wanderer runs up the wall a little
-    type: object
-    properties:
-      - rise: velocity
-    rules:
-      - required: [rise]
-
-  no_wall_run:
-    description: The wanderer keeps its fall
     type: object
     properties:
       - fall_speed: velocity
@@ -404,16 +372,11 @@ rules:
     failure_message: The vertical speed must not change
 
   cuts_or_keeps:
-    description: A release while rising, not on a flap or a wall run, cuts the rise to a part of it, and else the rise stays
+    description: A release while rising, not on a flap, cuts the rise to a part of it, and else the rise stays
     rule: >-
-      (!input.held && input.rise_speed < 0.0 && !input.flapped && !input.wall_run)
+      (!input.held && input.rise_speed < 0.0 && !input.flapped)
       ? (output.factor > 0.0 && output.factor < 1.0) : output.factor == 1.0
     failure_message: The rise must be cut only on a release while rising
-
-  runs_up:
-    description: A wall run goes up
-    rule: output.rise < 0.0
-    failure_message: A wall run must go up
 
   slides_slowly:
     description: A cling slides down no faster than the fall, on the wall it holds
@@ -477,19 +440,6 @@ operations:
           when: input.pushing == input.wall && !input.grounded && input.fall_speed > 0.0 && can_kick()
           rules: [slides_slowly]
       - let_go:
-          when: otherwise
-          rules: [keeps_the_fall]
-
-  run_up_wall:
-    description: >-
-      Decide if the wanderer runs up a wall a little.
-      A wanderer that runs fast into a wall, and pushes toward it, runs up it one time until it stands on the ground again
-    input: wall_run_request
-    output:
-      - wall_run:
-          when: input.wall != 0 && input.pushing == input.wall && !input.used && input.speed >= input.fast
-          rules: [runs_up]
-      - no_wall_run:
           when: otherwise
           rules: [keeps_the_fall]
 

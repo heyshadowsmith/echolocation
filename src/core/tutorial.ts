@@ -73,8 +73,8 @@ const hints: readonly Hint[] = [
   hint(
     1850,
     550,
-    'Run fast into a wall to run up it a little, then flap.',
-    'Run fast into a wall to run up it a little, then flap.',
+    'Jump onto the high step. Flap at the top of the jump to get more height.',
+    'Jump onto the high step. Touch jump again at the top to get more height.',
   ),
   hint(
     2400,
@@ -85,8 +85,8 @@ const hints: readonly Hint[] = [
   hint(
     3280,
     420,
-    'A hunter hears every sound. Drop onto it to squash it.',
-    'A hunter hears every sound. Drop onto it to squash it.',
+    'A hunter hears every sound and charges at it. This one only listens. Drop onto it to squash it.',
+    'A hunter hears every sound and charges at it. This one only listens. Drop onto it to squash it.',
   ),
   hint(
     3700,
@@ -133,4 +133,5 @@ export const tutorial: Level = {
   exit: { x: 5320, y: floor - 85, w: 44, h: 85 },
   faults: [],
   hints,
+  lesson: true,
 }

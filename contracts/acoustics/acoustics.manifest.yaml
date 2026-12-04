@@ -67,6 +67,10 @@ definitions:
     description: True when a surface crumbles under a step
     type: boolean
 
+  lesson:
+    description: True in the tutorial cave, where no creature attacks
+    type: boolean
+
   lasting:
     description: True when the ink of the material lasts far longer than other ink
     type: boolean
@@ -136,11 +140,11 @@ definitions:
       - enum: [hunter, spider, chime, wall]
 
   heed_request:
-    description: A sound, and a thing that it reaches
+    description: A sound, a thing that it reaches, and if the cave is the tutorial
     type: object
-    properties: [verb, listener]
+    properties: [verb, listener, lesson]
     rules:
-      - required: [verb, listener]
+      - required: [verb, listener, lesson]
 
   resonance:
     description: The chime sends sonar pulses for a time
@@ -339,9 +343,10 @@ operations:
     description: >-
       Decide if a thing reacts to a sound that reaches it.
       A hunter heeds every sound, also the roll of an eye, so an eye can pull a hunter away.
-      Everything else ignores the roll of an eye
+      Everything else ignores the roll of an eye.
+      In the tutorial, hunters and spiders ignore every sound, thus they do not attack
     input: heed_request
     output:
       - heeds:
-          when: input.listener == 'hunter' || input.verb != 'roll'
+          when: "!(input.lesson && input.listener in ['hunter', 'spider']) && (input.listener == 'hunter' || input.verb != 'roll')"
       - ignores: otherwise

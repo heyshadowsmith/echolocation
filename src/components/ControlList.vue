@@ -39,12 +39,6 @@ const groups: readonly Group[] = [
         note: 'Jump while you slide down a wall.',
       },
       {
-        action: 'Wall run',
-        keys: ['A', 'D'],
-        touch: 'Run into a wall',
-        note: 'Run fast into a wall to run up it a little.',
-      },
-      {
         action: 'Stomp',
         keys: [],
         touch: 'Land on a creature',

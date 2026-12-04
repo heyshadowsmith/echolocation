@@ -21,6 +21,7 @@ pnpm dev
 Then open the address that Vite shows, and select **Endless descent** or **Random cavern**.
 To learn each move, select **Tutorial**.
 The tutorial is a short cave with a hint for each move, and it shows the hint when you are near the move.
+In the tutorial, hunters and spiders do not hear sounds, thus they do not attack.
 Select **How to play** in the menu to see all the controls.
 
 | Action       | Keyboard and mouse                                                                              | Touch                                         | Sonar radius            |
@@ -43,10 +44,6 @@ The wanderer grips the wall with both hands, braces one foot on it, and slides d
 Jump while you slide down a wall to kick up and away from it.
 Each kick gives the flap back, thus you can climb between two walls.
 A kick taps the wall and sends a small sonar wave, but a kick off Velvet Moss is silent.
-
-Run fast into a wall from the ground to run up it a little.
-The wanderer runs up one time, and it can run up again after it lands.
-A release of the jump key does not cut this rise.
 
 Fall onto the top of a creature to stomp it.
 The creature dies as if a pebble hit it, and the wanderer bounces up.
