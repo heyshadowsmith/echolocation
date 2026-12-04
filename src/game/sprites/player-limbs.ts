@@ -1,4 +1,6 @@
+import { handOf } from '@/core/pebbles'
 import type { Player, Point } from '@/core/types'
+import { heldReach } from './seed-shape'
 import type { Pose } from './player-pose'
 
 export interface Joints {
@@ -123,8 +125,18 @@ const grip = (path: Path2D, shoulder: Point, pose: Pose) => {
   }
 }
 
+const cradle = (path: Path2D, shoulder: Point, player: Player) => {
+  const seed = { x: heldReach.x, y: handOf(player).y - player.y - player.h + heldReach.y }
+  limb(path, shoulder, { x: shoulder.x + 4, y: shoulder.y - 1 }, { x: seed.x - 1, y: seed.y - 9.5 })
+  limb(path, shoulder, { x: shoulder.x + 1.5, y: shoulder.y + 7 }, { x: seed.x - 1, y: seed.y + 8 })
+}
+
 export const arms = (path: Path2D, pose: Pose, joints: Joints, player: Player) => {
   const shoulder = { x: joints.neck.x, y: joints.neck.y + 2 }
+  if (pose.arms === 'hold') {
+    cradle(path, shoulder, player)
+    return
+  }
   if (pose.arms === 'cling') {
     grip(path, shoulder, pose)
     return

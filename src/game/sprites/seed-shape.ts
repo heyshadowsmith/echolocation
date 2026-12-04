@@ -3,6 +3,8 @@ import type { Point } from '@/core/types'
 type Context = CanvasRenderingContext2D
 export type Pair = readonly [number, number]
 
+export const heldReach = { x: 10, y: 7 }
+
 export const crackInk = '#8FD4FF'
 export const coreInk = '#EAF7FF'
 export const shellInk = '#1B1D22'

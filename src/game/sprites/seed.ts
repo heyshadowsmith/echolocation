@@ -8,6 +8,7 @@ import {
   dot,
   drawShell,
   frameOf,
+  heldReach,
   line,
   random,
   ring,
@@ -102,7 +103,7 @@ const drawLively = (
 
 const heldAt = (player: Player): Point => {
   const hand = handOf(player)
-  return { x: hand.x + player.facing * 9, y: hand.y + 2 }
+  return { x: hand.x + player.facing * heldReach.x, y: hand.y + heldReach.y }
 }
 
 const grabbing = (fx: SeedFx[], time: number): SeedFx | undefined =>
@@ -129,17 +130,6 @@ export const drawStorms = (context: Context, game: Game, fx: SeedFx[]) => {
         { fx, time: game.time, alpha },
       )
     }
-    if (storm.state !== 'held' || !game.player.holding || game.status !== 'playing') continue
-    const hand = heldAt(game.player)
-    const grab = grabbing(fx, game.time)
-    if (grab === undefined) {
-      drawLively(
-        context,
-        hand,
-        { glow: heldGlow, every: heldFrame },
-        { fx, time: game.time, alpha: 1 },
-      )
-    } else drawGrab(context, grab, hand, game.time)
   }
   context.restore()
 }
@@ -161,5 +151,22 @@ export const drawThrownSeed = (context: Context, pebble: Pebble) => {
     angle: Math.floor(pebble.age / spinFrame) * (Math.PI / 2),
     alpha: 1,
   })
+  context.restore()
+}
+
+export const drawHeldSeed = (context: Context, game: Game, fx: SeedFx[]) => {
+  const held = game.storms.some((storm) => storm.state === 'held')
+  if (!held || !game.player.holding || game.status !== 'playing') return
+  context.save()
+  const hand = heldAt(game.player)
+  const grab = grabbing(fx, game.time)
+  if (grab === undefined) {
+    drawLively(
+      context,
+      hand,
+      { glow: heldGlow, every: heldFrame },
+      { fx, time: game.time, alpha: 1 },
+    )
+  } else drawGrab(context, grab, hand, game.time)
   context.restore()
 }

@@ -15,6 +15,7 @@ type ArmMode =
   | 'balance'
   | 'stretch'
   | 'cling'
+  | 'hold'
 
 export interface Pose {
   time: number
@@ -71,6 +72,7 @@ const armsOf = (game: Game, anim: Anim): ArmMode => {
   const { player } = game
   const held = heldArms(player)
   if (held !== undefined) return held
+  if (player.holding) return 'hold'
   if (fresh(game, anim.throw, 0.3) > 0) return 'throw'
   if (fresh(game, anim.yell, 0.3) > 0) return 'yell'
   if (fresh(game, anim.flinch, 0.5) > 0) return 'flinch'

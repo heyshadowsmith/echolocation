@@ -17,7 +17,7 @@ import { drawRemains, drawRubble } from './sprites/remains'
 import { drawWalls } from './sprites/walls'
 import { drawSpider } from './sprites/spider'
 import { drawBolts } from './sprites/bolts'
-import { drawStorms, drawThrownSeed } from './sprites/seed'
+import { drawHeldSeed, drawStorms, drawThrownSeed } from './sprites/seed'
 import { drawBursts } from './sprites/seed-burst'
 import { drawStones } from './sprites/stone'
 
@@ -155,6 +155,15 @@ export interface Frame {
   names: ReadonlyMap<number, string>
 }
 
+const drawSelf = (context: Context, game: Game, frame: Frame) => {
+  if (game.status !== 'home') {
+    const seat = game.party?.seat
+    const color = seat === undefined ? inkOf('stone').color : seatColor(seat)
+    drawPlayer(context, game, frame.anim, { color, strength: 1 })
+  }
+  drawHeldSeed(context, game, frame.fx.seeds)
+}
+
 export const render = (context: Context, game: Game, frame: Frame) => {
   const { camera } = frame
   context.setTransform(1, 0, 0, 1, 0, 0)
@@ -206,11 +215,7 @@ export const render = (context: Context, game: Game, frame: Frame) => {
   drawPebbles(context, game)
   drawAim(context, game)
   drawPartners(context, game, frame)
-  if (game.status !== 'home') {
-    const seat = game.party?.seat
-    const color = seat === undefined ? inkOf('stone').color : seatColor(seat)
-    drawPlayer(context, game, frame.anim, { color, strength: 1 })
-  }
+  drawSelf(context, game, frame)
   context.setTransform(1, 0, 0, 1, 0, 0)
   context.globalAlpha = 1
   paper.draw(context, camera.width, camera.height)
