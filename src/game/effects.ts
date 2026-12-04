@@ -186,10 +186,7 @@ const remember = (fx: Effects, game: Game, event: GameEvent) => {
   if (event.kind === 'flap') {
     burst(fx, game, { x: player.x + player.w / 2, y: player.y + player.h / 2 }, 9)
   }
-  if (event.kind === 'found' || event.kind === 'flare') {
-    burst(fx, game, event, 28)
-    fx.glow = { born: game.time, strength: 1 }
-  }
+  if (event.kind === 'found' || event.kind === 'flare') burst(fx, game, event, 28)
   if (event.kind === 'kick') {
     const side = player.vx > 0 ? -1 : 1
     const x = side === 1 ? player.x + player.w : player.x
