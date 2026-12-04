@@ -10,6 +10,7 @@ const reachable = [
   'ink-look',
   'game',
   'generator',
+  'tutorial',
   'music',
   'tension',
   'throwing',

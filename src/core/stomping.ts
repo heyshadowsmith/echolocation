@@ -48,7 +48,7 @@ export interface Stomp {
   rise: number | undefined
 }
 
-export const stompUnder = (game: Game, body: Box, fall: number): Stomp => {
+const stompUnder = (game: Game, body: Box, fall: number): Stomp => {
   const under = fall > 0 ? shallowest(creaturesUnder(game, body)) : undefined
   if (under === undefined) return { game, rise: undefined }
   const { kill, depth } = under

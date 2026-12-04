@@ -84,3 +84,28 @@ Feature: Hollow walls and echo stones
       | touching | alive |
       | false    | true  |
       | true     | false |
+
+  Scenario Outline: A hint shows while the wanderer is in its area, edges included
+    When I run "read_hint" with:
+      | x   | y   | left | top | right | bottom |
+      | <x> | <y> | 100  | 40  | 500   | 860    |
+    Then the output is "shown"
+
+    Examples:
+      | x   | y   |
+      | 300 | 400 |
+      | 100 | 40  |
+      | 500 | 860 |
+
+  Scenario Outline: A hint hides while the wanderer is out of its area
+    When I run "read_hint" with:
+      | x   | y   | left | top | right | bottom |
+      | <x> | <y> | 100  | 40  | 500   | 860    |
+    Then the output is "hidden"
+
+    Examples:
+      | x   | y   |
+      | 99  | 400 |
+      | 501 | 400 |
+      | 300 | 39  |
+      | 300 | 861 |

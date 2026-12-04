@@ -10,6 +10,7 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{
+  tutorial: []
   descend: []
   explore: []
   together: []
@@ -55,6 +56,14 @@ const item =
               </Button>
               <p class="pt-1 pb-2 text-xs text-white/40">One cavern, up to four devices.</p>
             </li>
+            <li>
+              <Button :class="[item, 'text-[#00F0FF]']" @click="emit('tutorial')">
+                Tutorial
+              </Button>
+              <p class="pt-1 pb-2 text-xs text-white/40">
+                A short cave that shows each move, one at a time.
+              </p>
+            </li>
           </ul>
         </nav>
       </div>
@@ -69,9 +78,9 @@ const item =
 
       <Collapsible class="mx-auto w-full max-w-md text-xs">
         <CollapsibleTrigger
-          class="mx-auto flex h-auto min-h-0 rounded-none border-0 bg-transparent px-3 py-1 tracking-[0.25em] text-white/50 uppercase shadow-none hover:bg-transparent hover:text-white"
+          class="mx-auto flex h-auto min-h-0 rounded-none border border-white/20 bg-transparent px-4 py-2 tracking-[0.25em] text-white/70 uppercase shadow-none hover:bg-white/10 hover:text-white"
         >
-          Controls
+          How to play
         </CollapsibleTrigger>
         <CollapsiblePanel>
           <ControlList class="mt-4" :touch="props.touch" />

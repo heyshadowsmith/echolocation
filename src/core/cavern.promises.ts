@@ -8,4 +8,8 @@ export const promises = {
   anchorKinds: ['cathedral', 'gallery'],
   anchorDepth: 2,
   themes: ['stone', 'overgrown', 'crystal'],
+  twoWayKinds: ['run', 'moss', 'chasm', 'eye', 'fork', 'hall', 'cache'],
+  mazeColumns: [4, 4, 4, 5, 5],
+  mazeRows: [2, 2, 3, 3, 4],
+  mazeLoops: [0, 0, 1, 2, 3],
 } as const

@@ -19,7 +19,8 @@ describe('title screen', () => {
       'Endless descent',
       'Random cavern',
       'Play together',
-      'Controls',
+      'Tutorial',
+      'How to play',
     ])
   })
 
@@ -32,15 +33,12 @@ describe('title screen', () => {
 describe('menu', () => {
   it('shows the controls on request', async () => {
     const wrapper = await mountApp()
-    const before = wrapper.text().includes('hold Space, then release')
+    const before = wrapper.text().includes('Release to yell')
     await wrapper
       .findAll('button')
-      .find((button) => button.text() === 'Controls')
+      .find((button) => button.text() === 'How to play')
       ?.trigger('click')
-    expect([before, wrapper.text().includes('hold Space, then release')]).toStrictEqual([
-      false,
-      true,
-    ])
+    expect([before, wrapper.text().includes('Release to yell')]).toStrictEqual([false, true])
   })
 })
 
@@ -163,9 +161,9 @@ describe('pause', () => {
     await wrapper.get('[aria-label="Menu"]').trigger('click')
     await wrapper
       .findAll('button')
-      .find((button) => button.text() === 'Controls')
+      .find((button) => button.text() === 'How to play')
       ?.trigger('click')
-    expect(wrapper.text()).toContain('hold Space, then release')
+    expect(wrapper.text()).toContain('Release to yell')
   })
 
   it('goes back to the menu from the pause screen', async () => {

@@ -19,6 +19,9 @@ pnpm dev
 ```
 
 Then open the address that Vite shows, and select **Endless descent** or **Random cavern**.
+To learn each move, select **Tutorial**.
+The tutorial is a short cave with a hint for each move, and it shows the hint when you are near the move.
+Select **How to play** in the menu to see all the controls.
 
 | Action       | Keyboard and mouse                                                                              | Touch                                         | Sonar radius            |
 | ------------ | ----------------------------------------------------------------------------------------------- | --------------------------------------------- | ----------------------- |
@@ -40,6 +43,15 @@ The wanderer grips the wall with both hands, braces one foot on it, and slides d
 Jump while you slide down a wall to kick up and away from it.
 Each kick gives the flap back, thus you can climb between two walls.
 A kick taps the wall and sends a small sonar wave, but a kick off Velvet Moss is silent.
+
+Run fast into a wall from the ground to run up it a little.
+The wanderer runs up one time, and it can run up again after it lands.
+A release of the jump key does not cut this rise.
+
+Fall onto the top of a creature to stomp it.
+The creature dies as if a pebble hit it, and the wanderer bounces up.
+A stomp bursts a nest eye into two small eyes.
+If a creature touches you from the side or from below, you still die.
 
 While you aim a pebble, you cannot walk, but you can jump and flap.
 On a keyboard, press `Space` to jump while you hold `F`, because `W` and the up arrow aim.
@@ -65,8 +77,14 @@ It is blind, but it hears like a hunter: when a sound reaches it, it rushes alon
 If you touch a spider, you die, thus watch for it before you cling or kick.
 
 Some stone ledges crumble.
+A crumbling ledge shows in orange ink, thus you can see it before you step on it.
 When you land on one, it cracks with a small sound that paints it, and it falls a moment later.
 After a few seconds, it comes back.
+
+When you die, you come back at the last safe ground where you stood.
+A crumbling ledge is not safe ground, thus you do not come back on a ledge that falls.
+In a room, you come back at your own safe ground if you have one.
+If not, you come back beside the partner who is nearest to the exit.
 
 A pebble is also your only weapon.
 If a pebble hits a hunter or a rolling eye, the creature dies.
@@ -104,7 +122,7 @@ To play a cavern again, or to give it to a friend, open the same address and sel
 Select **Random cavern** to play one cavern from a new seed, at a random depth from 1 to 6.
 When you reach its exit, the game goes back to the menu.
 
-The generator builds each cavern from chunks.
+The generator builds each cavern as a maze of cells, and puts one chunk in each cell.
 The chunks are runs, spike pits, stepping stones, moss bridges and chime gauntlets.
 There are also floors with a rolling eye, and hunter corridors with moss catwalks.
 Chasms and high ledges need a flap.
@@ -119,9 +137,38 @@ From depth 2, bridges of crumbling ledges cross spike pits, and some stepping st
 Each gap and step stays in the limits of a jump, a flap or a wall kick.
 A test runs a bot through 144 generated caverns, and the bot must finish each one.
 
+### The maze
+
+The cells of a maze are in rows, and each row is one band of rock and air.
+A maze has 4 columns and 2 rows at depth 1.
+It gets one more row at depth 3, one more column at depth 4 and one more row at depth 5.
+
+The way from the spawn to the exit goes right along the top row.
+Then it drops down a shaft, goes back to the left along the next row, and drops again.
+Thus the way turns back after each drop, and the exit is in the bottom row.
+The way has as many cells as the cavern has chunks.
+
+The other cells are side branches, and each branch ends in a dead end.
+A wall with a door joins two cells in a row.
+A shaft with a ladder of small ledges joins two cells in a column.
+You can drop down a shaft, or climb back up it from ledge to ledge.
+A gap over a shaft is narrow, and a jump crosses it.
+
+Each dead end holds a reward.
+The dead end that is the most steps from the spawn holds a flare, and each other dead end holds an echo stone.
+From depth 3, a maze also has loops, so two ways can lead to one cell.
+A loop does not close the last dead end at any time.
+
+A cell on the way holds a chunk from the order below.
+In a row that goes to the left, the chunk is a mirror image.
+A cell off the way holds a chunk that you can cross in both directions.
+This chunk is a run, a moss floor, a chasm, an eye floor, a fork, an echo hall or a cache.
+Stairs join the end of each chunk to the floor of its cell, and each step is one jump high.
+
 ### The shape of a cavern
 
 Each cavern has a shape, like a piece of music.
+The cells on the way to the exit hold its chunks in order.
 It opens with a calm chunk, builds up, and reaches one peak before the end.
 Then a calm chunk leads to the exit.
 The peak is a signature room, and only the peak is one.
@@ -147,7 +194,15 @@ The pebble strikes the wall, and the wall shakes and cracks for a moment.
 Then it shatters into gold shards, and the way is open.
 
 A yell or a tap shows the wall, but the wall stays.
+Every few seconds, a hidden echo stone makes a glint and a soft tone that only you hear.
+Follow the tone to find the stone.
+When you find a stone, it lights the cave near it for a few seconds.
+The last stone of a cavern lights the whole cave.
 A found stone stacks one more voice on the chords of the cavern, up to four.
+
+A flare waits in the dead end that is farthest from the start.
+Touch it to light the whole cave for 9 seconds.
+While the flare burns, you can see each creature, chime and stone.
 At the threshold, the view marks each stone that you missed, and a line shows how many you found.
 
 ### Forks, detours and exits

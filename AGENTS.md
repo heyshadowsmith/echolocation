@@ -272,6 +272,8 @@ It gives the next state and the events of that step.
 The shell plays sounds and draws frames from the state and the events.
 
 `src/core/generator.ts` makes each cavern from a seed and a depth.
+`src/core/maze.ts` plans the cells, the way to the exit, the branches and the loops of the maze.
+`src/core/maze-level.ts` and `src/core/maze-parts.ts` put the chunks, landings, walls, doors and ladders in place, and `src/core/builders.ts` lists the chunk builders.
 The chunks are in `src/core/chunks.ts`, `src/core/wall-chunks.ts`, `src/core/room-chunks.ts` and `src/core/shape-chunks.ts`, and `src/core/random.ts` gives the random numbers.
 `src/core/shape-chunks.ts` also builds the three ways to the exit, and `src/core/themes.ts` dresses each chunk in the theme of its cavern.
 `src/core/secrets.ts` runs hollow walls and echo stones, and `src/core/rooms.ts` runs echo halls and dark runs.

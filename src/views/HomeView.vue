@@ -6,6 +6,7 @@ import TouchControls from '@/components/TouchControls.vue'
 import TouchDeck from '@/components/TouchDeck.vue'
 import PartyPanel from '@/components/PartyPanel.vue'
 import RoomChip from '@/components/RoomChip.vue'
+import PlayStatus from '@/components/PlayStatus.vue'
 import { usePartyRoom } from '@/game/use-party'
 import { useCards } from '@/game/use-cards'
 import { useRoute, useRouter } from 'vue-router'
@@ -68,6 +69,11 @@ const explore = () => {
   const seed = freshSeed()
   playing.value = true
   session.value?.explore(seed, 1 + (seed % 6))
+}
+
+const learn = () => {
+  playing.value = true
+  session.value?.learn()
 }
 
 const descend = () => {
@@ -199,13 +205,7 @@ onBeforeUnmount(() => {
         <span>{{ moment.text }}</span>
       </div>
 
-      <p
-        v-if="playing && view?.status === 'home'"
-        class="pointer-events-none absolute inset-x-0 bottom-0 pb-[max(2.5rem,env(safe-area-inset-bottom))] text-center text-xs tracking-[0.3em] text-[#FFD166] uppercase"
-        role="status"
-      >
-        Waiting for the others at the threshold
-      </p>
+      <PlayStatus v-if="playing && view" :view="view" :touch="device.touch" />
 
       <button
         v-if="playing && view?.status === 'escaped' && !paused"
@@ -258,6 +258,7 @@ onBeforeUnmount(() => {
       :fullscreen="device.touch && canFullscreen()"
       @descend="descend"
       @explore="explore"
+      @tutorial="learn"
       @together="partying = true"
       @fullscreen="goFullscreen"
     />

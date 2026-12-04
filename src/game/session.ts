@@ -1,5 +1,6 @@
 import { createGame, stepGame } from '@/core/game'
 import { generateLevel } from '@/core/generator'
+import { tutorial } from '@/core/tutorial'
 import { handOf } from '@/core/pebbles'
 import type { Game, LevelStart, Partner, PartnerPose, Point } from '@/core/types'
 import { createSynth, type Synth } from './audio/synth'
@@ -14,7 +15,7 @@ import type { Controls } from '@/core/types'
 import { drawStage, listen, resting } from './stage'
 import { spawnOf, type Party } from './party'
 import { followLevel, partnersShown } from '@/core/together'
-import type { SessionView } from './session-view'
+import { viewOf, type SessionView } from './session-view'
 
 const dt = 1 / 60
 const backdropSeed = 1
@@ -32,6 +33,7 @@ export interface Session {
   proceed: () => void
   descend: (seed: number, depth: number) => void
   explore: (seed: number, depth: number) => void
+  learn: () => void
   together: (party: Party, start: LevelStart, host?: PartnerPose) => void
   follow: (depth: number, won: boolean) => void
   leave: () => void
@@ -60,26 +62,13 @@ interface State {
 type Report = (view: SessionView) => void
 
 const publish = (state: State, report: Report) => {
-  report({
-    mode: state.mode,
-    depth: state.depth,
-    seed: state.seed,
-    name: state.game.level.name,
-    deaths: state.game.deaths,
-    status: state.won ? 'won' : state.game.status,
-    violations: state.violations,
-    stones: {
-      found: state.game.stones.filter((stone) => stone.found).length,
-      total: state.game.stones.length,
-    },
-    flares: state.game.flares.filter((flare) => flare.taken).length,
-  })
+  report(viewOf(state, state.game))
 }
 
 type Placed = Pick<Partner, 'pose' | 'present'>
 
 const load = (state: State, deaths: number, partners: readonly Placed[] = [], own?: Point) => {
-  const level = generateLevel(state.seed, state.depth)
+  const level = state.mode === 'tutorial' ? tutorial : generateLevel(state.seed, state.depth)
   const spot = spawnOf(state.party, level, partners, own)
   for (const fault of spot.faults) console.error(fault)
   state.violations += spot.faults.length
@@ -134,7 +123,7 @@ const leaves = (state: State, controls: Controls): boolean => {
 
 const nextLevel = (state: State) => {
   state.party?.advance(state.depth + 1, state.mode === 'random')
-  if (state.mode === 'random') {
+  if (state.mode !== 'descent') {
     state.won = true
     return
   }
@@ -147,6 +136,7 @@ const advance = (state: State, input: InputSource, synth: Synth): boolean => {
     ? resting
     : input.controls((screen) => screenToWorld(state.camera, screen), handOf(state.game.player))
   const before = state.game.status
+  const hint = state.game.hint
   const stepped = stepGame(state.game, controls, dt)
   state.game = state.party === undefined ? stepped : state.party.exchange(stepped, dt)
   stepPartner(state)
@@ -164,7 +154,8 @@ const advance = (state: State, input: InputSource, synth: Synth): boolean => {
     if (!state.won) synth.arrive()
   }
   const found = state.game.events.some((event) => event.kind === 'found' || event.kind === 'flare')
-  return before !== state.game.status || faults.length > 0 || state.won || found
+  const changed = before !== state.game.status || hint !== state.game.hint
+  return changed || faults.length > 0 || state.won || found
 }
 
 const stepPartner = (state: State) => {
@@ -308,6 +299,9 @@ export const createSession = (canvas: HTMLCanvasElement, report: Report): Sessio
     },
     descend: (seed, depth) => {
       launch({ mode: 'descent', depth, seed }, undefined)
+    },
+    learn: () => {
+      launch({ mode: 'tutorial', depth: 1, seed: 0 }, undefined)
     },
     ...partyControls(state, launch, () => {
       synth.arrive()

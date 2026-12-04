@@ -9,6 +9,7 @@ import { hitWall, stepStones, stepWalls } from './secrets'
 import { callStones, glowStones, revealCave, stepFlares } from './lights'
 import { emitSound, emitSounds, strikeChime } from './sounds'
 import { fadeWorld } from './world'
+import { readHints } from './rooms'
 import { noteFooting, partnerTurn } from './together'
 import { runsWorld } from './fellows'
 import type { Game, GameEvent, Pending, Sound } from './types'
@@ -140,7 +141,7 @@ const arrived = (game: Game): Game =>
   game.status === 'escaped' ? { ...game, status: 'home' } : game
 
 export const finishTurn = (resolved: Game, dt: number): Game => {
-  const footed = noteFooting(resolved)
+  const footed = readHints(noteFooting(resolved))
   if (footed.party !== undefined) return togetherTurn(arrived(footed), dt)
   return footed.status === 'escaped' ? revealCave(footed) : footed
 }

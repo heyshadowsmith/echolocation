@@ -15,6 +15,7 @@ export const createGame = (level: Level, deaths: number, spawn: Point = level.sp
   emitSound(
     {
       level,
+      hint: undefined,
       time: 0,
       status: 'playing',
       statusTime: 0,

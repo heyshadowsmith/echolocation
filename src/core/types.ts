@@ -65,6 +65,12 @@ export interface Level {
   key: Key
   exit: Box
   faults: readonly string[]
+  hints?: readonly Hint[]
+}
+
+export interface Hint extends Box {
+  text: string
+  touch: string
 }
 
 export interface Controls {
@@ -293,6 +299,7 @@ export interface WorldSnapshot {
 
 export interface Game {
   level: Level
+  hint: Hint | undefined
   footing?: Point
   time: number
   status: Status
