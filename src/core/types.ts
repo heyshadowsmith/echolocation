@@ -58,6 +58,7 @@ export interface Level {
   eyes: readonly EyeSpot[]
   spiders: readonly SpiderSpot[]
   stones: readonly Point[]
+  flares: readonly Point[]
   halls: readonly Box[]
   darks: readonly Box[]
   theme: 'stone' | 'overgrown' | 'crystal'

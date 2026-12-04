@@ -104,7 +104,7 @@ To play a cavern again, or to give it to a friend, open the same address and sel
 Select **Random cavern** to play one cavern from a new seed, at a random depth from 1 to 6.
 When you reach its exit, the game goes back to the menu.
 
-The generator builds each cavern from chunks.
+The generator builds each cavern as a maze of cells, and puts one chunk in each cell.
 The chunks are runs, spike pits, stepping stones, moss bridges and chime gauntlets.
 There are also floors with a rolling eye, and hunter corridors with moss catwalks.
 Chasms and high ledges need a flap.
@@ -119,9 +119,38 @@ From depth 2, bridges of crumbling ledges cross spike pits, and some stepping st
 Each gap and step stays in the limits of a jump, a flap or a wall kick.
 A test runs a bot through 144 generated caverns, and the bot must finish each one.
 
+### The maze
+
+The cells of a maze are in rows, and each row is one band of rock and air.
+A maze has 4 columns and 2 rows at depth 1.
+It gets one more row at depth 3, one more column at depth 4 and one more row at depth 5.
+
+The way from the spawn to the exit goes right along the top row.
+Then it drops down a shaft, goes back to the left along the next row, and drops again.
+Thus the way turns back after each drop, and the exit is in the bottom row.
+The way has as many cells as the cavern has chunks.
+
+The other cells are side branches, and each branch ends in a dead end.
+A wall with a door joins two cells in a row.
+A shaft with a ladder of small ledges joins two cells in a column.
+You can drop down a shaft, or climb back up it from ledge to ledge.
+A gap over a shaft is narrow, and a jump crosses it.
+
+Each dead end holds a reward.
+The dead end that is the most steps from the spawn holds a flare, and each other dead end holds an echo stone.
+From depth 3, a maze also has loops, so two ways can lead to one cell.
+A loop does not close the last dead end at any time.
+
+A cell on the way holds a chunk from the order below.
+In a row that goes to the left, the chunk is a mirror image.
+A cell off the way holds a chunk that you can cross in both directions.
+This chunk is a run, a moss floor, a chasm, an eye floor, a fork, an echo hall or a cache.
+Stairs join the end of each chunk to the floor of its cell, and each step is one jump high.
+
 ### The shape of a cavern
 
 Each cavern has a shape, like a piece of music.
+The cells on the way to the exit hold its chunks in order.
 It opens with a calm chunk, builds up, and reaches one peak before the end.
 Then a calm chunk leads to the exit.
 The peak is a signature room, and only the peak is one.

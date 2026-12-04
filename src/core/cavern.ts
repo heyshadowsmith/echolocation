@@ -49,6 +49,9 @@ const exitFrom = (depth: number, pick: number): (typeof exits)[number] => {
   ).way
 }
 
+const sizeAt = (sizes: readonly number[], depth: number): number =>
+  sizes[Math.min(depth, sizes.length) - 1] as number
+
 const pickFrom = (choices: readonly ChunkKind[], pick: number): ChunkKind => {
   const total = choices.reduce((sum, kind) => sum + tunings.weights[kind], 0)
   const target = pick * total
@@ -75,6 +78,23 @@ export const cavern = {
         pick,
       ),
     }),
+
+  choose_branch: ({ depth, pick }) =>
+    answer('chunk', {
+      kind: pickFrom(
+        kinds.filter((kind) => opened(kind, depth) && among(promises.twoWayKinds, kind)),
+        pick,
+      ),
+    }),
+
+  size_maze: ({ depth }) =>
+    answer('maze_size', {
+      columns: sizeAt(promises.mazeColumns, depth),
+      rows: sizeAt(promises.mazeRows, depth),
+      loops: sizeAt(promises.mazeLoops, depth),
+    }),
+
+  check_maze: ({ route }) => answer('maze_fair', { route }),
 
   count_chunks: ({ depth }) =>
     answer('chunk_count', { chunks: Math.min(chunks.most, chunks.first + depth) }),
