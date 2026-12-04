@@ -2,7 +2,7 @@ manifest:
   namespace: echolocation
   domain: movement
   description: How the wanderer runs, jumps, flaps, clings to walls, falls, lands and stops against stone
-  version: 0.3.0
+  version: 1.0.0
 
 definitions:
   seconds:
