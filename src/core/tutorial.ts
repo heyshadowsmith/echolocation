@@ -36,83 +36,81 @@ const platforms: readonly Platform[] = [
   stone(4640, floor, width - 4680, height - floor),
 ]
 
-const hint = (x: number, w: number, text: string, touch: string): Hint => ({
-  x,
-  y: 40,
-  w,
-  h: height - 40,
-  text,
-  touch,
-})
+interface Lesson {
+  need: number
+  text: string
+  touch: string
+}
 
-const hints: readonly Hint[] = [
-  hint(
+const lesson = (need: number, text: string, touch: string): Lesson => ({ need, text, touch })
+
+const lessons: readonly Lesson[] = [
+  lesson(
     40,
-    560,
     'Tap Space to pulse. Its echo draws the cave for a moment.',
     'Tap the sound pad to pulse. Its echo draws the cave for a moment.',
   ),
-  hint(
-    600,
-    400,
+  lesson(
+    700,
     'Press W or up to jump. Hold it to jump higher.',
     'Touch the jump button. Hold it to jump higher.',
   ),
-  hint(
+  lesson(
     1000,
-    400,
     'Jump, then jump again in the air to flap over the red ground.',
     'Jump, then touch jump again in the air to flap over the red ground.',
   ),
-  hint(
-    1400,
-    450,
+  lesson(
+    1700,
     'Jump between the two walls. Jump again as you slide down each wall.',
     'Jump between the two walls. Touch jump again as you slide down each wall.',
   ),
-  hint(
-    1850,
-    550,
+  lesson(
+    2400,
     'Jump onto the high step. Flap at the top of the jump to get more height.',
     'Jump onto the high step. Touch jump again at the top to get more height.',
   ),
-  hint(
-    2400,
-    880,
+  lesson(
+    2890,
     'Orange ledges crumble soon after you step on them. Keep moving.',
     'Orange ledges crumble soon after you step on them. Keep moving.',
   ),
-  hint(
-    3280,
-    420,
-    'A hunter hears every sound and charges at it. This one only listens. Drop onto it to squash it.',
-    'A hunter hears every sound and charges at it. This one only listens. Drop onto it to squash it.',
-  ),
-  hint(
+  lesson(
     3700,
-    700,
+    'A hunter hears every sound and charges at it. This one only listens. Drop onto it to squash it.',
+    'A hunter hears every sound and charges at it. This one only listens. Drop onto it to squash it.',
+  ),
+  lesson(
+    4100,
     'Or hold F, aim with the arrows and release to throw a pebble at it.',
     'Or pull back on the sound pad and release to throw a pebble at it.',
   ),
-  hint(
-    4400,
-    200,
+  lesson(
+    4600,
     'A pebble breaks a hollow wall. Hold Space to yell, then release, to see it.',
     'A pebble breaks a hollow wall. Swipe up and hold to yell, then release, to see it.',
   ),
-  hint(
-    4640,
-    380,
+  lesson(
+    4860,
     'Echo stones call every few seconds. Find each one to light the cave.',
     'Echo stones call every few seconds. Find each one to light the cave.',
   ),
-  hint(
-    5020,
-    380,
+  lesson(
+    5120,
     'Pick up the crackling storm seed, then hold F, aim and release to throw it. Lightning lights the cave.',
     'Pick up the crackling storm seed, then pull back on the sound pad and release to throw it. Lightning lights the cave.',
   ),
 ]
+
+const lead = 260
+const start = (index: number, need: number): number => (index === 0 ? 40 : need - lead)
+
+const hints: readonly Hint[] = lessons.map((item, index) => {
+  const left = start(index, item.need)
+  const next = lessons[index + 1]
+  const right = next === undefined ? width - 40 : next.need - lead
+  return { x: left, y: 40, w: right - left, h: height - 40, text: item.text, touch: item.touch }
+})
 
 export const tutorial: Level = {
   name: 'TUTORIAL · THE FIRST ECHO',

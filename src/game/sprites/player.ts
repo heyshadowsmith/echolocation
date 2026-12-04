@@ -1,7 +1,7 @@
 import { chargeShare } from '@/core/display'
-import type { Game, Player } from '@/core/types'
+import type { Game, Player, Point } from '@/core/types'
 import type { Anim } from '../animator'
-import { arms, jointsOf, legs } from './player-limbs'
+import { aimHand, arms, jointsOf, legs } from './player-limbs'
 import { poseOf, type Pose } from './player-pose'
 import { headgear } from './wanderer-parts'
 
@@ -80,6 +80,28 @@ const drips = (context: Context, seconds: number) => {
   context.stroke(path)
 }
 
+const scaleOf = (pose: Pose, player: Player): Point => ({
+  x: (player.cling === 0 ? player.facing : player.cling) * (1 + pose.squash - pose.stretch * 0.5),
+  y: 1 - pose.squash + pose.stretch,
+})
+
+export const aimedSeed = (game: Game, anim: Anim): Point | undefined => {
+  const { player } = game
+  const pose = poseOf(game, anim)
+  if (pose.arms !== 'aim') return undefined
+  const local = aimHand(pose, player)
+  const lifted = { x: local.x, y: local.y + 15 }
+  const turned = {
+    x: lifted.x * Math.cos(pose.spin) - lifted.y * Math.sin(pose.spin),
+    y: lifted.x * Math.sin(pose.spin) + lifted.y * Math.cos(pose.spin) - 15,
+  }
+  const scale = scaleOf(pose, player)
+  return {
+    x: player.x + player.w / 2 + turned.x * scale.x,
+    y: player.y + player.h + turned.y * scale.y,
+  }
+}
+
 export const drawPlayer = (
   context: Context,
   game: Game,
@@ -101,10 +123,8 @@ export const drawPlayer = (
   grit(context, game)
   context.globalAlpha = alpha
   context.translate(player.x + player.w / 2, player.y + player.h)
-  context.scale(
-    (player.cling === 0 ? player.facing : player.cling) * (1 + pose.squash - pose.stretch * 0.5),
-    1 - pose.squash + pose.stretch,
-  )
+  const scale = scaleOf(pose, player)
+  context.scale(scale.x, scale.y)
   context.translate(0, -15)
   context.rotate(pose.spin)
   context.translate(0, 15)

@@ -154,11 +154,16 @@ export const drawThrownSeed = (context: Context, pebble: Pebble) => {
   context.restore()
 }
 
-export const drawHeldSeed = (context: Context, game: Game, fx: SeedFx[]) => {
+export const drawHeldSeed = (
+  context: Context,
+  game: Game,
+  look: { fx: SeedFx[]; aimed: Point | undefined },
+) => {
+  const { fx } = look
   const held = game.storms.some((storm) => storm.state === 'held')
   if (!held || !game.player.holding || game.status !== 'playing') return
   context.save()
-  const hand = heldAt(game.player)
+  const hand = look.aimed ?? heldAt(game.player)
   const grab = grabbing(fx, game.time)
   if (grab === undefined) {
     drawLively(

@@ -12,9 +12,19 @@ const at = (x: number) => {
 
 describe('the tutorial', () => {
   it('shows the hint of the area where the wanderer is', () => {
-    expect([at(100).hint?.text, at(800).hint?.text]).toStrictEqual([
+    expect([at(100).hint?.text, at(500).hint?.text]).toStrictEqual([
       tutorial.hints?.[0]?.text,
       tutorial.hints?.[1]?.text,
+    ])
+  })
+
+  it('shows each hint just before the wanderer needs its move', () => {
+    const texts = (tutorial.hints ?? []).map((hint) => hint.text)
+    expect([at(650), at(950), at(2850), at(5050)].map((game) => game.hint?.text)).toStrictEqual([
+      texts[1],
+      texts[2],
+      texts[5],
+      texts[10],
     ])
   })
 

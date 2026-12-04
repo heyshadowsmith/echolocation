@@ -66,6 +66,16 @@ const reach = (shoulder: Point, angle: number, length: number) => ({
 
 const aimAngle = (player: Player): number => Math.atan2(player.aim.y, player.aim.x * player.facing)
 
+const aimLength = 9
+const seedGap = 6
+
+export const aimHand = (pose: Pose, player: Player): Point => {
+  const { neck } = jointsOf(pose)
+  const angle = aimAngle(player)
+  const length = aimLength + seedGap
+  return { x: neck.x + Math.cos(angle) * length, y: neck.y + 2 + Math.sin(angle) * length }
+}
+
 const angles = (pose: Pose, player: Player): readonly [number, number] => {
   const t = pose.time
   switch (pose.arms) {
@@ -145,7 +155,7 @@ export const arms = (path: Path2D, pose: Pose, joints: Joints, player: Player) =
     atHead(path, shoulder, joints, pose)
     return
   }
-  const length = pose.arms === 'aim' || pose.arms === 'stretch' ? 9 : 7.5
+  const length = pose.arms === 'aim' || pose.arms === 'stretch' ? aimLength : 7.5
   for (const angle of angles(pose, player)) {
     const { elbow, hand } = reach(shoulder, angle, length)
     limb(path, shoulder, { x: elbow.x + 0.8, y: elbow.y }, hand)

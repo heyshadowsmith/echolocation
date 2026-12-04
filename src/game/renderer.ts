@@ -11,7 +11,7 @@ import { caveLight, type Effects } from './effects'
 import { drawReveal, drawStains, drawTrails } from './effects-draw'
 import { drawEye } from './sprites/eye'
 import { drawHunter } from './sprites/hunter'
-import { drawPlayer } from './sprites/player'
+import { aimedSeed, drawPlayer } from './sprites/player'
 import { colorOf, partnersShown } from '@/core/together'
 import { drawRemains, drawRubble } from './sprites/remains'
 import { drawWalls } from './sprites/walls'
@@ -161,7 +161,7 @@ const drawSelf = (context: Context, game: Game, frame: Frame) => {
     const color = seat === undefined ? inkOf('stone').color : seatColor(seat)
     drawPlayer(context, game, frame.anim, { color, strength: 1 })
   }
-  drawHeldSeed(context, game, frame.fx.seeds)
+  drawHeldSeed(context, game, { fx: frame.fx.seeds, aimed: aimedSeed(game, frame.anim) })
 }
 
 export const render = (context: Context, game: Game, frame: Frame) => {
