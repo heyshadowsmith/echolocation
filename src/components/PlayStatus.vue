@@ -7,7 +7,7 @@ const props = defineProps<{ view: SessionView; touch: boolean }>()
 <template>
   <p
     v-if="props.view.hint && props.view.status === 'playing'"
-    class="pointer-events-none absolute inset-x-4 top-[max(4rem,env(safe-area-inset-top))] mx-auto max-w-xl rounded border border-[#00F0FF]/30 bg-[#050505]/80 px-4 py-3 text-center text-sm text-[#BFE9FF]"
+    class="pointer-events-none absolute inset-x-4 top-[max(4rem,env(safe-area-inset-top))] mx-auto max-w-xl text-center text-sm text-[#5CC8FF] [text-shadow:0_0_6px_#050505,0_0_2px_#050505]"
     role="status"
   >
     {{ props.touch ? props.view.hint.touch : props.view.hint.text }}
