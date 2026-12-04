@@ -80,7 +80,7 @@ const drawCore = (context: Context, path: Path2D, look: InkLook) => {
 }
 
 const tints: Partial<Record<SoundVerb, string>> = {
-  clap: '#FFF0D2',
+  yell: '#FFF0D2',
   chime: '#C8FBFF',
   landing: '#D4D4D8',
   crack: '#D9D2C8',
@@ -166,7 +166,7 @@ const strength: Readonly<Record<Wave['verb'], number>> = {
   footstep: 0.35,
   landing: 0.6,
   tap: 0.7,
-  clap: 1,
+  yell: 1,
   pebble: 0.55,
   chime: 0.8,
   roll: 0.4,

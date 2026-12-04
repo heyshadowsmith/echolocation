@@ -280,7 +280,7 @@ definitions:
     description: What made a sound
     type: string
     rules:
-      - enum: [footstep, landing, tap, clap, pebble, chime, roll, flap, cry, crack]
+      - enum: [footstep, landing, tap, yell, pebble, chime, roll, flap, cry, crack]
 
   distance:
     description: A distance in pixels
@@ -336,6 +336,16 @@ definitions:
       - alive: flag
     rules:
       - required: [found, touching, alive]
+
+  flare_request:
+    description: A flare, if it burned already, and if a living wanderer touches it
+    type: object
+    properties:
+      - taken: flag
+      - touching: flag
+      - alive: flag
+    rules:
+      - required: [taken, touching, alive]
 
 rules:
   one_span_for_each_step:
@@ -616,3 +626,15 @@ operations:
       - found:
           when: input.found || (input.touching && input.alive)
       - hidden: otherwise
+
+  take_flare:
+    description: >-
+      Decide if a flare lights in this step.
+      A living wanderer lights a flare that it touches. Each flare burns one time, and then it stays spent
+    input: flare_request
+    output:
+      - lights:
+          when: '!input.taken && input.touching && input.alive'
+      - spent:
+          when: input.taken
+      - waits: otherwise

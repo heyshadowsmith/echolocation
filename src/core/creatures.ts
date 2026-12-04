@@ -97,5 +97,14 @@ export const creatures = {
       ? answer('hatched', { young: 2, radius: eye.radius.hatchling, speed: eye.hatchlingPace })
       : answer('slain', { creature: input.creature }),
 
+  stomp_creature: (input) => {
+    const chosen = choose('stomp_creature', input)
+    if (chosen === 'missed') return answer('missed')
+    const rise = -tunings.stomp.bounce
+    return chosen === 'burst'
+      ? answer('burst', { young: 2, radius: eye.radius.hatchling, speed: eye.hatchlingPace, rise })
+      : answer('squashed', { creature: input.creature, rise })
+  },
+
   size_body: ({ body }) => answer('body_size', tunings.body[body]),
 } satisfies DomainCore

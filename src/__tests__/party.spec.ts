@@ -2,7 +2,9 @@ import { describe, expect, it, vi } from 'vitest'
 import { createFakeRoom } from '@/adapters/peerjs/fake'
 import { fresh, run } from '@/core/__tests__/fixtures'
 import { generateLevel } from '@/core/generator'
-import type { Controls, LevelStart, PartyMessage } from '@/core/types'
+import { createHunter } from '@/core/hunters'
+import type { Controls, LevelStart } from '@/core/types'
+import type { PartyMessage } from '@/core/messages'
 import type { Link } from '@/ports/link'
 import { createParty, type Party, type PartyEvents } from '@/game/party'
 
@@ -120,10 +122,7 @@ describe('a party of up to four devices', () => {
     void link.join('ABCDE')
     const joined = guest.join(fresh(level, 0), undefined)
     const spot = guest.spawnAt(level.spawn, level.exit, joined.party?.partners ?? [])
-    expect([played.party?.footing === undefined, spot]).toStrictEqual([
-      false,
-      played.party?.footing,
-    ])
+    expect([played.footing === undefined, spot]).toStrictEqual([false, played.footing])
   })
 
   it('sends the pose and the cavern from the host, and only the pose from a guest', () => {
@@ -164,14 +163,14 @@ describe('a party of up to four devices', () => {
     const { host, guests } = roomOf(['Bea'])
     const guest = guests[0]
     const guestGame = guest?.party.join(fresh(level, 0), undefined) ?? fresh(level, 0)
-    const clapped = step(step(guestGame, { ...idle, pulse: true }, 0.01), idle, 0.01)
+    const yelled = step(step(guestGame, { ...idle, pulse: true }, 0.01), idle, 0.01)
     const thrown = step(
-      { ...clapped, player: { ...clapped.player, cooldown: 0 } },
+      { ...yelled, player: { ...yelled.player, cooldown: 0 } },
       { ...idle, pebble: true, aim: { x: 1, y: -1 } },
       0.01,
     )
     const released = step(thrown, idle, 0.01)
-    guest?.party.exchange(clapped, 0.01)
+    guest?.party.exchange(yelled, 0.01)
     guest?.party.exchange(released, 0.05)
     const hostGame = host.exchange(host.join(fresh(level, 0), undefined), 0.01)
     const respawned = host.join(fresh(level, 1), hostGame)
@@ -182,6 +181,22 @@ describe('a party of up to four devices', () => {
       hostGame.events.some((event) => event.kind === 'sound' && event.source.from === 1),
       respawned.party?.partners[0]?.present,
     ]).toStrictEqual([true, true, true, true, true])
+  })
+
+  it('lets the host squash a creature that a guest stomps', () => {
+    const { host, guests, hostEnd } = roomOf(['Bea'])
+    const guest = guests[0]
+    const hunter = createHunter({ x: 300, y: 460, minX: 240, maxX: 400 })
+    const hostGame = { ...host.join(fresh(level, 0), undefined), hunters: [hunter] }
+    const guestGame = guest?.party.join(fresh(level, 0), undefined) ?? hostGame
+    const stomp = { kind: 'stomp' as const, x: hunter.x + 8, y: hunter.y - 25, fall: 300 }
+    guest?.party.exchange({ ...guestGame, events: [stomp] }, 0.01)
+    const after = host.exchange(hostGame, 0.01)
+    expect([
+      kinds(guest?.end.sent ?? []).includes('stomp'),
+      kinds(hostEnd.sent).includes('stomp'),
+      after.hunters.length,
+    ]).toStrictEqual([true, false, 0])
   })
 
   it('passes on the next level from a guest to all', () => {
@@ -218,14 +233,14 @@ describe('a party of up to four devices', () => {
     ])
   })
 
-  it('ends the room for a guest when the host goes silent', () => {
+  it('lets a guest wait for a host who goes silent', () => {
     const { host, guests } = roomOf(['Bea'])
     host.exchange(host.join(fresh(level, 0), undefined), 0.05)
     const bea = guests[0]
     const joined = bea?.party.join(fresh(level, 0), undefined) ?? fresh(level, 0)
     const heard = bea?.party.exchange(joined, 0.01) ?? joined
     bea?.party.exchange(run(heard, idle, 300), 0.01)
-    expect(bea?.log.log.at(-1)).toBe('refused The host left, so the room has ended.')
+    expect([bea?.log.log.at(-1), bea?.party.roster()[0]?.state]).toStrictEqual(['members', 'lost'])
   })
 
   it('refuses a host of another version, and ignores a guest of another version', () => {

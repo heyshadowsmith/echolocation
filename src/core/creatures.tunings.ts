@@ -8,6 +8,7 @@ export const tunings = {
     clatter: 0.42,
     radius: { eye: 12, nest: 17, hatchling: 7 },
   },
+  stomp: { bounce: 430, reach: 16 },
   body: {
     wanderer: { w: 18, h: 30 },
     hunter: { w: 34, h: 40 },

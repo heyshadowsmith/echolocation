@@ -45,7 +45,7 @@ describe('hollow walls', () => {
         (stroke) =>
           stroke.mat === 'hollow' && stroke.x1 >= wall.x - 2 && stroke.x1 <= wall.x + wall.w + 2,
       ).length
-    const lit = later(emitSound(game, sound('clap', 400)), 0.3)
+    const lit = later(emitSound(game, sound('yell', 400)), 0.3)
     const opened = later(emitSound(lit, sound('pebble', 400)), 1)
     expect([onWall(lit) > 0, onWall(opened)]).toStrictEqual([true, 0])
   })
@@ -61,11 +61,11 @@ describe('hollow walls', () => {
     expect(later(emitSound(game, sound('tap', 500)), 0.5).walls[0]?.state).toBe('whole')
   })
 
-  it('stand when a clap reaches them, and show again on the next clap', () => {
+  it('stand when a yell reaches them, and show again on the next yell', () => {
     const lit = (current: Game) => current.strokes.some((stroke) => stroke.mat === 'hollow')
-    const first = later(emitSound(game, sound('clap', 400)), 0.5)
+    const first = later(emitSound(game, sound('yell', 400)), 0.5)
     const faded = later(first, 30)
-    const again = later(emitSound(faded, sound('clap', 400)), 0.5)
+    const again = later(emitSound(faded, sound('yell', 400)), 0.5)
     expect([first.walls[0]?.state, lit(first), lit(faded), lit(again)]).toStrictEqual([
       'whole',
       true,
@@ -115,7 +115,7 @@ describe('echo stones', () => {
 
   it('stay hidden away from the wanderer, until a wave shows them', () => {
     const far = fresh({ ...level, stones: [{ x: 600, y: 300 }] }, 0)
-    const shown = later(emitSound(far, sound('clap', 600, 320)), 0.2)
+    const shown = later(emitSound(far, sound('yell', 600, 320)), 0.2)
     expect([shown.stones[0]?.found, (shown.stones[0]?.revealed ?? 0) > 0]).toStrictEqual([
       false,
       true,
@@ -125,7 +125,7 @@ describe('echo stones', () => {
   it('report a stone in a broken state', () => {
     const broken = {
       ...game,
-      stones: [{ x: 115, y: 485, found: 'yes' as unknown as boolean, revealed: 0 }],
+      stones: [{ x: 115, y: 485, found: 'yes' as unknown as boolean, revealed: 0, since: 0 }],
     }
     expect(faultsOf(run(broken, idle, 1))).toContain('touch_stone')
   })

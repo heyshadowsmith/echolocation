@@ -8,4 +8,5 @@ export const tunings = {
   gravity: 2100,
   fastestFall: 1300,
   grace: { buffer: 0.12, coyote: 0.09 },
+  wallRun: { rise: 520, fast: 200 },
 } as const

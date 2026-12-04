@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import type { PartyMessage } from '@/core/types'
+import type { PartyMessage } from '@/core/messages'
 import { createPeerLink, type ConnectionLike, type PeerLike } from '../client'
 import { promises } from '@/core/party.promises'
 import { nameFrom } from '@/core/together'
@@ -39,7 +39,9 @@ const fakePeer = (connection: ConnectionLike) => {
   const ids: (string | undefined)[] = []
   const peer: PeerLike = {
     on: events.on,
-    connect: () => connection,
+    connect: vi.fn<PeerLike['connect']>(() => connection),
+    disconnected: false,
+    reconnect: vi.fn<() => void>(),
     destroy: vi.fn<() => void>(),
   }
   return { peer, events, ids }
@@ -162,7 +164,7 @@ describe('the PeerJS link', () => {
       ['unavailable-id', 'peer-unavailable', 'network', undefined].map((type) => {
         const { connection } = fakeConnection()
         const { peer, events } = fakePeer(connection)
-        const joining = createPeerLink(() => peer).join('ABCDE')
+        const joining = createPeerLink(() => peer, 20).join('ABCDE')
         events.emit('error', { type })
         return joining
       }),
@@ -181,7 +183,53 @@ describe('the PeerJS link', () => {
     const joining = createPeerLink(() => peer, 5).join('ABCDE')
     expect(await joining).toStrictEqual({
       ok: false,
-      error: 'Could not reach your partner. Their network may block a direct connection.',
+      error: 'Could not reach the host. Their network may block a direct connection.',
+    })
+  })
+
+  it('dials the host again while no game waits with the code', async () => {
+    vi.useFakeTimers()
+    const { connection, events: connectionEvents } = fakeConnection()
+    const { peer, events } = fakePeer(connection)
+    const joining = createPeerLink(() => peer).join('ABCDE')
+    events.emit('open', 'guest')
+    events.emit('error', { type: 'peer-unavailable' })
+    vi.advanceTimersByTime(2000)
+    connectionEvents.emit('open')
+    vi.useRealTimers()
+    expect([
+      await joining,
+      (peer.connect as ReturnType<typeof vi.fn>).mock.calls.length,
+    ]).toStrictEqual([{ ok: true, value: 'ABCDE' }, 2])
+  })
+
+  it('reconnects to the matchmaking server after a drop, and when the page shows again', () => {
+    const { connection } = fakeConnection()
+    const { peer, events } = fakePeer(connection)
+    const link = createPeerLink(() => peer)
+    void link.host('ABCDE')
+    events.emit('open', 'echolocation-ABCDE')
+    peer.disconnected = true
+    events.emit('disconnected')
+    document.dispatchEvent(new Event('visibilitychange'))
+    link.close()
+    document.dispatchEvent(new Event('visibilitychange'))
+    events.emit('disconnected')
+    expect(peer.reconnect).toHaveBeenCalledTimes(2)
+  })
+
+  it('reports a server that refuses a reconnect', async () => {
+    const { connection } = fakeConnection()
+    const { peer, events } = fakePeer(connection)
+    peer.reconnect = () => {
+      throw new Error('gone')
+    }
+    const hosting = createPeerLink(() => peer, 20).host('ABCDE')
+    peer.disconnected = true
+    events.emit('disconnected')
+    expect(await hosting).toStrictEqual({
+      ok: false,
+      error: 'The matchmaking server cannot be reached.',
     })
   })
 
@@ -210,7 +258,7 @@ describe('the message schema', () => {
       {
         kind: 'sounds',
         from: 0,
-        sounds: [{ x: 1, y: 2, verb: 'clap', surface: 'stone', intensity: 1 }],
+        sounds: [{ x: 1, y: 2, verb: 'yell', surface: 'stone', intensity: 1 }],
       },
       { kind: 'throw', from: 2, pebble: { x: 1, y: 2, vx: 3, vy: 4, bounces: 0, age: 0 } },
       { kind: 'full' },
@@ -225,8 +273,10 @@ describe('the message schema', () => {
           spiders: [],
           chimes: [],
           ledges: [{ state: 'whole', timer: 0 }],
-          stones: [{ x: 1, y: 2, found: true, revealed: 0 }],
+          stones: [{ x: 1, y: 2, found: true, revealed: 0, since: 0 }],
           walls: [{ state: 'struck', timer: 0.2 }],
+          flares: [{ x: 3, y: 4, taken: false, revealed: 0 }],
+          lit: 0,
         },
       },
       { kind: 'advance', depth: 2, won: false },

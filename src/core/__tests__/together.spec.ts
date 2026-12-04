@@ -25,7 +25,7 @@ const base = settled({ ...room, enemies: [] })
 const host = joinParty(base, true, 0)
 const guest = joinParty(base, false, 1)
 const pose: PartnerPose = { ...poseOf(base), x: 300, y: 470 }
-const clap = { x: 300, y: 480, verb: 'clap', surface: 'stone', intensity: 1 } as const
+const yell = { x: 300, y: 480, verb: 'yell', surface: 'stone', intensity: 1 } as const
 
 describe('rooms', () => {
   it('makes a room code from five picks, and checks a typed code', () => {
@@ -46,7 +46,7 @@ describe('rooms', () => {
   })
 
   it('greets a partner of the same version only, and reports a broken version', () => {
-    const seen = [greets(5).value, greets(4).value, greets(0).faults.length]
+    const seen = [greets(6).value, greets(5).value, greets(0).faults.length]
     expect(seen).toStrictEqual([true, false, 1])
   })
 })
@@ -74,7 +74,7 @@ describe('sharing', () => {
   it('shares only the sounds that this device made', () => {
     const own = run(host, { ...idle, pulse: true }, 1)
     const tapped = run(own, idle, 1)
-    const heard = hearPartner(host, 1, [clap])
+    const heard = hearPartner(host, 1, [yell])
     expect([
       soundsToShare(tapped).value.map((sound) => sound.verb),
       soundsToShare(heard).value,
@@ -85,7 +85,7 @@ describe('sharing', () => {
     const event = { kind: 'sound', verb: 'tap', x: 0, y: 0, radius: 1, notes: [] } as const
     const odd = {
       ...host,
-      events: [{ ...event, source: { ...clap, heard: 'x' } }],
+      events: [{ ...event, source: { ...yell, heard: 'x' } }],
     } as unknown as Game
     expect(soundsToShare(odd).faults).toHaveLength(1)
   })
@@ -93,7 +93,7 @@ describe('sharing', () => {
 
 describe('the partner', () => {
   it('paints ink and alerts creatures for a sound of the partner', () => {
-    const heard = hearPartner(host, 1, [clap])
+    const heard = hearPartner(host, 1, [yell])
     expect([heard.strokes.length > host.strokes.length, heard.waves.length]).toStrictEqual([
       true,
       host.waves.length + 1,
@@ -101,7 +101,7 @@ describe('the partner', () => {
   })
 
   it('shows the partner when a wave touches them, and loses a silent partner', () => {
-    const met = meetPartner(hearPartner(host, 1, [clap]), 1, pose)
+    const met = meetPartner(hearPartner(host, 1, [yell]), 1, pose)
     const later = (game: Game): Game => partnerTurn({ ...game, time: game.time + dt }, dt)
     const shown = later(later(met))
     const silent = Array.from({ length: 250 }).reduce<Game>((game) => later(game), met)
@@ -173,7 +173,7 @@ describe('a guest in a cavern with rooms', () => {
       taken.level.platforms.includes(wall),
       taken.stones[0]?.found,
       marks(taken),
-      taken.strokes,
+      taken.strokes.filter((stroke) => stroke.born === 0),
     ]).toStrictEqual([false, true, ['opened'], []])
   })
 

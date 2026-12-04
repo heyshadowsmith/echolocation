@@ -23,8 +23,8 @@ const radiusOf = (verb: Verb, intensity: number): number => {
     case 'tap': {
       return radius.tap
     }
-    case 'clap': {
-      return grown(radius.clap, intensity)
+    case 'yell': {
+      return grown(radius.yell, intensity)
     }
     case 'pebble': {
       return grown(radius.pebble, intensity)
@@ -55,6 +55,7 @@ const inks: Readonly<Record<Material, { color: string; reflects: boolean; lastin
   exit: { color: ink.exit, reflects: true, lasting: false },
   hollow: { color: ink.hollow, reflects: true, lasting: false },
   crystal: { color: ink.crystal, reflects: true, lasting: true },
+  crumble: { color: ink.crumble, reflects: true, lasting: false },
 }
 
 export const acoustics = {
@@ -90,6 +91,9 @@ export const acoustics = {
   },
 
   ink_signature: ({ material }) => answer('ink', inks[material]),
+
+  paint_surface: ({ material, crumbles }) =>
+    answer('paint', { material: crumbles ? 'crumble' : material }),
 
   heed_sound: (input) =>
     choose('heed_sound', input) === 'heeds' ? answer('heeds') : answer('ignores'),

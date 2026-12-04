@@ -262,6 +262,7 @@ export const generateLevel = (seed: number, depth: number): Level => {
     eyes: pieces.flatMap((item) => item.eyes),
     spiders: pieces.flatMap((item) => item.spiders),
     stones: pieces.flatMap((item) => item.stones),
+    flares: [],
     halls: pieces.flatMap((item) => item.halls),
     darks: pieces.flatMap((item) => item.darks),
     theme: theme.value,

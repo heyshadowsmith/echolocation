@@ -1,6 +1,6 @@
 import type { InjectionKey } from 'vue'
 import type { Result } from '@/core/result'
-import type { PartyMessage } from '@/core/types'
+import type { PartyMessage } from '@/core/messages'
 
 export interface LinkHandlers {
   message: (message: PartyMessage, peer: string) => void

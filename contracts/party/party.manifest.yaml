@@ -223,15 +223,16 @@ definitions:
       - required: [x, y]
 
   footing_request:
-    description: A wanderer in one step, and where it is
+    description: A wanderer in one step, if it stands on a crumbling ledge, and where it is
     type: object
     properties:
       - grounded: flag
       - alive: flag
+      - crumbles: flag
       - x: coordinate
       - y: coordinate
     rules:
-      - required: [grounded, alive, x, y]
+      - required: [grounded, alive, crumbles, x, y]
 
   standing:
     description: A partner, if it is here, alive and not at the threshold, and its last footing if it has one
@@ -254,16 +255,21 @@ definitions:
       - maxItems: 3
 
   respawn_request:
-    description: Each partner in the room, the middle of the exit, and the start of the cavern
+    description: >-
+      The last footing of the wanderer if it has one, each partner in the room, the middle of the exit,
+      and the start of the cavern
     type: object
     properties:
+      - has_own: flag
+      - own_x: coordinate
+      - own_y: coordinate
       - partners: standings
       - exit_x: coordinate
       - exit_y: coordinate
       - start_x: coordinate
       - start_y: coordinate
     rules:
-      - required: [partners, exit_x, exit_y, start_x, start_y]
+      - required: [has_own, own_x, own_y, partners, exit_x, exit_y, start_x, start_y]
 
   seat:
     description: The place of a player in a room, which gives the player its color. The host has seat 0
@@ -327,7 +333,7 @@ definitions:
       - required: [color]
 
   link_request:
-    description: If this device made the room, when one of its connections closes or the other device is lost
+    description: If this device made the room, when one of its connections closes
     type: object
     properties:
       - hosting: flag
@@ -413,6 +419,10 @@ rules:
       || (q.footing_x - input.exit_x) * (q.footing_x - input.exit_x) + (q.footing_y - input.exit_y) * (q.footing_y - input.exit_y)
       >= (p.footing_x - input.exit_x) * (p.footing_x - input.exit_x) + (p.footing_y - input.exit_y) * (p.footing_y - input.exit_y)))
     failure_message: The wanderer must come back beside the partner who is nearest to the exit
+  at_its_own_footing:
+    description: The wanderer comes back at its own last footing
+    rule: output.x == input.own_x && output.y == input.own_y
+    failure_message: The wanderer must come back at its own last footing
   at_the_start:
     description: The wanderer comes back at the start of the cavern
     rule: output.x == input.start_x && output.y == input.start_y
@@ -565,27 +575,33 @@ operations:
 
   note_footing:
     description: >-
-      Decide if a wanderer stands on safe ground in this step.
-      A living wanderer on the ground has footing, because a hazard kills it at once
+      Decide if a wanderer stands on safe ground in this step, with partners or alone.
+      A living wanderer on the ground has footing, because a hazard kills it at once.
+      A crumbling ledge is not footing, because it falls
     input: footing_request
     output:
       - footing:
           value: spot
-          when: input.grounded && input.alive
+          when: input.grounded && input.alive && !input.crumbles
           rules: [marks_the_spot]
       - no_footing: otherwise
 
   place_wanderer:
     description: >-
       Decide where a wanderer comes back after a death, or where a guest starts when it joins a cavern.
-      It comes back beside the partner who is furthest ahead, which is the partner nearest to the exit.
+      A wanderer with footing comes back at its own last footing, near the place of its death.
+      Else it comes back beside the partner who is furthest ahead, which is the partner nearest to the exit.
       That partner must be here, alive and not at the threshold, and have footing.
       With no such partner, it comes back at the start
     input: respawn_request
     output:
+      - at_own_footing:
+          value: spot
+          when: input.has_own
+          rules: [at_its_own_footing]
       - beside_partner:
           value: spot
-          when: input.partners.exists(p, p.here && p.alive && !p.home && p.has_footing)
+          when: '!input.has_own && input.partners.exists(p, p.here && p.alive && !p.home && p.has_footing)'
           rules: [beside_the_leader]
       - at_start:
           value: spot
@@ -612,8 +628,9 @@ operations:
 
   drop_link:
     description: >-
-      Decide what happens when a connection between two devices closes, or the other device is lost.
-      When the host leaves or is lost, the room ends for each guest. When a guest leaves, the others play on
+      Decide what happens when a connection between two devices closes.
+      When the host leaves, the room ends for each guest. When a guest leaves, the others play on.
+      A host who is silent for a while is lost, and the guests wait for the host
     input: link_request
     output:
       - guest_left:

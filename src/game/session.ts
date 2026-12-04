@@ -1,7 +1,7 @@
 import { createGame, stepGame } from '@/core/game'
 import { generateLevel } from '@/core/generator'
 import { handOf } from '@/core/pebbles'
-import type { Game, LevelStart, Partner, PartnerPose } from '@/core/types'
+import type { Game, LevelStart, Partner, PartnerPose, Point } from '@/core/types'
 import { createSynth, type Synth } from './audio/synth'
 import { cameraFor, screenToWorld, type Camera } from './camera'
 import { controls as rules } from '@/core/controls'
@@ -12,25 +12,17 @@ import { buzz } from './haptics'
 import { createEffects, stepEffects, type Effects } from './effects'
 import type { Controls } from '@/core/types'
 import { drawStage, listen, resting } from './stage'
-import type { Party } from './party'
+import { spawnOf, type Party } from './party'
 import { followLevel, partnersShown } from '@/core/together'
+import type { SessionView } from './session-view'
 
 const dt = 1 / 60
 const backdropSeed = 1
 const maxFrame = 0.25
 
-type Mode = 'descent' | 'random'
+type Mode = SessionView['mode']
 
-export interface SessionView {
-  mode: Mode
-  depth: number
-  seed: number
-  name: string
-  deaths: number
-  status: Game['status'] | 'won'
-  violations: number
-  stones: { found: number; total: number }
-}
+export type { SessionView } from './session-view'
 
 export interface Session {
   touch: TouchState
@@ -80,14 +72,18 @@ const publish = (state: State, report: Report) => {
       found: state.game.stones.filter((stone) => stone.found).length,
       total: state.game.stones.length,
     },
+    flares: state.game.flares.filter((flare) => flare.taken).length,
   })
 }
 
 type Placed = Pick<Partner, 'pose' | 'present'>
 
-const load = (state: State, deaths: number, partners: readonly Placed[] = []) => {
+const load = (state: State, deaths: number, partners: readonly Placed[] = [], own?: Point) => {
   const level = generateLevel(state.seed, state.depth)
-  const game = createGame(level, deaths, state.party?.spawnAt(level.spawn, level.exit, partners))
+  const spot = spawnOf(state.party, level, partners, own)
+  for (const fault of spot.faults) console.error(fault)
+  state.violations += spot.faults.length
+  const game = createGame(level, deaths, spot.value)
   state.game = state.party === undefined ? game : state.party.join(game, state.game)
   state.anim = createAnim()
   state.partnerAnims = new Map()
@@ -162,12 +158,13 @@ const advance = (state: State, input: InputSource, synth: Synth): boolean => {
   for (const fault of faults) console.error(fault.message)
   state.violations += faults.length
   const { status, deaths } = state.game
-  if (comesBack(state.game)) load(state, deaths + 1, state.game.party?.partners)
+  if (comesBack(state.game)) load(state, deaths + 1, state.game.party?.partners, state.game.footing)
   if (status === 'escaped' && leaves(state, controls)) {
     nextLevel(state)
     if (!state.won) synth.arrive()
   }
-  return before !== state.game.status || faults.length > 0 || state.won
+  const found = state.game.events.some((event) => event.kind === 'found' || event.kind === 'flare')
+  return before !== state.game.status || faults.length > 0 || state.won || found
 }
 
 const stepPartner = (state: State) => {

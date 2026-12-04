@@ -70,7 +70,7 @@ const angles = (pose: Pose, player: Player): readonly [number, number] => {
     case 'swing': {
       return [Math.PI / 2 - 0.3 - pose.stride * 1.1, Math.PI / 2 + 0.35 + pose.stride * 1.1]
     }
-    case 'clap': {
+    case 'yell': {
       return [-0.5, Math.PI + 0.5]
     }
     case 'throw': {

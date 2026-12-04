@@ -1,7 +1,7 @@
 export type PlatformMaterial = 'stone' | 'moss' | 'hazard' | 'hollow' | 'crystal'
-export type InkMaterial = PlatformMaterial | 'chime' | 'exit'
+export type InkMaterial = PlatformMaterial | 'chime' | 'exit' | 'crumble'
 export type SoundVerb =
-  'footstep' | 'landing' | 'tap' | 'clap' | 'pebble' | 'chime' | 'roll' | 'flap' | 'cry' | 'crack'
+  'footstep' | 'landing' | 'tap' | 'yell' | 'pebble' | 'chime' | 'roll' | 'flap' | 'cry' | 'crack'
 export type SoundSurface = 'stone' | 'moss' | 'air'
 
 export interface Point {
@@ -58,6 +58,7 @@ export interface Level {
   eyes: readonly EyeSpot[]
   spiders: readonly SpiderSpot[]
   stones: readonly Point[]
+  flares: readonly Point[]
   halls: readonly Box[]
   darks: readonly Box[]
   theme: 'stone' | 'overgrown' | 'crystal'
@@ -89,6 +90,7 @@ export interface Player extends Box {
   flapped: boolean
   lock: number
   cling: -1 | 0 | 1
+  ranUp: boolean
   aiming: boolean
   aim: Point
   cooldown: number
@@ -169,6 +171,12 @@ export interface Ledge {
 export interface Stone extends Point {
   found: boolean
   revealed: number
+  since: number
+}
+
+export interface Flare extends Point {
+  taken: boolean
+  revealed: number
 }
 
 export interface Wall {
@@ -210,9 +218,12 @@ export type GameEvent =
   | { kind: 'kick' }
   | { kind: 'throw' }
   | { kind: 'slain'; creature: Creature; x: number; y: number }
+  | { kind: 'stomp'; x: number; y: number; fall: number }
   | { kind: 'skitter'; x: number; y: number }
   | { kind: 'collapse'; x: number; y: number; w: number }
-  | { kind: 'found'; x: number; y: number }
+  | { kind: 'found'; x: number; y: number; found: number; total: number }
+  | { kind: 'call'; x: number; y: number }
+  | { kind: 'flare'; x: number; y: number }
   | { kind: 'struck'; x: number; y: number; w: number; h: number }
   | { kind: 'opened'; x: number; y: number; w: number; h: number }
   | { kind: 'death'; cause: string }
@@ -264,7 +275,6 @@ interface Party {
   runsWorld: boolean
   seat: number
   partners: readonly Partner[]
-  footing?: Point
 }
 
 export interface WorldSnapshot {
@@ -277,10 +287,13 @@ export interface WorldSnapshot {
   ledges: readonly Pick<Ledge, 'state' | 'timer'>[]
   stones: readonly Stone[]
   walls: readonly Pick<Wall, 'state' | 'timer'>[]
+  flares: readonly Flare[]
+  lit: number
 }
 
 export interface Game {
   level: Level
+  footing?: Point
   time: number
   status: Status
   statusTime: number
@@ -291,6 +304,8 @@ export interface Game {
   spiders: readonly Spider[]
   ledges: readonly Ledge[]
   stones: readonly Stone[]
+  flares: readonly Flare[]
+  lit: number
   walls: readonly Wall[]
   pebbles: readonly Pebble[]
   chimes: readonly Chime[]
@@ -307,25 +322,3 @@ export interface LevelStart {
   depth: number
   mode: 'descent' | 'random'
 }
-
-export interface Member {
-  seat: number
-  name?: string
-}
-
-export type PartyMessage =
-  | {
-      kind: 'hello'
-      version: number
-      start?: LevelStart
-      pose?: PartnerPose
-      name?: string
-      seat?: number
-    }
-  | { kind: 'full' }
-  | { kind: 'roster'; members: readonly Member[] }
-  | { kind: 'pose'; from: number; pose: PartnerPose }
-  | { kind: 'sounds'; from: number; sounds: readonly Sound[] }
-  | { kind: 'throw'; from: number; pebble: Pebble }
-  | { kind: 'world'; world: WorldSnapshot }
-  | { kind: 'advance'; depth: number; won: boolean }

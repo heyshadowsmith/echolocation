@@ -70,7 +70,10 @@ export const party = {
       : answer('no_footing'),
 
   place_wanderer: (input) => {
-    if (choose('place_wanderer', input) === 'at_start') {
+    const chosen = choose('place_wanderer', input)
+    if (chosen === 'at_own_footing')
+      return answer('at_own_footing', { x: input.own_x, y: input.own_y })
+    if (chosen === 'at_start') {
       return answer('at_start', { x: input.start_x, y: input.start_y })
     }
     const away = (partner: (typeof input.partners)[number]) =>

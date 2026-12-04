@@ -85,16 +85,15 @@ const spawnDrop = (fx: Effects, game: Game) => {
   fx.drops.push({ x, y: ceiling, vy: 0, floor, landed: -1 })
 }
 
-const burst = (fx: Effects, game: Game) => {
-  const { player } = game
-  for (let index = 0; index < 9; index += 1) {
+const burst = (fx: Effects, game: Game, at: { x: number; y: number }, count: number) => {
+  for (let index = 0; index < count; index += 1) {
     const angle = Math.PI * (0.15 + random(fx) * 0.7)
-    const speed = 50 + random(fx) * 110
+    const speed = 50 + random(fx) * (count > 9 ? 220 : 110)
     fx.sparks.push({
-      x: player.x + player.w / 2 + (random(fx) - 0.5) * 16,
-      y: player.y + player.h / 2,
+      x: at.x + (random(fx) - 0.5) * 16,
+      y: at.y,
       vx: Math.cos(angle) * speed * (random(fx) < 0.5 ? -1 : 1),
-      vy: Math.sin(angle) * speed,
+      vy: Math.sin(angle) * speed * (count > 9 ? -1 : 1),
       born: game.time,
     })
   }
@@ -103,7 +102,7 @@ const burst = (fx: Effects, game: Game) => {
 const loud = (event: GameEvent): number => {
   if (event.kind === 'death') return 6
   if (event.kind === 'collapse' || event.kind === 'slain') return 4
-  if (event.kind === 'opened') return 1.2
+  if (event.kind === 'opened' || event.kind === 'found') return 1.2
   if (event.kind === 'struck') return 0.6
   if (event.kind === 'sound' && event.radius >= 400) return 3
   return 0
@@ -184,7 +183,13 @@ const wipeStains = (fx: Effects, wall: { x: number; y: number; w: number; h: num
 
 const remember = (fx: Effects, game: Game, event: GameEvent) => {
   const { player } = game
-  if (event.kind === 'flap') burst(fx, game)
+  if (event.kind === 'flap') {
+    burst(fx, game, { x: player.x + player.w / 2, y: player.y + player.h / 2 }, 9)
+  }
+  if (event.kind === 'found' || event.kind === 'flare') {
+    burst(fx, game, event, 28)
+    fx.glow = { born: game.time, strength: 1 }
+  }
   if (event.kind === 'kick') {
     const side = player.vx > 0 ? -1 : 1
     const x = side === 1 ? player.x + player.w : player.x

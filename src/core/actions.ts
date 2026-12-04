@@ -23,9 +23,9 @@ export const actions = {
       case 'tap': {
         return answer('tap', { charge: input.charge })
       }
-      case 'clap': {
-        return answer('clap', {
-          intensity: Math.min(1, (input.charge - tapTime) / tunings.clapGrowth),
+      case 'yell': {
+        return answer('yell', {
+          intensity: Math.min(1, (input.charge - tapTime) / tunings.yellGrowth),
         })
       }
     }

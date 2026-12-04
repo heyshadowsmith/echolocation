@@ -49,13 +49,13 @@ describe('stepGame', () => {
     expect(soundsOf(game).map((event) => event.radius)).toStrictEqual([210])
   })
 
-  it('sends a charged clap for a long press', () => {
+  it('sends a charged yell for a long press', () => {
     const game = press(settled(quietRoom), { ...idle, pulse: true }, 45)
     const radius = soundsOf(game)[0]?.radius ?? 0
     expect([radius > 210, radius < 650]).toStrictEqual([true, true])
   })
 
-  it('sends the widest clap for a full charge', () => {
+  it('sends the widest yell for a full charge', () => {
     const game = press(settled(quietRoom), { ...idle, pulse: true }, 200)
     expect(soundsOf(game).map((event) => event.radius)).toStrictEqual([650])
   })
@@ -105,7 +105,7 @@ describe('stepGame', () => {
     expect(kinds.filter((kind) => kind === 'sound').length).toBeGreaterThan(1)
   })
 
-  it('lets a hunter hear a clap and charge', () => {
+  it('lets a hunter hear a yell and charge', () => {
     const game = { ...settled(room), player: { ...settled(room).player, x: 650, y: 400 } }
     const kinds = collect(game, { ...idle, pulse: true }, 2)
     const after = collect(run(game, { ...idle, pulse: true }, 2), idle, 60)

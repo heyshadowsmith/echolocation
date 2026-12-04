@@ -1,5 +1,6 @@
 import { ref, watch, type Ref } from 'vue'
 import type { PartyRoom } from './use-party'
+import type { SessionView } from './session-view'
 
 export interface Card {
   name: string
@@ -8,7 +9,7 @@ export interface Card {
 
 export const useCards = (
   playing: Ref<boolean>,
-  level: () => string | undefined,
+  view: () => SessionView | undefined,
   party: Pick<PartyRoom, 'members' | 'error'>,
 ): Ref<Card | undefined> => {
   const card = ref<Card>()
@@ -31,7 +32,25 @@ export const useCards = (
     if (error !== undefined && playing.value) show(error)
   })
   watch(
-    () => (playing.value ? level() : undefined),
+    () => {
+      const current = view()
+      return playing.value && current
+        ? { name: current.name, ...current.stones, flares: current.flares }
+        : undefined
+    },
+    (now, before) => {
+      if (now?.name === undefined || now.name !== before?.name) return
+      if (now.flares > before.flares) show('A flare lights the cave')
+      if (now.found <= before.found) return
+      show(
+        now.found === now.total
+          ? 'Every echo stone found · the cave lights up'
+          : `Echo stone found · ${String(now.found)} of ${String(now.total)}`,
+      )
+    },
+  )
+  watch(
+    () => (playing.value ? view()?.name : undefined),
     (name, before) => {
       if (name !== undefined && name !== before) show(name)
     },

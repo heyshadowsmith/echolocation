@@ -1,10 +1,10 @@
-import { partnersOf, revealPartner, withPartners } from './fellows'
+import { onCrumble, partnersOf, revealPartner, withPartners } from './fellows'
 import { runOperation } from './contracts/party/party.generated'
 import { faultOf, violationsOf, type Judged } from './faults'
+import { glowStones, kindleFlares, revealCave } from './lights'
 import { party } from './party'
 import { promises } from './party.promises'
 import { tunings } from './party.tunings'
-import { revealCave } from './reveal'
 import { wipeInk } from './secrets'
 import { emitSounds } from './sounds'
 import type {
@@ -20,9 +20,10 @@ import type {
   WorldSnapshot,
 } from './types'
 
+export { catchStomp } from './stomping'
 export { catchPebble, keepPartners, meetPartner, partnersShown, poseOf, worldOf } from './fellows'
 
-export const protocolVersion = 5
+export const protocolVersion = 6
 
 const room = promises.roomCode
 
@@ -75,8 +76,6 @@ export const roomEnds = (hosting: boolean): Judged<boolean> => {
     : { value: !hosting, faults: [faultOf('drop_link', result.failures)] }
 }
 
-export const runsWorld = (game: Game): boolean => game.party?.runsWorld !== false
-
 export const shareNow = (kind: 'pose' | 'world', since: number): Judged<number | undefined> => {
   const result = runOperation(party, 'pace_share', { since, every: tunings.shareEvery[kind] })
   if (!result.ok) return { value: undefined, faults: [faultOf('pace_share', result.failures)] }
@@ -89,18 +88,16 @@ export const nameFrom = (typed: string): Judged<string | undefined> => {
   return { value: result.output === 'named' ? result.value.name : undefined, faults: [] }
 }
 
-const footed = (game: Game): Game => {
-  if (game.party === undefined) return game
+export const noteFooting = (game: Game): Game => {
   const result = runOperation(party, 'note_footing', {
     grounded: game.player.grounded,
     alive: game.status !== 'dead',
+    crumbles: onCrumble(game),
     x: game.player.x,
     y: game.player.y,
   })
   if (!result.ok) return faulted(game, [faultOf('note_footing', result.failures)])
-  return result.output === 'footing'
-    ? { ...game, party: { ...game.party, footing: result.value } }
-    : game
+  return result.output === 'footing' ? { ...game, footing: result.value } : game
 }
 
 type Placed = Pick<Partner, 'pose' | 'present'>
@@ -109,8 +106,12 @@ export const placeWanderer = (
   start: Point,
   exit: Box,
   partners: readonly Placed[],
+  own?: Point,
 ): Judged<Point> => {
   const result = runOperation(party, 'place_wanderer', {
+    has_own: own !== undefined,
+    own_x: own?.x ?? start.x,
+    own_y: own?.y ?? start.y,
     partners: partners.map((partner) => ({
       here: partner.present,
       alive: partner.pose.alive,
@@ -201,25 +202,47 @@ export const takeWorld = (game: Game, snapshot: WorldSnapshot, last: number): Ju
   const ledges = game.ledges.map((ledge, index) => ({ ...ledge, ...snapshot.ledges[index] }))
   const walls = game.walls.map((wall, index) => ({ ...wall, ...snapshot.walls[index] }))
   const taken = game.walls.map((before, index) => takeWall(before, walls[index] as Wall))
+  const lights = lightsOf(game, snapshot)
+  const shown: Game = {
+    ...game,
+    hunters: snapshot.hunters,
+    eyes: snapshot.eyes,
+    spiders: snapshot.spiders,
+    chimes: snapshot.chimes,
+    stones: snapshot.stones.length === game.stones.length ? snapshot.stones : game.stones,
+    flares: snapshot.flares.length === game.flares.length ? snapshot.flares : game.flares,
+    lit: snapshot.lit,
+    ledges,
+    walls,
+    level: { ...game.level, platforms: platformsWith(game, { ledges, walls }) },
+    strokes: wipeInk(
+      game.strokes,
+      taken.flatMap((item) => item.wiped),
+    ),
+    events: [...game.events, ...taken.flatMap((item) => item.events)],
+  }
+  const lit = glowStones(kindleFlares({ ...shown, events: lights }))
   return {
-    value: {
-      ...game,
-      hunters: snapshot.hunters,
-      eyes: snapshot.eyes,
-      spiders: snapshot.spiders,
-      chimes: snapshot.chimes,
-      stones: snapshot.stones.length === game.stones.length ? snapshot.stones : game.stones,
-      ledges,
-      walls,
-      level: { ...game.level, platforms: platformsWith(game, { ledges, walls }) },
-      strokes: wipeInk(
-        game.strokes,
-        taken.flatMap((item) => item.wiped),
-      ),
-      events: [...game.events, ...taken.flatMap((item) => item.events)],
-    },
+    value: { ...lit, events: [...shown.events, ...lit.events] },
     faults: taken.flatMap((item) => item.faults),
   }
+}
+
+const lightsOf = (game: Game, snapshot: WorldSnapshot): readonly GameEvent[] => {
+  const total = snapshot.stones.length
+  const found = snapshot.stones.filter((stone) => stone.found).length
+  return [
+    ...snapshot.flares.flatMap((flare, index) =>
+      flare.taken && game.flares[index]?.taken === false
+        ? [{ kind: 'flare', x: flare.x, y: flare.y } as const]
+        : [],
+    ),
+    ...snapshot.stones.flatMap((stone, index) =>
+      stone.found && game.stones[index]?.found === false
+        ? [{ kind: 'found', x: stone.x, y: stone.y, found, total } as const]
+        : [],
+    ),
+  ]
 }
 
 const finish = (game: Game): Game => {
@@ -253,8 +276,7 @@ const followPartner = (game: Game, partner: Partner, dt: number): Judged<Partner
   }
 }
 
-export const partnerTurn = (before: Game, dt: number): Game => {
-  const game = footed(before)
+export const partnerTurn = (game: Game, dt: number): Game => {
   const followed = partnersOf(game).map((partner) => followPartner(game, partner, dt))
   return finish(
     faulted(

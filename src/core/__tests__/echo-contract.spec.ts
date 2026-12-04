@@ -60,9 +60,9 @@ describe('the echoes contract', () => {
 })
 
 describe('the ridges and the threshold view', () => {
-  it('lights the ridges for a clap or a loud sound, and leaves them for a quiet one', () => {
+  it('lights the ridges for a yell or a loud sound, and leaves them for a quiet one', () => {
     expect([
-      runOperation(echoes, 'light_ridges', { verb: 'clap', radius: 650, current: 0 }),
+      runOperation(echoes, 'light_ridges', { verb: 'yell', radius: 650, current: 0 }),
       runOperation(echoes, 'light_ridges', { verb: 'tap', radius: 210, current: 0.5 }),
     ]).toMatchObject([
       { output: 'lit', value: { strength: 1 } },

@@ -3,6 +3,7 @@ import { clientImport, validationImport } from './third-parties.ts'
 
 const reachable = [
   'types',
+  'messages',
   'display',
   'geometry',
   'ink',

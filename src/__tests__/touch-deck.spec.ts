@@ -47,7 +47,7 @@ describe('TouchDeck', () => {
     ])
   })
 
-  it('charges a clap while a swipe up is held', async () => {
+  it('charges a yell while a swipe up is held', async () => {
     const { deck, target } = deckWith('Sound pad')
     target.element.dispatchEvent(pointer('pointerdown', 100, 100))
     target.element.dispatchEvent(pointer('pointermove', 102, 60))

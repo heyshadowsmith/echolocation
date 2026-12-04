@@ -47,7 +47,7 @@ const closeParty = () => {
 
 const title = computed(() => view.value?.name ?? '')
 
-const card = useCards(playing, () => view.value?.name, party)
+const card = useCards(playing, () => view.value, party)
 
 const moments = {
   dead: { text: 'The dark takes you', color: 'text-[#FF2A4B]' },

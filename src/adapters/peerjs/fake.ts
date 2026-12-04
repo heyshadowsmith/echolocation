@@ -1,5 +1,5 @@
 import { succeeded } from '@/core/result'
-import type { PartyMessage } from '@/core/types'
+import type { PartyMessage } from '@/core/messages'
 import type { Link, LinkHandlers } from '@/ports/link'
 
 interface End {

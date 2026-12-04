@@ -153,6 +153,12 @@ export const cavern = {
   touch_stone: (input) =>
     choose('touch_stone', input) === 'found' ? answer('found') : answer('hidden'),
 
+  take_flare: (input) => {
+    const chosen = choose('take_flare', input)
+    if (chosen === 'lights') return answer('lights')
+    return chosen === 'spent' ? answer('spent') : answer('waits')
+  },
+
   theme_of_depth: ({ depth }) =>
     answer('cavern_theme', {
       theme: promises.themes[(depth - 1) % promises.themes.length] as Theme,

@@ -1,5 +1,5 @@
 export const tunings = {
-  clapGrowth: 1,
+  yellGrowth: 1,
   throwSpeed: 620,
   faceDeadZone: 0.1,
   bounce: { share: 0.55, skid: 0.8, impact: 700 },

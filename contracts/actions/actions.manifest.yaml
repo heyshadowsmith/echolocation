@@ -1,7 +1,7 @@
 manifest:
   namespace: echolocation
   domain: actions
-  description: How the wanderer taps, claps and throws pebbles, how a pebble bounces, and how long things show
+  description: How the wanderer taps, yells and throws pebbles, how a pebble bounces, and how long things show
   version: 0.3.0
 
 definitions:
@@ -88,8 +88,8 @@ definitions:
     rules:
       - required: [charge]
 
-  clap:
-    description: A long press makes a charged clap
+  yell:
+    description: A long press makes a charged yell
     type: object
     properties:
       - intensity: amount
@@ -325,8 +325,8 @@ rules:
 operations:
   voice:
     description: >-
-      Decide if the pulse key charges the voice, taps, claps or does nothing.
-      A release before 0.2 seconds taps, and a later release claps
+      Decide if the pulse key charges the voice, taps, yells or does nothing.
+      A release before 0.2 seconds taps, and a later release yells
     input: voice_request
     output:
       - charging_voice:
@@ -338,7 +338,7 @@ operations:
       - tap:
           when: input.charge < 0.2
           rules: [keeps_the_charge]
-      - clap: otherwise
+      - yell: otherwise
 
   throw_pebble:
     description: Give the speed of a pebble that the wanderer throws

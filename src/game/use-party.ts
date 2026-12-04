@@ -123,8 +123,8 @@ export const usePartyRoom = (
     current: shallowRef<Party>(),
   }
   const name = ref(savedName())
-  addEventListener('pagehide', () => {
-    room.current.value?.close()
+  addEventListener('pagehide', (event) => {
+    if (!event.persisted) room.current.value?.close()
   })
   const open = (setup: Setup) => {
     if (makeLink === undefined) room.error.value = 'Playing together is not available here.'

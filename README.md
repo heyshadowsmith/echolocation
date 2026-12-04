@@ -26,7 +26,7 @@ Then open the address that Vite shows, and select **Endless descent** or **Rando
 | Jump         | `W` or the up arrow                                                                             | Touch the jump button                         | 140 to 330 px on land   |
 | Flap         | Jump again in the air                                                                           | Touch the jump button again in the air        | 180 px                  |
 | Tap pulse    | Tap `Space`, `E` or the left button                                                             | Tap or swipe up on the sound pad              | 210 px                  |
-| Charged clap | Hold `Space`, `E` or the left button                                                            | Swipe up and hold                             | 210 to 650 px           |
+| Charged yell | Hold `Space`, `E` or the left button                                                            | Swipe up and hold                             | 210 to 650 px           |
 | Pebble       | Hold `F` and aim with the arrows or WASD, or hold the right button and point. Release to throw. | Pull back on the sound pad. Release to throw. | 90 to 330 px per bounce |
 
 The wanderer can flap its moth wings once in the air, after a jump or a fall.
@@ -46,7 +46,7 @@ On a keyboard, press `Space` to jump while you hold `F`, because `W` and the up 
 A dotted arc shows the path of the pebble to the first bounce.
 
 Velvet Moss absorbs landings and pebbles.
-A clap or a pebble makes a Resonance Chime pulse for 8 seconds.
+A yell or a pebble makes a Resonance Chime pulse for 8 seconds.
 An Acoustophobe charges the origin of a sound, not your position.
 A hunter on patrol does not notice you, thus you can walk silently through it.
 If a hunter that charges or searches touches you, you die.
@@ -83,7 +83,7 @@ Drag on the left pad to move.
 
 Touch the jump button to jump, and touch it again in the air to flap.
 Hold your finger on the button to jump higher.
-Tap or swipe up on the sound pad to pulse, or swipe up and hold to charge a clap.
+Tap or swipe up on the sound pad to pulse, or swipe up and hold to charge a yell.
 Pull back on the sound pad to aim a pebble.
 
 The game stops when you go to another app.
@@ -146,7 +146,7 @@ Only the ripple of a pebble breaks it.
 The pebble strikes the wall, and the wall shakes and cracks for a moment.
 Then it shatters into gold shards, and the way is open.
 
-A clap or a tap shows the wall, but the wall stays.
+A yell or a tap shows the wall, but the wall stays.
 A found stone stacks one more voice on the chords of the cavern, up to four.
 At the threshold, the view marks each stone that you missed, and a line shows how many you found.
 
@@ -193,7 +193,7 @@ Its rules apply: read `AGENTS.md` before you change code.
 - `src/game/audio/` makes each sound with Web Audio.
   A reverb and an echo give the cavern its space.
   Each sound comes from its position, with pan and distance.
-  Water drops fall, and a hum rises while you charge a clap.
+  Water drops fall, and a hum rises while you charge a yell.
 - A very slow chord progression in the key of the cavern fills the silence.
   A distant choir sings the chords over a soft bass.
   Each chord lasts two bars and fades slowly into the next.
@@ -239,7 +239,10 @@ With no such partner, the wanderer comes back at the start.
 A level ends when each living partner who is here is at the threshold.
 
 When a guest leaves, the others play on.
-When the host leaves or goes silent, the room ends, and each guest plays on alone.
+When the host leaves, the room ends, and each guest plays on alone.
+When the host goes silent, for example while the host switches to another app, the guests wait.
+The host keeps the room code while the phone is in the background, and gets it back when the game shows again.
+A guest who opens the link while the host is away tries again until the host comes back.
 
 The devices connect directly with WebRTC, through [PeerJS](https://peerjs.com).
 They find each other through the free public PeerJS server.

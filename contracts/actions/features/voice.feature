@@ -32,19 +32,19 @@ Feature: Make a sound with the voice
       | charge |
       | 0.19   |
 
-  Scenario: A release at 0.2 seconds claps softly
+  Scenario: A release at 0.2 seconds yells softly
     When I run "voice" with:
       | pulsing | charging | charge | dt   |
       | false   | true     | 0.2    | 0.25 |
-    Then the output is "clap":
+    Then the output is "yell":
       | intensity |
       | 0         |
 
-  Scenario: A clap reaches its full force one second later, and grows no more
+  Scenario: A yell reaches its full force one second later, and grows no more
     When I run "voice" with:
       | pulsing | charging | charge | dt   |
       | false   | true     | 3      | 0.25 |
-    Then the output is "clap":
+    Then the output is "yell":
       | intensity |
       | 1         |
 
@@ -60,8 +60,8 @@ Feature: Make a sound with the voice
       | exclusiveMinimum | step       | 0      | 0    |
       | maximum          | step       | 0      | 0.26 |
 
-  Scenario Outline: The force of a clap is from 0 to 1
-    When I check a "clap" with:
+  Scenario Outline: The force of a yell is from 0 to 1
+    When I check a "yell" with:
       | intensity   |
       | <intensity> |
     Then the value is rejected by "<rule>" of "amount"

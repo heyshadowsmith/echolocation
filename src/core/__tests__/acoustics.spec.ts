@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { acoustics } from '../acoustics'
 import { runOperation } from '../contracts/acoustics/acoustics.generated'
-import { inkOf, inkSignatures } from '../ink'
-import type { InkMaterial } from '../types'
+import { inkOf, inkSignatures, paintOf } from '../ink'
+import type { InkMaterial, Platform } from '../types'
 
 describe('acoustics through the contract', () => {
   it('gives each verb its radius', () => {
-    const radii = (['footstep', 'landing', 'tap', 'clap', 'pebble', 'chime'] as const).map(
+    const radii = (['footstep', 'landing', 'tap', 'yell', 'pebble', 'chime'] as const).map(
       (verb) => {
         const result = runOperation(acoustics, 'emit_sound', {
           verb,
@@ -47,5 +47,16 @@ describe('ink', () => {
       { color: '#F5F5F5', reflects: true, lasting: false },
       { glass: { color: '#F5F5F5', reflects: true, lasting: false } },
     ])
+  })
+
+  it('paints a crumbling ledge in its own ink, and keeps an unknown material', () => {
+    const ledge = { x: 0, y: 0, w: 60, h: 14, mat: 'stone' as const }
+    const odd = { ...ledge, mat: 'glass' } as unknown as Platform
+    expect([
+      paintOf({ ...ledge, crumble: true }),
+      paintOf(ledge),
+      paintOf(odd),
+      inkOf('crumble').color === inkOf('stone').color,
+    ]).toStrictEqual(['crumble', 'stone', 'glass', false])
   })
 })

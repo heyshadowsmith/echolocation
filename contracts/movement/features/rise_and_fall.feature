@@ -2,23 +2,24 @@ Feature: Cut a rise, cling, fall and land
 
   Scenario: A release while the wanderer rises cuts the rise
     When I run "cut_jump" with:
-      | held  | rise_speed | flapped |
-      | false | -400       | false   |
+      | held  | rise_speed | flapped | wall_run |
+      | false | -400       | false   | false    |
     Then the output is "speed_change"
 
-  Scenario Outline: The rise stays when the key is held, the wanderer falls, or it flapped
+  Scenario Outline: The rise stays when the key is held, the wanderer falls, flapped or runs up a wall
     When I run "cut_jump" with:
-      | held   | rise_speed   | flapped   |
-      | <held> | <rise_speed> | <flapped> |
+      | held   | rise_speed   | flapped   | wall_run   |
+      | <held> | <rise_speed> | <flapped> | <wall_run> |
     Then the output is "speed_change":
       | factor |
       | 1      |
 
     Examples:
-      | held  | rise_speed | flapped |
-      | true  | -400       | false   |
-      | false | 0          | false   |
-      | false | -400       | true    |
+      | held  | rise_speed | flapped | wall_run |
+      | true  | -400       | false   | false    |
+      | false | 0          | false   | false    |
+      | false | -400       | true    | false    |
+      | false | -400       | false   | true     |
 
   Scenario: A fast fall into a wall grips it and slides down
     When I run "grip_wall" with:

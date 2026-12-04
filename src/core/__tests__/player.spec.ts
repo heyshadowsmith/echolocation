@@ -84,6 +84,28 @@ describe('stepPlayer', () => {
     expect([player.x, player.vx]).toStrictEqual([282, 0])
   })
 
+  it('runs up a wall a little when it runs fast into it, one time until it lands', () => {
+    const heights = play(
+      standing([floor, wall]),
+      [floor, wall],
+      [...repeat(right, 120), ...repeat(idle, 90)],
+    ).steps.map((step) => step.player.y)
+    const top = Math.min(...heights)
+    const runs = heights.filter((y, at) => y < (heights[at - 1] ?? y) - 5).length
+    expect([top < 470 - 40, top > 470 - 120, runs > 0, heights.at(-1)]).toStrictEqual([
+      true,
+      true,
+      true,
+      470,
+    ])
+  })
+
+  it('does not run up a wall from a slow start', () => {
+    const near = { ...standing([floor, wall]), x: 280 }
+    const heights = play(near, [floor, wall], repeat(right, 60)).steps.map((step) => step.player.y)
+    expect(Math.min(...heights)).toBe(470)
+  })
+
   it('stops at a wall on the left', () => {
     const player = play(standing([floor, leftWall]), [floor, leftWall], repeat(left, 60)).player
     expect([player.x, player.vx]).toStrictEqual([80, 0])
@@ -233,6 +255,7 @@ describe('the movement contract', () => {
       'take_off',
       'fall',
       'grip_wall',
+      'run_up_wall',
       'land',
     ])
   })

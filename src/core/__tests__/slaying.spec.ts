@@ -64,7 +64,7 @@ describe('strikeCreatures', () => {
     const target = { x: 0, y: 0 }
     const pending: readonly Pending[] = [
       ...[0, 1, 2].map((hunter) => ({ kind: 'alert' as const, at: 9, hunter, target })),
-      { kind: 'strike', at: 9, chime: 0, verb: 'clap' },
+      { kind: 'strike', at: 9, chime: 0, verb: 'yell' },
     ]
     const game = { ...hunted([lone, two, three]), pending, pebbles: [pebbleAt(centerOf(two))] }
     const after = strikeCreatures(game).game

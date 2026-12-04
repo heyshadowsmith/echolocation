@@ -7,7 +7,7 @@ import type { Point } from './types'
 
 export const { revealTime } = tunings
 
-export const fullVoice = promises.tapTime + tunings.clapGrowth
+export const fullVoice = promises.tapTime + tunings.yellGrowth
 
 const kept = <T>(value: T): Judged<T> => ({ value, faults: [] })
 
@@ -92,7 +92,7 @@ export type Voice =
   | { kind: 'charge'; charge: number }
   | { kind: 'quiet' }
   | { kind: 'tap' }
-  | { kind: 'clap'; intensity: number }
+  | { kind: 'yell'; intensity: number }
 
 export const voiceOf = (
   press: { pulsing: boolean; charging: boolean; charge: number },
@@ -110,8 +110,8 @@ export const voiceOf = (
     case 'tap': {
       return kept({ kind: 'tap' })
     }
-    case 'clap': {
-      return kept({ kind: 'clap', intensity: result.value.intensity })
+    case 'yell': {
+      return kept({ kind: 'yell', intensity: result.value.intensity })
     }
   }
 }

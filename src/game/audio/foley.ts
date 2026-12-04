@@ -1,11 +1,11 @@
 import { noise } from '@/core/geometry'
-import { grid } from '@/core/music'
+import { grid, pitchOf } from '@/core/music'
 import type { GameEvent, Point } from '@/core/types'
 import { placeAt, placementOf, type Mixer } from './mixer'
 import { playFanfare } from './fanfare'
 import { crackle, isWorldEvent, playWorld } from './rocks'
-import { beat, bowed, felt, marimba, playNote } from './instruments'
-import { burst, tone } from './voices'
+import { beat, bowed, currentKey, felt, glass, marimba, playNote } from './instruments'
+import { burst, shout, tone } from './voices'
 
 type SoundEvent = Extract<GameEvent, { kind: 'sound' }>
 
@@ -39,9 +39,16 @@ const tap = (mixer: Mixer, out: AudioNode) => {
   marimba(mixer, out, { at: beat(mixer), degree: 10, peak: 0.3 })
 }
 
-const clap = (mixer: Mixer, out: AudioNode, event: SoundEvent) => {
-  burst(mixer, out, { filter: 'bandpass', frequency: 2400, length: 0.05, peak: 0.6 })
-  burst(mixer, out, { filter: 'bandpass', frequency: 1100, length: 0.18, peak: 0.25 })
+const yell = (mixer: Mixer, out: AudioNode, event: SoundEvent) => {
+  const force = event.radius / 650
+  shout(mixer, out, {
+    from: 190 + force * 60,
+    to: 280 + force * 90,
+    length: 0.22 + force * 0.18,
+    peak: 0.5 + force * 0.4,
+    formants: [760, 1180, 2500],
+  })
+  burst(mixer, out, { filter: 'bandpass', frequency: 1400, length: 0.12, peak: 0.12 })
   const at = beat(mixer)
   const peak = 0.2 + event.radius / 2600
   for (const degree of [5, 8, 10]) marimba(mixer, out, { at, degree, peak })
@@ -85,7 +92,7 @@ const wetness: Readonly<Record<SoundEvent['verb'], number>> = {
   footstep: 0.25,
   landing: 0.5,
   tap: 0.75,
-  clap: 0.95,
+  yell: 0.95,
   pebble: 0.6,
   chime: 0.9,
   roll: 0.4,
@@ -98,7 +105,7 @@ const echoLevel: Readonly<Record<SoundEvent['verb'], number>> = {
   footstep: 0,
   landing: 0.12,
   tap: 0.14,
-  clap: 0.2,
+  yell: 0.2,
   pebble: 0.1,
   chime: 0.05,
   roll: 0,
@@ -134,8 +141,8 @@ const playSound = (mixer: Mixer, event: SoundEvent, listener: Point) => {
       tap(mixer, out)
       return
     }
-    case 'clap': {
-      clap(mixer, out, event)
+    case 'yell': {
+      yell(mixer, out, event)
       return
     }
     case 'pebble': {
@@ -211,11 +218,39 @@ const swishes = {
   throw: { frequency: 1500, length: 0.09, peak: 0.18, wet: 0.2 },
 } as const
 
-const sparkle = (mixer: Mixer) => {
-  const out = near(mixer, 0.5)
+const treasure = (mixer: Mixer, event: Extract<GameEvent, { kind: 'found' }>) => {
+  const out = near(mixer, 0.6)
   const at = beat(mixer)
-  for (const [step, degree] of [7, 9, 11, 14].entries()) {
-    marimba(mixer, out, { at: at + step * 0.09, degree, peak: 0.16 })
+  const last = event.found === event.total
+  const run = last ? [7, 9, 11, 14, 16, 18, 21] : [7, 9, 11, 14, 16]
+  for (const [step, degree] of run.entries()) {
+    marimba(mixer, out, { at: at + step * 0.08, degree, peak: 0.18 })
+  }
+  const bloom = at + run.length * 0.08
+  for (const degree of last ? [14, 16, 18, 21] : [14, 18])
+    glass(mixer, out, { at: bloom, degree, peak: 0.07 })
+  felt(mixer, out, { at: bloom, degree: 0, peak: 0.22 })
+}
+
+const call = (mixer: Mixer, event: Point, listener: Point) => {
+  const out = placeAt(mixer, placementOf(event, listener, 0.7))
+  const at = beat(mixer)
+  glass(mixer, out, { at, degree: 14, peak: 0.09 })
+  glass(mixer, out, { at: at + grid * 2, degree: 16, peak: 0.06 })
+}
+
+const flare = (mixer: Mixer) => {
+  const out = near(mixer, 0.7)
+  burst(mixer, out, { filter: 'highpass', frequency: 1800, length: 0.6, peak: 0.18 })
+  const at = beat(mixer)
+  for (const degree of [7, 11, 14]) {
+    bowed(mixer, out, {
+      at,
+      frequency: pitchOf(degree, currentKey()),
+      length: 2.4,
+      peak: 0.07,
+      swoop: 0.04,
+    })
   }
 }
 
@@ -252,7 +287,15 @@ export const playEvent = (mixer: Mixer, event: GameEvent, listener: Point) => {
       return
     }
     case 'found': {
-      sparkle(mixer)
+      treasure(mixer, event)
+      return
+    }
+    case 'call': {
+      call(mixer, event, listener)
+      return
+    }
+    case 'flare': {
+      flare(mixer)
       return
     }
     case 'death':

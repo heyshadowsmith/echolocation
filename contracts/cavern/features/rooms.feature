@@ -11,7 +11,7 @@ Feature: Hollow walls and echo stones
       | pebble | 0        |
       | pebble | 300      |
 
-  Scenario Outline: A clap, another sound, or a ripple that falls short, leaves a hollow wall standing
+  Scenario Outline: A yell, another sound, or a ripple that falls short, leaves a hollow wall standing
     When I run "break_wall" with:
       | verb   | radius | distance   |
       | <verb> | 300    | <distance> |
@@ -20,7 +20,7 @@ Feature: Hollow walls and echo stones
     Examples:
       | verb     | distance |
       | pebble   | 301      |
-      | clap     | 0        |
+      | yell     | 0        |
       | tap      | 20       |
       | footstep | 0        |
 
@@ -33,7 +33,7 @@ Feature: Hollow walls and echo stones
     Examples:
       | rule    | definition | verb  | distance |
       | enum    | sound_verb | shout | 10       |
-      | minimum | distance   | clap  | -1       |
+      | minimum | distance   | yell  | -1       |
 
   Scenario Outline: A living wanderer finds an echo stone that it touches, and it stays found
     When I run "touch_stone" with:
@@ -51,6 +51,34 @@ Feature: Hollow walls and echo stones
       | found | touching   | alive   |
       | false | <touching> | <alive> |
     Then the output is "hidden"
+
+    Examples:
+      | touching | alive |
+      | false    | true  |
+      | true     | false |
+
+  Scenario: A living wanderer lights a flare that it touches
+    When I run "take_flare" with:
+      | taken | touching | alive |
+      | false | true     | true  |
+    Then the output is "lights"
+
+  Scenario Outline: A flare burns one time
+    When I run "take_flare" with:
+      | taken | touching   | alive |
+      | true  | <touching> | true  |
+    Then the output is "spent"
+
+    Examples:
+      | touching |
+      | true     |
+      | false    |
+
+  Scenario Outline: A flare that nobody living touches waits
+    When I run "take_flare" with:
+      | taken | touching   | alive   |
+      | false | <touching> | <alive> |
+    Then the output is "waits"
 
     Examples:
       | touching | alive |

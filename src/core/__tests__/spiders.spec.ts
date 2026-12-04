@@ -60,10 +60,10 @@ describe('stepSpider', () => {
 })
 
 describe('a spider in the game', () => {
-  it('hears a clap and scuttles toward it', () => {
+  it('hears a yell and scuttles toward it', () => {
     const game = lair()
-    const clapped = { ...game, player: { ...game.player, x: 600, y: 470 } }
-    const after = run(run(clapped, { ...idle, pulse: true }, 30), idle, 30)
+    const yelled = { ...game, player: { ...game.player, x: 600, y: 470 } }
+    const after = run(run(yelled, { ...idle, pulse: true }, 30), idle, 30)
     const kinds = after.spiders.map((item) => item.mode)
     expect(kinds).not.toStrictEqual(['crawl'])
   })

@@ -1,6 +1,6 @@
 Feature: Strike a Resonance Chime
 
-  Scenario Outline: A clap or a pebble makes a chime ring
+  Scenario Outline: A yell or a pebble makes a chime ring
     When I run "strike_chime" with:
       | verb   |
       | <verb> |
@@ -8,7 +8,7 @@ Feature: Strike a Resonance Chime
 
     Examples:
       | verb   |
-      | clap   |
+      | yell   |
       | pebble |
 
   Scenario Outline: Another sound does not strike a chime
@@ -46,7 +46,7 @@ Feature: Strike a Resonance Chime
       | verb     |
       | roll     |
       | footstep |
-      | clap     |
+      | yell     |
 
   Scenario Outline: Everything else heeds every sound but the roll of an eye
     When I run "heed_sound" with:
@@ -59,11 +59,11 @@ Feature: Strike a Resonance Chime
       | roll   | spider   | ignores |
       | roll   | chime    | ignores |
       | roll   | wall     | ignores |
-      | clap   | spider   | heeds   |
+      | yell   | spider   | heeds   |
       | pebble | chime    | heeds   |
 
   Scenario: A listener must be a known thing
     When I run "heed_sound" with:
       | verb | listener |
-      | clap | bat      |
+      | yell | bat      |
     Then the input is rejected by "enum" of "listener"

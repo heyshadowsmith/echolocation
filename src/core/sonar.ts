@@ -3,7 +3,7 @@ import { runOperation } from './contracts/echoes/echoes.generated'
 import { tunings } from './echoes.tunings'
 import { echoes } from './echoes'
 import { faultOf, type Judged } from './faults'
-import { inkOf } from './ink'
+import { inkOf, paintOf } from './ink'
 import type { InkMaterial, Platform, Point, Stroke } from './types'
 
 const rays = tunings.ink
@@ -31,7 +31,7 @@ const nearestHit = (
     const hit = castRay(origin, direction, platform, range)
     return hit === undefined || (best !== undefined && best.distance <= hit.distance)
       ? best
-      : { ...hit, platform: index, mat: platform.mat, travelled: hit.distance }
+      : { ...hit, platform: index, mat: paintOf(platform), travelled: hit.distance }
   }, undefined)
 
 interface InkPlan {

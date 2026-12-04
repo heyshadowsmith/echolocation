@@ -2,7 +2,7 @@ import { revealTime } from './acts'
 import { runOperation } from './contracts/echoes/echoes.generated'
 import { tunings } from './echoes.tunings'
 import { echoes } from './echoes'
-import { faultOf, violationsOf } from './faults'
+import { faultOf } from './faults'
 import { distance, noise } from './geometry'
 import type { Game, Platform, Point, Stroke } from './types'
 
@@ -69,7 +69,7 @@ const surfacesOf = (game: Game, exit: Point): readonly Surface[] =>
       })),
   )
 
-const sweepOf = (farthest: number) => {
+export const sweepOf = (farthest: number) => {
   const result = runOperation(echoes, 'sweep_cave', { farthest })
   return result.ok
     ? { value: result.value, faults: [] }
@@ -79,33 +79,42 @@ const sweepOf = (farthest: number) => {
       }
 }
 
-export const revealCave = (game: Game): Game => {
-  const exit = {
-    x: game.level.exit.x + game.level.exit.w / 2,
-    y: game.level.exit.y + game.level.exit.h / 2,
-  }
-  const surfaces = surfacesOf(game, exit)
-  const sweep = sweepOf(Math.max(0, ...surfaces.map((surface) => surface.reach)))
+export interface Light {
+  speed: number
+  lasts: number
+}
+
+export const farthestFrom = (game: Game, center: Point): number =>
+  Math.max(0, ...surfacesOf(game, center).map((surface) => surface.reach))
+
+export const lightFrom = (game: Game, center: Point, light: Light, radius = Infinity): Game => {
+  const surfaces = surfacesOf(game, center).filter(
+    (surface) => radius === Infinity || surface.reach <= radius,
+  )
   const strokes = surfaces.map<Stroke>((surface) => ({
     x1: surface.from.x,
     y1: surface.from.y,
     x2: surface.to.x,
     y2: surface.to.y,
     mat: surface.mat,
-    born: game.time + surface.reach / sweep.value.speed,
-    lasts: sweep.value.lasts,
+    born: game.time + surface.reach / light.speed,
+    lasts: light.lasts,
     seed: noise(surface.from.x * 0.37 + surface.from.y * 1.91),
     nx: surface.nx,
     ny: surface.ny,
   }))
+  return { ...game, strokes: [...game.strokes, ...strokes] }
+}
+
+export const showAll = (game: Game): Game => {
   const shown = { revealed: revealTime }
   return {
     ...game,
-    strokes: [...game.strokes, ...strokes],
     hunters: game.hunters.map((hunter) => ({ ...hunter, ...shown })),
     eyes: game.eyes.map((eye) => ({ ...eye, ...shown })),
     spiders: game.spiders.map((spider) => ({ ...spider, ...shown })),
     chimes: game.chimes.map((chime) => ({ ...chime, ...shown })),
-    events: [...game.events, ...violationsOf(sweep.faults)],
+    stones: game.stones.map((stone) => ({ ...stone, ...shown })),
+    flares: game.flares.map((flare) => ({ ...flare, ...shown })),
   }
 }

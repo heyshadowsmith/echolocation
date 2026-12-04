@@ -6,7 +6,7 @@ import type { Anim, Moment } from '../animator'
 type ArmMode =
   | 'swing'
   | 'charge'
-  | 'clap'
+  | 'yell'
   | 'throw'
   | 'aim'
   | 'flail'
@@ -72,7 +72,7 @@ const armsOf = (game: Game, anim: Anim): ArmMode => {
   const held = heldArms(player)
   if (held !== undefined) return held
   if (fresh(game, anim.throw, 0.3) > 0) return 'throw'
-  if (fresh(game, anim.clap, 0.3) > 0) return 'clap'
+  if (fresh(game, anim.yell, 0.3) > 0) return 'yell'
   if (fresh(game, anim.flinch, 0.5) > 0) return 'flinch'
   if (nearRingingChime(game)) return 'ears'
   if (!player.grounded && player.vy > 650 && anim.flip.value === 0) return 'flail'
@@ -124,7 +124,7 @@ export const poseOf = (game: Game, anim: Anim): Pose => {
       (player.cling === 0 ? 0 : 0.12) +
       speed * 0.18 -
       fresh(game, anim.skid, 0.25) * 0.35 -
-      fresh(game, anim.clap, 0.3) * 0.2,
+      fresh(game, anim.yell, 0.3) * 0.2,
     tilt: anim.idle > 2 && cycle > 3.6 && cycle < 4.4 ? 0.35 : 0,
     spin: spinOf(game, anim),
     tuck: anim.flip.value > 0 ? Math.sin(Math.min(1, since(game, anim.flip) / 0.5) * Math.PI) : 0,

@@ -3,7 +3,7 @@ import { stepPebble } from './pebbles'
 import { stepPlayer } from './player'
 import { strikeCreatures } from './slaying'
 import { voiceOf } from './acts'
-import { runsWorld } from './together'
+import { runsWorld } from './fellows'
 import { violationsOf } from './faults'
 import { emitSounds, strikeChime } from './sounds'
 import { cooledDown, steeringOf, stepAim } from './throwing'
@@ -43,9 +43,9 @@ const pulse = (player: Player, controls: Controls, dt: number): Voiced => {
     case 'tap': {
       return { player: released, sounds: [soundOf(player)], faults }
     }
-    case 'clap': {
-      const clap: Sound = { ...soundOf(player), verb: 'clap', intensity: voice.value.intensity }
-      return { player: released, sounds: [clap], faults }
+    case 'yell': {
+      const yell: Sound = { ...soundOf(player), verb: 'yell', intensity: voice.value.intensity }
+      return { player: released, sounds: [yell], faults }
     }
   }
 }
