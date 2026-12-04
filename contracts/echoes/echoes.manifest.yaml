@@ -318,7 +318,24 @@ definitions:
     description: A short effect that the view shows after an event
     type: string
     rules:
-      - enum: [spark, arc, ring, stain, rubble, remains, shards, crack, flash, landing, flip, bolt]
+      - enum:
+          [
+            spark,
+            arc,
+            ring,
+            stain,
+            rubble,
+            remains,
+            shards,
+            crack,
+            flash,
+            landing,
+            flip,
+            bolt,
+            crackle,
+            grab,
+            burst,
+          ]
 
   effect_request:
     description: An effect of the view

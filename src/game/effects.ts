@@ -25,6 +25,13 @@ export interface Bolt {
   born: number
 }
 
+export interface SeedFx {
+  kind: 'crackle' | 'grab' | 'burst'
+  x: number
+  y: number
+  born: number
+}
+
 interface Arc {
   x: number
   y: number
@@ -46,6 +53,7 @@ export interface Effects {
   sparks: Spark[]
   arcs: Arc[]
   bolts: Bolt[]
+  seeds: SeedFx[]
   stains: Map<string, Stain>
   seen: WeakSet<Stroke>
   reveal: number
@@ -61,6 +69,7 @@ export const createEffects = (): Effects => ({
   sparks: [],
   arcs: [],
   bolts: [],
+  seeds: [],
   stains: new Map(),
   seen: new WeakSet(),
   reveal: -99,
@@ -140,8 +149,17 @@ export const effectTimes = {
   landingTime: lifeOf('landing'),
   flipTime: lifeOf('flip'),
   boltLife: lifeOf('bolt'),
+  crackleLife: lifeOf('crackle'),
+  grabLife: lifeOf('grab'),
+  burstLife: lifeOf('burst'),
 }
 const { sparkLife, arcLife, ringLife, boltLife } = effectTimes
+
+const seedLives: Record<SeedFx['kind'], number> = {
+  crackle: effectTimes.crackleLife,
+  grab: effectTimes.grabLife,
+  burst: effectTimes.burstLife,
+}
 
 export const stoneSight = (
   stone: Stone,
@@ -195,10 +213,12 @@ const remember = (fx: Effects, game: Game, event: GameEvent) => {
   if (event.kind === 'flap') {
     burst(fx, game, { x: player.x + player.w / 2, y: player.y + player.h / 2 }, 9)
   }
-  if (event.kind === 'found' || event.kind === 'grab') burst(fx, game, event, 28)
-  if (event.kind === 'crackle') burst(fx, game, event, 4)
+  if (event.kind === 'found') burst(fx, game, event, 28)
+  if (event.kind === 'crackle' || event.kind === 'grab') {
+    fx.seeds.push({ kind: event.kind, x: event.x, y: event.y, born: game.time })
+  }
   if (event.kind === 'storm') {
-    burst(fx, game, event, 28)
+    fx.seeds.push({ kind: 'burst', x: event.x, y: event.y, born: game.time })
     fx.bolts.push({ x: event.x, y: event.y, born: game.time })
   }
   if (event.kind === 'kick') {
@@ -248,6 +268,7 @@ const drift = (fx: Effects, game: Game, dt: number) => {
   fx.sparks = fx.sparks.filter((spark) => game.time - spark.born < sparkLife)
   fx.arcs = fx.arcs.filter((arc) => game.time - arc.born < arcLife)
   fx.bolts = fx.bolts.filter((bolt) => game.time - bolt.born < boltLife)
+  fx.seeds = fx.seeds.filter((seed) => game.time - seed.born < seedLives[seed.kind])
 }
 
 export const stepEffects = (fx: Effects, game: Game, dt: number) => {

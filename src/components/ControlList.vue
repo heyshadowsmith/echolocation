@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { inkOf } from '@/core/ink'
-import { crackInk } from '@/game/sprites/stone'
+import { crackInk } from '@/game/sprites/seed-shape'
 
 const props = defineProps<{ touch: boolean }>()
 

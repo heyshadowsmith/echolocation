@@ -31,6 +31,9 @@ export const tunings = {
     landing: 0.15,
     flip: 0.1,
     bolt: 0.4,
+    crackle: 0.43,
+    grab: 0.33,
+    burst: 0.52,
   },
   threat: {
     charge: 1,
