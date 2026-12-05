@@ -7,7 +7,7 @@ import type { Point } from './types'
 
 export const { revealTime } = tunings
 
-export const fullVoice = promises.tapTime + tunings.clapGrowth
+export const fullVoice = promises.tapTime + tunings.yellGrowth
 
 const kept = <T>(value: T): Judged<T> => ({ value, faults: [] })
 
@@ -72,6 +72,20 @@ export const retires = (flight: {
     : { value: true, faults: [faultOf('retire_pebble', result.failures)] }
 }
 
+export const throwsSeed = (holding: boolean): Judged<boolean> => {
+  const result = runOperation(actions, 'choose_throw', { holding })
+  return result.ok
+    ? kept(result.output === 'seed')
+    : { value: false, faults: [faultOf('choose_throw', result.failures)] }
+}
+
+export const bursts = (flight: { bounces: number; stopped: boolean }): Judged<boolean> => {
+  const result = runOperation(actions, 'burst_seed', flight)
+  return result.ok
+    ? kept(result.output === 'bursts')
+    : { value: true, faults: [faultOf('burst_seed', result.failures)] }
+}
+
 export interface Ringing {
   remaining: number
   pulse_timer: number
@@ -92,7 +106,7 @@ export type Voice =
   | { kind: 'charge'; charge: number }
   | { kind: 'quiet' }
   | { kind: 'tap' }
-  | { kind: 'clap'; intensity: number }
+  | { kind: 'yell'; intensity: number }
 
 export const voiceOf = (
   press: { pulsing: boolean; charging: boolean; charge: number },
@@ -110,8 +124,8 @@ export const voiceOf = (
     case 'tap': {
       return kept({ kind: 'tap' })
     }
-    case 'clap': {
-      return kept({ kind: 'clap', intensity: result.value.intensity })
+    case 'yell': {
+      return kept({ kind: 'yell', intensity: result.value.intensity })
     }
   }
 }

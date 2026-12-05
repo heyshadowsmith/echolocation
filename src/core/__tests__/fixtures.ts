@@ -29,6 +29,7 @@ export const room: Level = {
   eyes: [],
   spiders: [],
   stones: [],
+  storms: [],
   halls: [],
   darks: [],
   theme: 'stone',

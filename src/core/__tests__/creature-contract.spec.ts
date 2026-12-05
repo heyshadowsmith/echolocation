@@ -54,7 +54,7 @@ describe('the creatures contract', () => {
     const odd: Game = {
       ...game,
       eyes: [{ ...eye, kind: 'giant' as EyeKind }],
-      pebbles: [{ x: 200, y: 488, vx: 0, vy: 0, bounces: 0, age: 0 }],
+      pebbles: [{ x: 200, y: 488, vx: 0, vy: 0, bounces: 0, age: 0, seed: false }],
     }
     const after = strikeCreatures(odd).game
     expect([eventKinds(after), after.eyes.length, after.pebbles.length]).toStrictEqual([

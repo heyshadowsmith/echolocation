@@ -6,9 +6,12 @@ import { revealAfter, ringChime } from './acts'
 import { violationsOf } from './faults'
 import { alertSpider, spiderCenter, stepSpider } from './spiders'
 import { hitWall, stepStones, stepWalls } from './secrets'
+import { callStones, crackleStorms, glowStones, revealCave, stepStorms, takeStorms } from './lights'
 import { emitSound, emitSounds, strikeChime } from './sounds'
 import { fadeWorld } from './world'
-import { partnerTurn, runsWorld } from './together'
+import { readHints } from './rooms'
+import { noteFooting, partnerTurn } from './together'
+import { runsWorld } from './fellows'
 import type { Game, GameEvent, Pending, Sound } from './types'
 
 const actChimes = (game: Game, dt: number): Game => {
@@ -117,9 +120,13 @@ const actSpiders = (game: Game, dt: number): Game => {
 }
 
 const actWorld = (game: Game, dt: number): Game =>
-  fadeWorld(stepWalls(stepStones(actSpiders(actHunters(game, dt), dt), dt), dt), dt)
+  stepStorms(
+    fadeWorld(stepWalls(glowStones(stepStones(actSpiders(actHunters(game, dt), dt), dt)), dt), dt),
+    dt,
+  )
 
-export const worldTurn = (game: Game, dt: number): Game => {
+export const worldTurn = (before: Game, dt: number): Game => {
+  const game = crackleStorms(takeStorms(callStones(before, dt)), dt)
   if (!runsWorld(game)) return { ...fadeWorld(game, dt), pending: [] }
   const acted = actLedges(actEyes(actChimes(game, dt), dt), dt)
   return actWorld(actPending(acted), dt)
@@ -130,5 +137,11 @@ export const togetherTurn = (game: Game, dt: number): Game => {
   return partnerTurn(game.status === 'playing' ? game : worldTurn(game, dt), dt)
 }
 
-export const arrived = (game: Game): Game =>
+const arrived = (game: Game): Game =>
   game.status === 'escaped' ? { ...game, status: 'home' } : game
+
+export const finishTurn = (resolved: Game, dt: number): Game => {
+  const footed = readHints(noteFooting(resolved))
+  if (footed.party !== undefined) return togetherTurn(arrived(footed), dt)
+  return footed.status === 'escaped' ? revealCave(footed) : footed
+}

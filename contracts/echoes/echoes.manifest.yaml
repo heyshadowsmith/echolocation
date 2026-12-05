@@ -2,7 +2,7 @@ manifest:
   namespace: echolocation
   domain: echoes
   description: The music of the echoes, the ink of the sonar, danger, the glow of the exit and ridges, and the view at the threshold
-  version: 0.7.0
+  version: 1.0.0
 
 definitions:
   degree:
@@ -110,7 +110,7 @@ definitions:
     description: What made a sound
     type: string
     rules:
-      - enum: [footstep, landing, tap, clap, pebble, chime, roll, flap, cry, crack]
+      - enum: [footstep, landing, tap, yell, pebble, chime, roll, flap, cry, crack]
 
   scale:
     description: How many screen pixels show one pixel of the cave
@@ -318,7 +318,24 @@ definitions:
     description: A short effect that the view shows after an event
     type: string
     rules:
-      - enum: [spark, arc, ring, stain, rubble, remains, shards, crack, flash, landing, flip]
+      - enum:
+          [
+            spark,
+            arc,
+            ring,
+            stain,
+            rubble,
+            remains,
+            shards,
+            crack,
+            flash,
+            landing,
+            flip,
+            bolt,
+            crackle,
+            grab,
+            burst,
+          ]
 
   effect_request:
     description: An effect of the view
@@ -462,6 +479,95 @@ definitions:
     rules:
       - required: [joined]
 
+  storm_request:
+    description: The farthest surface of the cave from a storm seed that bursts, in pixels
+    type: object
+    properties:
+      - farthest: distance
+    rules:
+      - required: [farthest]
+
+  storm_light:
+    description: How fast the lightning of a storm seed spreads from its burst, and how long the cave stays lit
+    type: object
+    properties:
+      - speed: speed
+      - lasts: seconds
+    rules:
+      - required: [speed, lasts]
+
+  burn_request:
+    description: The time that a storm still burns, and one step of time
+    type: object
+    properties:
+      - left: seconds
+      - dt: step
+    rules:
+      - required: [left, dt]
+
+  burn:
+    description: The time that a storm still burns after the step
+    type: object
+    properties:
+      - left: seconds
+    rules:
+      - required: [left]
+
+  call_request:
+    description: The time since a hidden echo stone last called, one step of time, and the time between two calls
+    type: object
+    properties:
+      - since: seconds
+      - dt: step
+      - every: seconds
+    rules:
+      - required: [since, dt, every]
+
+  crackle_request:
+    description: The time since a storm seed last crackled, one step of time, and the time between two crackles
+    type: object
+    properties:
+      - since: seconds
+      - dt: step
+      - every: seconds
+    rules:
+      - required: [since, dt, every]
+
+  crackle_wait:
+    description: The time since the seed last crackled, after the step
+    type: object
+    properties:
+      - since: seconds
+    rules:
+      - required: [since]
+
+  call_wait:
+    description: The time since the last call after the step
+    type: object
+    properties:
+      - since: seconds
+    rules:
+      - required: [since]
+
+  find_request:
+    description: How many echo stones of the cavern are found, with the stone that the wanderer finds now, and how many it has
+    type: object
+    properties:
+      - found: count
+      - total: count
+    rules:
+      - required: [found, total]
+
+  stone_glow:
+    description: How far the light of a found stone reaches, how long it stays, and if the stone is the last one
+    type: object
+    properties:
+      - radius: distance
+      - lasts: seconds
+      - last_one: flag
+    rules:
+      - required: [radius, lasts, last_one]
+
 rules:
   keeps_the_newest:
     description: The cave keeps some of the newest strokes, and never more than it has
@@ -503,9 +609,9 @@ rules:
     failure_message: The echo must ring the first steps of the grid, in order
   lights_the_ridges:
     description: >-
-      A clap, or a loud sound, lights the ridges, and never dims a brighter glow
+      A yell, or a loud sound, lights the ridges, and never dims a brighter glow
     rule: output.strength > 0.0 && output.strength >= input.current
-    failure_message: A clap or a loud sound must light the ridges
+    failure_message: A yell or a loud sound must light the ridges
   keeps_the_glow:
     description: >-
       A quieter sound leaves the glow as it is
@@ -567,6 +673,28 @@ rules:
     rule: >-
       input.touched ? output.lit > 0.0 : output.lit == math.greatest(0.0, input.lit - input.dt)
     failure_message: A wave must light the exit for a while, and the light must count down
+  lights_the_cave_for_a_while:
+    description: The lightning of a storm seed spreads over the whole cave, and it stays for a short time, not more than 20 seconds
+    rule: output.speed > 0.0 && output.lasts > 0.0 && output.lasts <= 20.0
+    failure_message: A storm must light the whole cave for a short time
+  burns_down:
+    description: A burning storm burns down by one step
+    rule: output.left == input.left - input.dt
+    failure_message: A storm must burn down by one step
+  counts_the_wait:
+    description: A hidden stone counts the time until its next call
+    rule: output.since == input.since + input.dt
+    failure_message: A stone must count the time until its next call
+  counts_to_the_crackle:
+    description: A storm seed counts the time until its next crackle
+    rule: output.since == input.since + input.dt
+    failure_message: A storm seed must count the time until its next crackle
+  glows_around_the_stone:
+    description: >-
+      A found stone lights the cave near it for a while.
+      The last stone of a cavern lights the whole cave, as a storm seed does
+    rule: output.radius > 0.0 && output.lasts > 0.0 && output.last_one == (input.found == input.total)
+    failure_message: A found stone must light the cave near it, and the last stone must light the whole cave
 
 operations:
   place_note:
@@ -601,11 +729,11 @@ operations:
   light_ridges:
     description: >-
       Decide if a sound lights the ridges in the background, and how bright.
-      A clap, or a sound of 400 pixels or more, lights them
+      A yell, or a sound of 400 pixels or more, lights them
     input: cave_sound
     output:
       - lit:
-          when: input.verb == 'clap' || input.radius >= 400.0
+          when: input.verb == 'yell' || input.radius >= 400.0
           rules: [lights_the_ridges]
       - unlit:
           when: otherwise
@@ -701,3 +829,54 @@ operations:
       - glimpsed:
           when: input.revealed > 0.0
       - unseen: otherwise
+
+  light_storm:
+    description: Plan the lightning of a storm seed that bursts. It spreads from the burst to the farthest surface, and the cave stays lit for a while
+    input: storm_request
+    output:
+      - storm_light: [lights_the_cave_for_a_while]
+
+  burn_storm:
+    description: >-
+      Count down a burning storm.
+      While a storm burns, each creature, chime and stone shows, and when the time is over the storm is out
+    input: burn_request
+    output:
+      - burning:
+          value: burn
+          when: input.left - input.dt > 0.0
+          rules: [burns_down]
+      - burnt_out: otherwise
+
+  call_stone:
+    description: >-
+      Decide if a hidden echo stone calls in this step.
+      A hidden stone calls at a fixed interval with a glint and a soft tone that only the player hears, so the player can hunt for it
+    input: call_request
+    output:
+      - calls:
+          when: input.since + input.dt >= input.every
+      - waits:
+          value: call_wait
+          when: otherwise
+          rules: [counts_the_wait]
+
+  crackle_storm:
+    description: >-
+      Decide if a storm seed crackles in this step.
+      A seed in the cave or in a hand crackles at a fixed interval with a spark and static that only the player hears,
+      so the player can find it by ear
+    input: crackle_request
+    output:
+      - crackles:
+          when: input.since + input.dt >= input.every
+      - waits:
+          value: crackle_wait
+          when: otherwise
+          rules: [counts_to_the_crackle]
+
+  glow_stone:
+    description: Plan the light of a stone that the wanderer finds
+    input: find_request
+    output:
+      - stone_glow: [glows_around_the_stone]

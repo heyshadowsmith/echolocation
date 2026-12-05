@@ -1,7 +1,7 @@
 import { acoustics } from './acoustics'
 import { runOperation } from './contracts/acoustics/acoustics.generated'
 import { tunings } from './acoustics.tunings'
-import type { InkMaterial } from './types'
+import type { InkMaterial, Platform } from './types'
 
 export interface InkSignature {
   color: string
@@ -25,6 +25,23 @@ export const inkSignatures = (
     }),
   )
 
-const signatures = inkSignatures(['stone', 'moss', 'hazard', 'chime', 'exit', 'hollow', 'crystal'])
+const signatures = inkSignatures([
+  'stone',
+  'moss',
+  'hazard',
+  'chime',
+  'exit',
+  'hollow',
+  'crystal',
+  'crumble',
+])
 
 export const inkOf = (material: InkMaterial): InkSignature => signatures[material] ?? fallback
+
+export const paintOf = (platform: Platform): InkMaterial => {
+  const result = runOperation(acoustics, 'paint_surface', {
+    material: platform.mat,
+    crumbles: platform.crumble === true,
+  })
+  return result.ok ? result.value.material : platform.mat
+}

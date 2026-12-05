@@ -19,6 +19,10 @@ pnpm dev
 ```
 
 Then open the address that Vite shows, and select **Endless descent** or **Random cavern**.
+To learn each move, select **Tutorial**.
+The tutorial is a short cave with a hint for each move, and it shows the hint when you are near the move.
+In the tutorial, hunters and spiders do not hear sounds, thus they do not attack.
+Select **How to play** in the menu to see all the controls.
 
 | Action       | Keyboard and mouse                                                                              | Touch                                         | Sonar radius            |
 | ------------ | ----------------------------------------------------------------------------------------------- | --------------------------------------------- | ----------------------- |
@@ -26,7 +30,7 @@ Then open the address that Vite shows, and select **Endless descent** or **Rando
 | Jump         | `W` or the up arrow                                                                             | Touch the jump button                         | 140 to 330 px on land   |
 | Flap         | Jump again in the air                                                                           | Touch the jump button again in the air        | 180 px                  |
 | Tap pulse    | Tap `Space`, `E` or the left button                                                             | Tap or swipe up on the sound pad              | 210 px                  |
-| Charged clap | Hold `Space`, `E` or the left button                                                            | Swipe up and hold                             | 210 to 650 px           |
+| Charged yell | Hold `Space`, `E` or the left button                                                            | Swipe up and hold                             | 210 to 650 px           |
 | Pebble       | Hold `F` and aim with the arrows or WASD, or hold the right button and point. Release to throw. | Pull back on the sound pad. Release to throw. | 90 to 330 px per bounce |
 
 The wanderer can flap its moth wings once in the air, after a jump or a fall.
@@ -41,12 +45,17 @@ Jump while you slide down a wall to kick up and away from it.
 Each kick gives the flap back, thus you can climb between two walls.
 A kick taps the wall and sends a small sonar wave, but a kick off Velvet Moss is silent.
 
+Fall onto the top of a creature to stomp it.
+The creature dies as if a pebble hit it, and the wanderer bounces up.
+A stomp bursts a nest eye into two small eyes.
+If a creature touches you from the side or from below, you still die.
+
 While you aim a pebble, you cannot walk, but you can jump and flap.
 On a keyboard, press `Space` to jump while you hold `F`, because `W` and the up arrow aim.
 A dotted arc shows the path of the pebble to the first bounce.
 
 Velvet Moss absorbs landings and pebbles.
-A clap or a pebble makes a Resonance Chime pulse for 8 seconds.
+A yell or a pebble makes a Resonance Chime pulse for 8 seconds.
 An Acoustophobe charges the origin of a sound, not your position.
 A hunter on patrol does not notice you, thus you can walk silently through it.
 If a hunter that charges or searches touches you, you die.
@@ -65,8 +74,14 @@ It is blind, but it hears like a hunter: when a sound reaches it, it rushes alon
 If you touch a spider, you die, thus watch for it before you cling or kick.
 
 Some stone ledges crumble.
+A crumbling ledge shows in orange ink, thus you can see it before you step on it.
 When you land on one, it cracks with a small sound that paints it, and it falls a moment later.
 After a few seconds, it comes back.
+
+When you die, you come back at the last safe ground where you stood.
+A crumbling ledge is not safe ground, thus you do not come back on a ledge that falls.
+In a room, you come back at your own safe ground if you have one.
+If not, you come back beside the partner who is nearest to the exit.
 
 A pebble is also your only weapon.
 If a pebble hits a hunter or a rolling eye, the creature dies.
@@ -83,7 +98,7 @@ Drag on the left pad to move.
 
 Touch the jump button to jump, and touch it again in the air to flap.
 Hold your finger on the button to jump higher.
-Tap or swipe up on the sound pad to pulse, or swipe up and hold to charge a clap.
+Tap or swipe up on the sound pad to pulse, or swipe up and hold to charge a yell.
 Pull back on the sound pad to aim a pebble.
 
 The game stops when you go to another app.
@@ -104,7 +119,7 @@ To play a cavern again, or to give it to a friend, open the same address and sel
 Select **Random cavern** to play one cavern from a new seed, at a random depth from 1 to 6.
 When you reach its exit, the game goes back to the menu.
 
-The generator builds each cavern from chunks.
+The generator builds each cavern as a maze of cells, and puts one chunk in each cell.
 The chunks are runs, spike pits, stepping stones, moss bridges and chime gauntlets.
 There are also floors with a rolling eye, and hunter corridors with moss catwalks.
 Chasms and high ledges need a flap.
@@ -119,9 +134,38 @@ From depth 2, bridges of crumbling ledges cross spike pits, and some stepping st
 Each gap and step stays in the limits of a jump, a flap or a wall kick.
 A test runs a bot through 144 generated caverns, and the bot must finish each one.
 
+### The maze
+
+The cells of a maze are in rows, and each row is one band of rock and air.
+A maze has 4 columns and 2 rows at depth 1.
+It gets one more row at depth 3, one more column at depth 4 and one more row at depth 5.
+
+The way from the spawn to the exit goes right along the top row.
+Then it drops down a shaft, goes back to the left along the next row, and drops again.
+Thus the way turns back after each drop, and the exit is in the bottom row.
+The way has as many cells as the cavern has chunks.
+
+The other cells are side branches, and each branch ends in a dead end.
+A wall with a door joins two cells in a row.
+A shaft with a ladder of small ledges joins two cells in a column.
+You can drop down a shaft, or climb back up it from ledge to ledge.
+A gap over a shaft is narrow, and a jump crosses it.
+
+Each dead end holds a reward.
+The dead end that is the most steps from the spawn holds a storm seed, and each other dead end holds an echo stone.
+From depth 3, a maze also has loops, so two ways can lead to one cell.
+A loop does not close the last dead end at any time.
+
+A cell on the way holds a chunk from the order below.
+In a row that goes to the left, the chunk is a mirror image.
+A cell off the way holds a chunk that you can cross in both directions.
+This chunk is a run, a moss floor, a chasm, an eye floor, a fork, an echo hall or a cache.
+Stairs join the end of each chunk to the floor of its cell, and each step is one jump high.
+
 ### The shape of a cavern
 
 Each cavern has a shape, like a piece of music.
+The cells on the way to the exit hold its chunks in order.
 It opens with a calm chunk, builds up, and reaches one peak before the end.
 Then a calm chunk leads to the exit.
 The peak is a signature room, and only the peak is one.
@@ -146,8 +190,21 @@ Only the ripple of a pebble breaks it.
 The pebble strikes the wall, and the wall shakes and cracks for a moment.
 Then it shatters into gold shards, and the way is open.
 
-A clap or a tap shows the wall, but the wall stays.
+A yell or a tap shows the wall, but the wall stays.
+Every few seconds, a hidden echo stone makes a glint and a soft tone that only you hear.
+Follow the tone to find the stone.
+When you find a stone, it lights the cave near it for a few seconds.
+The last stone of a cavern lights the whole cave.
 A found stone stacks one more voice on the chords of the cavern, up to four.
+
+A storm seed waits in the dead end that is farthest from the start.
+It crackles every few seconds, thus you can find it by ear.
+Touch it to pick it up, and it crackles in your hand.
+Then throw it with the pebble controls.
+
+The seed bursts when it first hits a surface or a creature, and lightning lights the whole cave for 9 seconds.
+While the lightning lasts, you can see each creature, chime and stone.
+The bounce of the seed makes a sound, thus the hunters hear where it lands.
 At the threshold, the view marks each stone that you missed, and a line shows how many you found.
 
 ### Forks, detours and exits
@@ -193,7 +250,7 @@ Its rules apply: read `AGENTS.md` before you change code.
 - `src/game/audio/` makes each sound with Web Audio.
   A reverb and an echo give the cavern its space.
   Each sound comes from its position, with pan and distance.
-  Water drops fall, and a hum rises while you charge a clap.
+  Water drops fall, and a hum rises while you charge a yell.
 - A very slow chord progression in the key of the cavern fills the silence.
   A distant choir sings the chords over a soft bass.
   Each chord lasts two bars and fades slowly into the next.
@@ -239,7 +296,10 @@ With no such partner, the wanderer comes back at the start.
 A level ends when each living partner who is here is at the threshold.
 
 When a guest leaves, the others play on.
-When the host leaves or goes silent, the room ends, and each guest plays on alone.
+When the host leaves, the room ends, and each guest plays on alone.
+When the host goes silent, for example while the host switches to another app, the guests wait.
+The host keeps the room code while the phone is in the background, and gets it back when the game shows again.
+A guest who opens the link while the host is away tries again until the host comes back.
 
 The devices connect directly with WebRTC, through [PeerJS](https://peerjs.com).
 They find each other through the free public PeerJS server.

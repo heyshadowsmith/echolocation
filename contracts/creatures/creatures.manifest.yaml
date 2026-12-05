@@ -297,6 +297,39 @@ definitions:
     rules:
       - required: [young, radius, speed]
 
+  stomp_request:
+    description: >-
+      A creature under the wanderer, the fall speed of the wanderer, how deep its feet are in the creature
+      and how deep a stomp can reach
+    type: object
+    properties:
+      - creature: creature
+      - fall_speed: position
+      - depth: position
+      - reach: size
+    rules:
+      - required: [creature, fall_speed, depth, reach]
+
+  squashed:
+    description: The creature dies with a cry, and the wanderer bounces up
+    type: object
+    properties:
+      - creature: creature
+      - rise: position
+    rules:
+      - required: [creature, rise]
+
+  burst:
+    description: A nest eye bursts into small, fast eyes, and the wanderer bounces up
+    type: object
+    properties:
+      - young: size
+      - radius: size
+      - speed: size
+      - rise: position
+    rules:
+      - required: [young, radius, speed, rise]
+
   body_kind:
     description: A body that can touch another
     type: string
@@ -410,6 +443,11 @@ rules:
     rule: output.young == 2.0 && output.speed > 1.0
     failure_message: A nest eye must burst into two fast hatchlings
 
+  bounces_up:
+    description: A stomp throws the wanderer up
+    rule: output.rise < 0.0
+    failure_message: A stomp must bounce the wanderer up
+
 operations:
   move_hunter:
     description: Move an Acoustophobe for one step
@@ -493,6 +531,22 @@ operations:
       - slain:
           when: otherwise
           rules: [names_the_creature]
+
+  stomp_creature:
+    description: >-
+      Decide what a fall onto a creature does.
+      When the wanderer falls onto the top of a creature, the creature dies as from a pebble, and the wanderer bounces up.
+      Any other touch is not a stomp
+    input: stomp_request
+    output:
+      - missed:
+          when: input.fall_speed <= 0.0 || input.depth > input.reach
+      - burst:
+          when: input.fall_speed > 0.0 && input.depth <= input.reach && input.creature == 'nest'
+          rules: [bursts_into_two, bounces_up]
+      - squashed:
+          when: otherwise
+          rules: [names_the_creature, bounces_up]
 
   size_body:
     description: Give the width and the height of a body

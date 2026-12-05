@@ -174,7 +174,7 @@ onBeforeUnmount(() => {
             stroke-linecap="round"
           />
         </svg>
-        Clap
+        Yell
       </div>
       <svg
         viewBox="0 0 100 100"

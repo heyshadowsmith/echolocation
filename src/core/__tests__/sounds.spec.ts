@@ -30,12 +30,12 @@ describe('emitSound', () => {
   })
 
   it('reports a sound that breaks the contract', () => {
-    const next = emitSound(afterEvents(quiet), sound({ verb: 'clap', intensity: 2 }))
+    const next = emitSound(afterEvents(quiet), sound({ verb: 'yell', intensity: 2 }))
     expect(eventKinds(next)).toStrictEqual(['violation'])
   })
 
   it('alerts a hunter in reach when the wave arrives', () => {
-    const next = emitSound(afterEvents(game), sound({ x: 700, verb: 'clap', intensity: 0.5 }))
+    const next = emitSound(afterEvents(game), sound({ x: 700, verb: 'yell', intensity: 0.5 }))
     expect(next.pending.map((item) => item.kind)).toStrictEqual(['alert'])
     expect(next.pending[0]?.at).toBeGreaterThan(game.time)
   })
@@ -59,12 +59,12 @@ describe('emitSound', () => {
   })
 
   it('reaches a chime in range', () => {
-    const next = emitSound(afterEvents(game), sound({ x: 300, y: 300, verb: 'clap', intensity: 0 }))
+    const next = emitSound(afterEvents(game), sound({ x: 300, y: 300, verb: 'yell', intensity: 0 }))
     expect(next.pending.map((item) => item.kind)).toStrictEqual(['strike'])
   })
 
   it('keeps no more ink than the limit', () => {
-    const loud = sound({ verb: 'clap', intensity: 1 })
+    const loud = sound({ verb: 'yell', intensity: 1 })
     const next = Array.from({ length: 40 }).reduce<Game>(
       (state) => emitSound(state, loud),
       afterEvents(quiet),
@@ -74,8 +74,8 @@ describe('emitSound', () => {
 })
 
 describe('strikeChime', () => {
-  it('rings a chime for 8 seconds after a clap', () => {
-    const next = strikeChime(afterEvents(game), 0, 'clap')
+  it('rings a chime for 8 seconds after a yell', () => {
+    const next = strikeChime(afterEvents(game), 0, 'yell')
     expect([next.chimes[0]?.remaining, eventKinds(next)]).toStrictEqual([8, ['resonance']])
   })
 

@@ -11,11 +11,14 @@ import { caveLight, type Effects } from './effects'
 import { drawReveal, drawStains, drawTrails } from './effects-draw'
 import { drawEye } from './sprites/eye'
 import { drawHunter } from './sprites/hunter'
-import { drawPlayer } from './sprites/player'
+import { aimedSeed, drawPlayer } from './sprites/player'
 import { colorOf, partnersShown } from '@/core/together'
 import { drawRemains, drawRubble } from './sprites/remains'
 import { drawWalls } from './sprites/walls'
 import { drawSpider } from './sprites/spider'
+import { drawBolts } from './sprites/bolts'
+import { drawHeldSeed, drawStorms, drawThrownSeed } from './sprites/seed'
+import { drawBursts } from './sprites/seed-burst'
 import { drawStones } from './sprites/stone'
 
 type Context = CanvasRenderingContext2D
@@ -89,7 +92,13 @@ const drawAim = (context: Context, game: Game) => {
 const drawPebbles = (context: Context, game: Game) => {
   context.globalAlpha = 0.7
   context.fillStyle = inkOf('stone').color
-  for (const pebble of game.pebbles) context.fillRect(pebble.x - 2, pebble.y - 2, 4, 4)
+  for (const pebble of game.pebbles) {
+    if (pebble.seed) drawThrownSeed(context, pebble)
+    else {
+      context.fillStyle = inkOf('stone').color
+      context.fillRect(pebble.x - 2, pebble.y - 2, 4, 4)
+    }
+  }
 }
 
 const colors = new Map<number, string>()
@@ -146,6 +155,20 @@ export interface Frame {
   names: ReadonlyMap<number, string>
 }
 
+const drawSelf = (context: Context, game: Game, frame: Frame) => {
+  const aimed = aimedSeed(game, frame.anim)
+  const seed = () => {
+    drawHeldSeed(context, game, { fx: frame.fx.seeds, aimed })
+  }
+  if (aimed !== undefined) seed()
+  if (game.status !== 'home') {
+    const seat = game.party?.seat
+    const color = seat === undefined ? inkOf('stone').color : seatColor(seat)
+    drawPlayer(context, game, frame.anim, { color, strength: 1 })
+  }
+  if (aimed === undefined) seed()
+}
+
 export const render = (context: Context, game: Game, frame: Frame) => {
   const { camera } = frame
   context.setTransform(1, 0, 0, 1, 0, 0)
@@ -179,6 +202,7 @@ export const render = (context: Context, game: Game, frame: Frame) => {
   drawExit(context, game)
   drawChimes(context, game)
   drawStones(context, game)
+  drawStorms(context, game, frame.fx.seeds)
   for (const hunter of game.hunters) drawHunterOf(context, hunter, game.time)
   for (const eye of game.eyes) drawEye(context, eye)
   for (const spider of game.spiders) drawSpider(context, spider)
@@ -191,14 +215,12 @@ export const render = (context: Context, game: Game, frame: Frame) => {
     time: game.time,
   })
   drawTrails(context, frame.fx, game)
+  drawBolts(context, frame.fx.bolts, game.time)
+  drawBursts(context, frame.fx.seeds, game.time)
   drawPebbles(context, game)
   drawAim(context, game)
   drawPartners(context, game, frame)
-  if (game.status !== 'home') {
-    const seat = game.party?.seat
-    const color = seat === undefined ? inkOf('stone').color : seatColor(seat)
-    drawPlayer(context, game, frame.anim, { color, strength: 1 })
-  }
+  drawSelf(context, game, frame)
   context.setTransform(1, 0, 0, 1, 0, 0)
   context.globalAlpha = 1
   paper.draw(context, camera.width, camera.height)

@@ -14,6 +14,8 @@ export const tunings = {
   ridges: { softest: 0.4, quietest: 210, span: 440, rise: 0.3, fade: 8 },
   view: { pull: 2, sparseAt: 1.5, thicken: 0.8 },
   sweep: { seconds: 2, lasts: 3600 },
+  storm: { spread: 1.2, lasts: 15, every: 3 },
+  stoneGlow: { radius: 420, lasts: 7, every: 4.5 },
   ink: { density: 0.4, fewest: 48, most: 240, lasts: 4, darkLasts: 0.35, lasting: 60 },
   echoDelay: 2,
   effects: {
@@ -28,6 +30,10 @@ export const tunings = {
     flash: 0.12,
     landing: 0.15,
     flip: 0.1,
+    bolt: 0.4,
+    crackle: 0.43,
+    grab: 0.33,
+    burst: 0.52,
   },
   threat: {
     charge: 1,

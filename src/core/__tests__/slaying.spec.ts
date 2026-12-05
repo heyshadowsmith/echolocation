@@ -10,7 +10,7 @@ type SoundEvent = Extract<GameEvent, { kind: 'sound' }>
 type SlainEvent = Extract<GameEvent, { kind: 'slain' }>
 type Alert = Extract<Pending, { kind: 'alert' }>
 
-const pebbleAt = (at: Point) => ({ ...at, vx: 0, vy: 0, bounces: 0, age: 0 })
+const pebbleAt = (at: Point) => ({ ...at, vx: 0, vy: 0, bounces: 0, age: 0, seed: false })
 
 const strike = (game: Game, at: Point): Game =>
   stepGame({ ...game, pebbles: [pebbleAt(at)] }, idle, 1 / 60)
@@ -64,7 +64,7 @@ describe('strikeCreatures', () => {
     const target = { x: 0, y: 0 }
     const pending: readonly Pending[] = [
       ...[0, 1, 2].map((hunter) => ({ kind: 'alert' as const, at: 9, hunter, target })),
-      { kind: 'strike', at: 9, chime: 0, verb: 'clap' },
+      { kind: 'strike', at: 9, chime: 0, verb: 'yell' },
     ]
     const game = { ...hunted([lone, two, three]), pending, pebbles: [pebbleAt(centerOf(two))] }
     const after = strikeCreatures(game).game

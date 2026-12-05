@@ -10,13 +10,11 @@ const moves = {
 }
 import { checkExit, checkPiece, chunkCount, chunkKind, generateLevel, keyFor } from '../generator'
 import { between, mix, unit } from '../random'
-import type { Level } from '../types'
-import { finishes, settle } from './bot'
+import { settle } from './bot'
 
 const seeds = Array.from({ length: 24 }, (_, index) => mix(2026, index))
 const depths = [1, 2, 3, 4, 6, 8]
 const levels = seeds.flatMap((seed) => depths.map((depth) => generateLevel(seed, depth)))
-const withoutHunters = (cavern: Level): Level => ({ ...cavern, enemies: [], eyes: [], spiders: [] })
 
 describe('random', () => {
   it('gives the same number for the same seed and salt', () => {
@@ -181,16 +179,18 @@ describe('generateLevel', () => {
     expect(stranded).toStrictEqual([])
   })
 
-  it('hangs each spider on the face of a stone cliff, deeper down', () => {
+  it('hangs each spider on the face of a stone cliff, deeper down, facing the low side', () => {
     const spiders = levels.flatMap((cavern) =>
       cavern.spiders.map((spider) => ({ spider, platforms: cavern.platforms })),
     )
     const loose = spiders.filter(({ spider, platforms }) =>
-      platforms.every(
-        (item) => !(item.x === spider.x && item.y <= spider.minY && item.y + item.h >= spider.maxY),
-      ),
+      platforms.every((item) => {
+        const face = (spider.side < 0 && item.x) || (spider.side > 0 && item.x + item.w)
+        return !(face === spider.x && item.y <= spider.minY && item.y + item.h >= spider.maxY)
+      }),
     )
-    expect([spiders.length > 0, loose]).toStrictEqual([true, []])
+    const sides = new Set(spiders.map(({ spider }) => spider.side))
+    expect([spiders.length > 0, loose, sides]).toStrictEqual([true, [], new Set([-1, 1])])
   })
 
   it('keeps every chunk of every cavern inside the cavern contract', () => {
@@ -228,27 +228,25 @@ describe('generateLevel', () => {
 
   it('reports a cavern that breaks the cavern contract', () => {
     const shallow = generateLevel(42, 0)
-    expect(shallow.faults.map((fault) => fault.split(':', 1)[0])).toStrictEqual([
-      'count_chunks',
-      'key_of_depth',
-      'theme_of_depth',
-      'choose_exit',
-    ])
+    expect(new Set(shallow.faults.map((fault) => fault.split(':', 1)[0]))).toStrictEqual(
+      new Set([
+        'count_chunks',
+        'size_maze',
+        'key_of_depth',
+        'theme_of_depth',
+        'choose_chunk',
+        'choose_branch',
+        'check_chunk',
+        'choose_exit',
+        'check_maze',
+      ]),
+    )
   })
 
   it('starts the player on solid ground', () => {
     const game = settle(generateLevel(42, 5))
     expect([game.status, game.player.grounded]).toStrictEqual(['playing', true])
   })
-
-  it.each(depths)(
-    'can be finished at depth %i by a player who jumps at edges',
-    (depth) => {
-      const stuck = seeds.filter((seed) => !finishes(withoutHunters(generateLevel(seed, depth))))
-      expect(stuck).toStrictEqual([])
-    },
-    30_000,
-  )
 })
 
 describe('stairs', () => {

@@ -6,6 +6,7 @@ import { eyeBox } from './eyes'
 import { faultOf, violationsOf, type Judged } from './faults'
 import { overlaps } from './geometry'
 import { spiderBox } from './spiders'
+import { stompCreatures } from './stomping'
 import type { Box, Game, GameEvent } from './types'
 
 const fallMargin = 80
@@ -58,7 +59,8 @@ export const contactOf = (game: Game): Judged<ContactMaterial | undefined> => {
   return { value: ground, faults: threat.faults }
 }
 
-export const resolveContacts = (judged: Game): Game => {
+export const resolveContacts = (before: Game): Game => {
+  const judged = stompCreatures(before)
   const contact = contactOf(judged)
   const game =
     contact.faults.length === 0

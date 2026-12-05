@@ -19,6 +19,10 @@ Feature: Effects and echo stones in the view
       | flash   |
       | landing |
       | flip    |
+      | bolt    |
+      | crackle |
+      | grab    |
+      | burst   |
 
   Scenario: An effect must be a known effect
     When I run "time_effect" with:

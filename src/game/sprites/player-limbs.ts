@@ -1,4 +1,6 @@
+import { handOf } from '@/core/pebbles'
 import type { Player, Point } from '@/core/types'
+import { heldReach } from './seed-shape'
 import type { Pose } from './player-pose'
 
 export interface Joints {
@@ -64,13 +66,38 @@ const reach = (shoulder: Point, angle: number, length: number) => ({
 
 const aimAngle = (player: Player): number => Math.atan2(player.aim.y, player.aim.x * player.facing)
 
+const aimLength = 9
+const seedGap = 4
+
+const windupOf = (player: Player): Point => {
+  const back = { x: -player.aim.x * player.facing - 0.4, y: -player.aim.y - 1.2 }
+  const size = Math.hypot(back.x, back.y) || 1
+  return { x: back.x / size, y: back.y / size }
+}
+
+export const seedHand = (pose: Pose, player: Player): Point => {
+  const { neck } = jointsOf(pose)
+  const back = windupOf(player)
+  const length = aimLength + seedGap
+  return { x: neck.x + back.x * length, y: neck.y + 2 + back.y * length }
+}
+
+const windup = (path: Path2D, shoulder: Point, player: Player) => {
+  const back = windupOf(player)
+  const hand = { x: shoulder.x + back.x * aimLength, y: shoulder.y + back.y * aimLength }
+  const elbow = { x: shoulder.x + back.x * 4.5 + back.y * 1.5, y: shoulder.y + back.y * 4.5 - 1.5 }
+  limb(path, shoulder, elbow, hand)
+  const lead = reach(shoulder, aimAngle(player), 7.5)
+  limb(path, shoulder, { x: lead.elbow.x + 0.8, y: lead.elbow.y }, lead.hand)
+}
+
 const angles = (pose: Pose, player: Player): readonly [number, number] => {
   const t = pose.time
   switch (pose.arms) {
     case 'swing': {
       return [Math.PI / 2 - 0.3 - pose.stride * 1.1, Math.PI / 2 + 0.35 + pose.stride * 1.1]
     }
-    case 'clap': {
+    case 'yell': {
       return [-0.5, Math.PI + 0.5]
     }
     case 'throw': {
@@ -123,8 +150,22 @@ const grip = (path: Path2D, shoulder: Point, pose: Pose) => {
   }
 }
 
+const cradle = (path: Path2D, shoulder: Point, player: Player) => {
+  const seed = { x: heldReach.x, y: handOf(player).y - player.y - player.h + heldReach.y }
+  limb(path, shoulder, { x: shoulder.x + 4, y: shoulder.y - 1 }, { x: seed.x - 1, y: seed.y - 9.5 })
+  limb(path, shoulder, { x: shoulder.x + 1.5, y: shoulder.y + 7 }, { x: seed.x - 1, y: seed.y + 8 })
+}
+
 export const arms = (path: Path2D, pose: Pose, joints: Joints, player: Player) => {
   const shoulder = { x: joints.neck.x, y: joints.neck.y + 2 }
+  if (pose.arms === 'windup') {
+    windup(path, shoulder, player)
+    return
+  }
+  if (pose.arms === 'hold') {
+    cradle(path, shoulder, player)
+    return
+  }
   if (pose.arms === 'cling') {
     grip(path, shoulder, pose)
     return
@@ -133,7 +174,7 @@ export const arms = (path: Path2D, pose: Pose, joints: Joints, player: Player) =
     atHead(path, shoulder, joints, pose)
     return
   }
-  const length = pose.arms === 'aim' || pose.arms === 'stretch' ? 9 : 7.5
+  const length = pose.arms === 'aim' || pose.arms === 'stretch' ? aimLength : 7.5
   for (const angle of angles(pose, player)) {
     const { elbow, hand } = reach(shoulder, angle, length)
     limb(path, shoulder, { x: elbow.x + 0.8, y: elbow.y }, hand)

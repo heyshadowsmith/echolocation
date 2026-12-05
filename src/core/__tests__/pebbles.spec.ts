@@ -19,6 +19,7 @@ const pebble = (values: Partial<Pebble>): Pebble => ({
   vy: 0,
   bounces: 0,
   age: 0,
+  seed: false,
   ...values,
 })
 

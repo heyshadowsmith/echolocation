@@ -106,7 +106,7 @@ describe('a nesting eye', () => {
       { ...quietRoom, eyes: [{ x: 300, y: 483, minX: 40, maxX: 620, nest: true }] },
       0,
     )
-    const pebble = { x: 300, y: 483, vx: 0, vy: 0, bounces: 0, age: 0 }
+    const pebble = { x: 300, y: 483, vx: 0, vy: 0, bounces: 0, age: 0, seed: false }
     const after = stepGame({ ...nested, pebbles: [pebble] }, idle, dt)
     const cries = after.events.filter((event) => event.kind === 'sound' && event.verb === 'cry')
     expect([
@@ -120,7 +120,7 @@ describe('a nesting eye', () => {
     const young = hatch(nest)
     const nested = { ...createGame(quietRoom, 0), eyes: young }
     const target = young[0] ?? nest
-    const pebble = { x: target.x, y: target.y, vx: 0, vy: 0, bounces: 0, age: 0 }
+    const pebble = { x: target.x, y: target.y, vx: 0, vy: 0, bounces: 0, age: 0, seed: false }
     expect(stepGame({ ...nested, pebbles: [pebble] }, idle, dt).eyes).toHaveLength(1)
   })
 })

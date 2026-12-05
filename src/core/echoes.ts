@@ -146,4 +146,32 @@ export const echoes = {
       }
     }
   },
+
+  light_storm: ({ farthest }) =>
+    answer('storm_light', {
+      speed: Math.max(tunings.waveSpeed, farthest / tunings.storm.spread),
+      lasts: tunings.storm.lasts,
+    }),
+
+  burn_storm: (input) =>
+    choose('burn_storm', input) === 'burning'
+      ? answer('burning', { left: input.left - input.dt })
+      : answer('burnt_out'),
+
+  call_stone: (input) =>
+    choose('call_stone', input) === 'calls'
+      ? answer('calls')
+      : answer('waits', { since: input.since + input.dt }),
+
+  crackle_storm: (input) =>
+    choose('crackle_storm', input) === 'crackles'
+      ? answer('crackles')
+      : answer('waits', { since: input.since + input.dt }),
+
+  glow_stone: ({ found, total }) =>
+    answer('stone_glow', {
+      radius: tunings.stoneGlow.radius,
+      lasts: tunings.stoneGlow.lasts,
+      last_one: found === total,
+    }),
 } satisfies DomainCore

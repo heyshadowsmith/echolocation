@@ -6,7 +6,7 @@ const patternOf = (event: GameEvent): Pattern => {
   switch (event.kind) {
     case 'sound': {
       if (event.verb === 'landing') return [12]
-      if (event.verb === 'clap') return [18]
+      if (event.verb === 'yell') return [18]
       return event.verb === 'tap' ? [6] : []
     }
     case 'throw': {

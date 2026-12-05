@@ -23,9 +23,9 @@ export const actions = {
       case 'tap': {
         return answer('tap', { charge: input.charge })
       }
-      case 'clap': {
-        return answer('clap', {
-          intensity: Math.min(1, (input.charge - tapTime) / tunings.clapGrowth),
+      case 'yell': {
+        return answer('yell', {
+          intensity: Math.min(1, (input.charge - tapTime) / tunings.yellGrowth),
         })
       }
     }
@@ -52,6 +52,12 @@ export const actions = {
     choose('retire_pebble', input) === 'spent'
       ? answer('spent', { bounces: input.bounces })
       : answer('flying', { bounces: input.bounces }),
+
+  choose_throw: (input) =>
+    choose('choose_throw', input) === 'seed' ? answer('seed') : answer('pebble'),
+
+  burst_seed: (input) =>
+    choose('burst_seed', input) === 'bursts' ? answer('bursts') : answer('flies'),
 
   cool_arm: ({ thrown, cooldown, dt }) =>
     answer('arm', {

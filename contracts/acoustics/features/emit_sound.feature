@@ -13,9 +13,9 @@ Feature: Emit a sound
       | landing  | stone   | 1         |
       | tap      | air     | 0         |
       | tap      | moss    | 0         |
-      | clap     | air     | 0         |
-      | clap     | stone   | 0.5       |
-      | clap     | moss    | 1         |
+      | yell     | air     | 0         |
+      | yell     | stone   | 0.5       |
+      | yell     | moss    | 1         |
       | pebble   | stone   | 0         |
       | pebble   | stone   | 1         |
       | chime    | air     | 0         |
@@ -49,8 +49,8 @@ Feature: Emit a sound
       | rule    | definition | verb  | surface | intensity |
       | enum    | verb       | shout | stone   | 0         |
       | enum    | surface    | tap   | water   | 0         |
-      | minimum | intensity  | clap  | air     | -0.1      |
-      | maximum | intensity  | clap  | air     | 1.5       |
+      | minimum | intensity  | yell  | air     | -0.1      |
+      | maximum | intensity  | yell  | air     | 1.5       |
 
   Scenario Outline: A ripple needs a radius in range
     When I check a "ripple" with:

@@ -1,5 +1,6 @@
 import { greets, nameFrom, poseOf, protocolVersion, roomEnds, seatGuest } from '@/core/together'
-import type { Game, LevelStart, Member, PartnerPose, PartyMessage } from '@/core/types'
+import type { Game, LevelStart, PartnerPose } from '@/core/types'
+import type { Member, PartyMessage } from '@/core/messages'
 import type { Link } from '@/ports/link'
 
 export interface PartyEvents {

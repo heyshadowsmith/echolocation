@@ -1,6 +1,6 @@
 import * as v from 'valibot'
 import { promises } from '@/core/party.promises'
-import type { PartyMessage } from '@/core/types'
+import type { PartyMessage } from '@/core/messages'
 
 const finite = v.pipe(v.number(), v.finite())
 const side = v.picklist([-1, 1] as const)
@@ -10,7 +10,7 @@ const verb = v.picklist([
   'footstep',
   'landing',
   'tap',
-  'clap',
+  'yell',
   'pebble',
   'chime',
   'roll',
@@ -43,7 +43,14 @@ const pose = v.object({
   footing: v.exactOptional(v.object(point)),
 })
 
-const pebble = v.object({ ...point, vx: finite, vy: finite, bounces: finite, age: finite })
+const pebble = v.object({
+  ...point,
+  vx: finite,
+  vy: finite,
+  bounces: finite,
+  age: finite,
+  seed: v.boolean(),
+})
 
 const hunter = v.object({
   ...point,
@@ -123,6 +130,7 @@ const message = v.variant('kind', [
   v.object({ kind: v.literal('pose'), from: seat, pose }),
   v.object({ kind: v.literal('sounds'), from: seat, sounds: v.array(sound) }),
   v.object({ kind: v.literal('throw'), from: seat, pebble }),
+  v.object({ kind: v.literal('stomp'), from: seat, x: finite, y: finite, fall: finite }),
   v.object({
     kind: v.literal('world'),
     world: v.object({
@@ -133,7 +141,16 @@ const message = v.variant('kind', [
       spiders: v.array(spider),
       chimes: v.array(chime),
       ledges: v.array(ledge),
-      stones: v.array(v.object({ ...point, found: v.boolean(), revealed: finite })),
+      stones: v.array(v.object({ ...point, found: v.boolean(), revealed: finite, since: finite })),
+      storms: v.array(
+        v.object({
+          ...point,
+          state: v.picklist(['lying', 'held', 'burst']),
+          since: finite,
+          revealed: finite,
+        }),
+      ),
+      lit: finite,
       walls: v.array(
         v.object({ state: v.picklist(['whole', 'struck', 'open'] as const), timer: finite }),
       ),

@@ -1,21 +1,21 @@
 import { resolveContacts } from './contacts'
-import { revealCave } from './reveal'
 import { createEye } from './eyes'
 import { createHunter } from './hunters'
 import { createLedges } from './ledges'
 import { createPlayer } from './player'
-import { createStones, createWalls } from './secrets'
+import { createStorms, createStones, createWalls } from './secrets'
 import { violationsOf } from './faults'
 import { createSpider } from './spiders'
 import { emitSound } from './sounds'
 import type { Controls, Game, Level, Point } from './types'
 
 import { actPebbles, actPlayer } from './player-turn'
-import { arrived, togetherTurn, worldTurn } from './world-turn'
+import { finishTurn, togetherTurn, worldTurn } from './world-turn'
 export const createGame = (level: Level, deaths: number, spawn: Point = level.spawn): Game =>
   emitSound(
     {
       level,
+      hint: undefined,
       time: 0,
       status: 'playing',
       statusTime: 0,
@@ -26,6 +26,8 @@ export const createGame = (level: Level, deaths: number, spawn: Point = level.sp
       spiders: level.spiders.map((spot) => createSpider(spot)),
       ledges: createLedges(level),
       stones: createStones(level),
+      storms: createStorms(level),
+      lit: 0,
       walls: createWalls(level),
       pebbles: [],
       chimes: level.chimes.map((spot) => ({ ...spot, remaining: 0, pulseTimer: 0, revealed: 0 })),
@@ -45,7 +47,5 @@ export const stepGame = (game: Game, controls: Controls, dt: number): Game => {
     return game.party === undefined ? waited : togetherTurn(waited, dt)
   }
   const played = actPebbles(actPlayer(fresh, controls, dt), dt)
-  const resolved = resolveContacts(worldTurn(played, dt))
-  if (game.party !== undefined) return togetherTurn(arrived(resolved), dt)
-  return resolved.status === 'escaped' ? revealCave(resolved) : resolved
+  return finishTurn(resolveContacts(worldTurn(played, dt)), dt)
 }

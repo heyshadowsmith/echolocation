@@ -3,7 +3,7 @@ export const tunings = {
     footstep: 110,
     landing: { base: 140, growth: 190 },
     tap: 210,
-    clap: { base: 210, growth: 440 },
+    yell: { base: 210, growth: 440 },
     pebble: { base: 90, growth: 240 },
     chime: 360,
     roll: 150,
@@ -20,5 +20,6 @@ export const tunings = {
     exit: '#FFD166',
     hollow: '#C9A66B',
     crystal: '#BFE9FF',
+    crumble: '#FF8A3D',
   },
 } as const

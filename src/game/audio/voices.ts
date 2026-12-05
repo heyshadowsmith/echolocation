@@ -56,3 +56,31 @@ export const burst = (mixer: Mixer, target: AudioNode, spec: Burst) => {
   source.start(at, (spec.offset ?? 0) * 0.5)
   source.stop(at + spec.length + 0.02)
 }
+
+export interface Shout {
+  from: number
+  to: number
+  length: number
+  peak: number
+  formants: readonly number[]
+}
+
+export const shout = (mixer: Mixer, target: AudioNode, spec: Shout) => {
+  const at = mixer.context.currentTime
+  const oscillator = mixer.context.createOscillator()
+  oscillator.type = 'sawtooth'
+  oscillator.frequency.setValueAtTime(spec.from, at)
+  oscillator.frequency.exponentialRampToValueAtTime(spec.to, at + spec.length * 0.3)
+  oscillator.frequency.exponentialRampToValueAtTime(spec.from * 0.8, at + spec.length)
+  const out = envelope(mixer, target, at, spec)
+  for (const frequency of spec.formants) {
+    const formant = mixer.context.createBiquadFilter()
+    formant.type = 'bandpass'
+    formant.frequency.value = frequency
+    formant.Q.value = 6
+    oscillator.connect(formant)
+    formant.connect(out)
+  }
+  oscillator.start(at)
+  oscillator.stop(at + spec.length + 0.02)
+}

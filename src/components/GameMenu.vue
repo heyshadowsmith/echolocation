@@ -60,7 +60,9 @@ const quiet = 'border-white/15 text-white/60'
       Fullscreen
     </Button>
     <Collapsible class="flex w-64 flex-col items-center text-xs">
-      <CollapsibleTrigger :class="[choice, quiet, 'justify-center']">Controls</CollapsibleTrigger>
+      <CollapsibleTrigger :class="[choice, quiet, 'justify-center']"
+        >How to play</CollapsibleTrigger
+      >
       <CollapsiblePanel>
         <ControlList class="mt-4" :touch="props.touch" />
       </CollapsiblePanel>

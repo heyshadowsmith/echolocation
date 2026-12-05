@@ -49,3 +49,26 @@ Feature: The ink signature of a material
       | crystal  | true    |
       | stone    | false   |
       | hollow   | false   |
+
+  Scenario Outline: A crumbling surface shows in the ink of crumble
+    When I run "paint_surface" with:
+      | material   | crumbles   |
+      | <material> | <crumbles> |
+    Then the output is "paint":
+      | material |
+      | <paint>  |
+
+    Examples:
+      | material | crumbles | paint   |
+      | stone    | true     | crumble |
+      | moss     | true     | crumble |
+      | stone    | false    | stone   |
+      | hollow   | false    | hollow  |
+
+  Scenario: The ink of crumble reflects and fades
+    When I run "ink_signature" with:
+      | material |
+      | crumble  |
+    Then the output is "ink":
+      | reflects | lasting |
+      | true     | false   |

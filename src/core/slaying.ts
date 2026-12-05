@@ -7,7 +7,7 @@ import { pebbleBox } from './pebbles'
 import { spiderBox, spiderCenter } from './spiders'
 import type { Creature, Game, GameEvent, Pebble, Pending, Point, Sound } from './types'
 
-interface Kill {
+export interface Kill {
   creature: Creature
   kind: 'hunter' | 'eye' | 'nest' | 'hatchling' | 'spider'
   index: number
@@ -52,7 +52,7 @@ const forgetSpider = (pending: readonly Pending[], index: number): readonly Pend
     return [item.spider > index ? { ...item, spider: item.spider - 1 } : item]
   })
 
-const remove = (game: Game, kill: Kill, hatched: boolean): Game => {
+export const remove = (game: Game, kill: Kill, hatched: boolean): Game => {
   switch (kill.creature) {
     case 'hunter': {
       return {
@@ -80,7 +80,12 @@ const remove = (game: Game, kill: Kill, hatched: boolean): Game => {
   }
 }
 
-const cryOf = (kill: Kill): Sound => ({ ...kill.at, verb: 'cry', surface: 'air', intensity: 1 })
+export const cryOf = (kill: Kill): Sound => ({
+  ...kill.at,
+  verb: 'cry',
+  surface: 'air',
+  intensity: 1,
+})
 
 const slay = (state: Slaying, pebble: Pebble): Slaying => {
   const kill = victimOf(state.game, pebble)

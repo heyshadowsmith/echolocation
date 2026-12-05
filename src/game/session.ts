@@ -1,7 +1,8 @@
 import { createGame, stepGame } from '@/core/game'
 import { generateLevel } from '@/core/generator'
+import { tutorial } from '@/core/tutorial'
 import { handOf } from '@/core/pebbles'
-import type { Game, LevelStart, Partner, PartnerPose } from '@/core/types'
+import type { Game, LevelStart, Partner, PartnerPose, Point } from '@/core/types'
 import { createSynth, type Synth } from './audio/synth'
 import { cameraFor, screenToWorld, type Camera } from './camera'
 import { controls as rules } from '@/core/controls'
@@ -12,25 +13,17 @@ import { buzz } from './haptics'
 import { createEffects, stepEffects, type Effects } from './effects'
 import type { Controls } from '@/core/types'
 import { drawStage, listen, resting } from './stage'
-import type { Party } from './party'
+import { spawnOf, type Party } from './party'
 import { followLevel, partnersShown } from '@/core/together'
+import { viewOf, type SessionView } from './session-view'
 
 const dt = 1 / 60
 const backdropSeed = 1
 const maxFrame = 0.25
 
-type Mode = 'descent' | 'random'
+type Mode = SessionView['mode']
 
-export interface SessionView {
-  mode: Mode
-  depth: number
-  seed: number
-  name: string
-  deaths: number
-  status: Game['status'] | 'won'
-  violations: number
-  stones: { found: number; total: number }
-}
+export type { SessionView } from './session-view'
 
 export interface Session {
   touch: TouchState
@@ -40,6 +33,7 @@ export interface Session {
   proceed: () => void
   descend: (seed: number, depth: number) => void
   explore: (seed: number, depth: number) => void
+  learn: () => void
   together: (party: Party, start: LevelStart, host?: PartnerPose) => void
   follow: (depth: number, won: boolean) => void
   leave: () => void
@@ -68,26 +62,17 @@ interface State {
 type Report = (view: SessionView) => void
 
 const publish = (state: State, report: Report) => {
-  report({
-    mode: state.mode,
-    depth: state.depth,
-    seed: state.seed,
-    name: state.game.level.name,
-    deaths: state.game.deaths,
-    status: state.won ? 'won' : state.game.status,
-    violations: state.violations,
-    stones: {
-      found: state.game.stones.filter((stone) => stone.found).length,
-      total: state.game.stones.length,
-    },
-  })
+  report(viewOf(state, state.game))
 }
 
 type Placed = Pick<Partner, 'pose' | 'present'>
 
-const load = (state: State, deaths: number, partners: readonly Placed[] = []) => {
-  const level = generateLevel(state.seed, state.depth)
-  const game = createGame(level, deaths, state.party?.spawnAt(level.spawn, level.exit, partners))
+const load = (state: State, deaths: number, partners: readonly Placed[] = [], own?: Point) => {
+  const level = state.mode === 'tutorial' ? tutorial : generateLevel(state.seed, state.depth)
+  const spot = spawnOf(state.party, level, partners, own)
+  for (const fault of spot.faults) console.error(fault)
+  state.violations += spot.faults.length
+  const game = createGame(level, deaths, spot.value)
   state.game = state.party === undefined ? game : state.party.join(game, state.game)
   state.anim = createAnim()
   state.partnerAnims = new Map()
@@ -138,7 +123,7 @@ const leaves = (state: State, controls: Controls): boolean => {
 
 const nextLevel = (state: State) => {
   state.party?.advance(state.depth + 1, state.mode === 'random')
-  if (state.mode === 'random') {
+  if (state.mode !== 'descent') {
     state.won = true
     return
   }
@@ -151,6 +136,7 @@ const advance = (state: State, input: InputSource, synth: Synth): boolean => {
     ? resting
     : input.controls((screen) => screenToWorld(state.camera, screen), handOf(state.game.player))
   const before = state.game.status
+  const hint = state.game.hint
   const stepped = stepGame(state.game, controls, dt)
   state.game = state.party === undefined ? stepped : state.party.exchange(stepped, dt)
   stepPartner(state)
@@ -162,12 +148,16 @@ const advance = (state: State, input: InputSource, synth: Synth): boolean => {
   for (const fault of faults) console.error(fault.message)
   state.violations += faults.length
   const { status, deaths } = state.game
-  if (comesBack(state.game)) load(state, deaths + 1, state.game.party?.partners)
+  if (comesBack(state.game)) load(state, deaths + 1, state.game.party?.partners, state.game.footing)
   if (status === 'escaped' && leaves(state, controls)) {
     nextLevel(state)
     if (!state.won) synth.arrive()
   }
-  return before !== state.game.status || faults.length > 0 || state.won
+  const found = state.game.events.some(
+    (event) => event.kind === 'found' || event.kind === 'grab' || event.kind === 'storm',
+  )
+  const changed = before !== state.game.status || hint !== state.game.hint
+  return changed || faults.length > 0 || state.won || found
 }
 
 const stepPartner = (state: State) => {
@@ -311,6 +301,9 @@ export const createSession = (canvas: HTMLCanvasElement, report: Report): Sessio
     },
     descend: (seed, depth) => {
       launch({ mode: 'descent', depth, seed }, undefined)
+    },
+    learn: () => {
+      launch({ mode: 'tutorial', depth: 1, seed: 0 }, undefined)
     },
     ...partyControls(state, launch, () => {
       synth.arrive()

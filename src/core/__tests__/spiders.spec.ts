@@ -60,10 +60,10 @@ describe('stepSpider', () => {
 })
 
 describe('a spider in the game', () => {
-  it('hears a clap and scuttles toward it', () => {
+  it('hears a yell and scuttles toward it', () => {
     const game = lair()
-    const clapped = { ...game, player: { ...game.player, x: 600, y: 470 } }
-    const after = run(run(clapped, { ...idle, pulse: true }, 30), idle, 30)
+    const yelled = { ...game, player: { ...game.player, x: 600, y: 470 } }
+    const after = run(run(yelled, { ...idle, pulse: true }, 30), idle, 30)
     const kinds = after.spiders.map((item) => item.mode)
     expect(kinds).not.toStrictEqual(['crawl'])
   })
@@ -83,7 +83,7 @@ describe('a spider in the game', () => {
       { kind: 'skitter', at: 9, spider: 2, target },
       { kind: 'alert', at: 9, hunter: 0, target },
     ]
-    const pebble = { x: 721, y: 300, vx: 0, vy: 0, bounces: 0, age: 0 }
+    const pebble = { x: 721, y: 300, vx: 0, vy: 0, bounces: 0, age: 0, seed: false }
     const after = strikeCreatures({ ...game, pending, pebbles: [pebble] }).game
     const skitters = after.pending
       .filter((item): item is Skitter => item.kind === 'skitter')

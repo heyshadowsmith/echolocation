@@ -1,6 +1,6 @@
 Feature: Light the ridges and frame the threshold
 
-  Scenario Outline: A clap or a loud sound lights the ridges
+  Scenario Outline: A yell or a loud sound lights the ridges
     When I run "light_ridges" with:
       | verb   | radius   | current   |
       | <verb> | <radius> | <current> |
@@ -8,10 +8,10 @@ Feature: Light the ridges and frame the threshold
 
     Examples:
       | verb   | radius | current |
-      | clap   | 210    | 0       |
-      | clap   | 650    | 0       |
-      | clap   | 870    | 0       |
-      | clap   | 210    | 0.75    |
+      | yell   | 210    | 0       |
+      | yell   | 650    | 0       |
+      | yell   | 870    | 0       |
+      | yell   | 210    | 0.75    |
       | cry    | 430    | 0       |
       | pebble | 400    | 0.75    |
 

@@ -7,6 +7,7 @@ import { touchedByWave } from './hunters'
 import { bodiesOf } from './ledges'
 import type {
   Box,
+  Storm,
   Game,
   GameEvent,
   Level,
@@ -25,8 +26,11 @@ export const createWalls = (level: Level): readonly Wall[] =>
     .filter((platform) => platform.mat === 'hollow')
     .map((platform) => ({ platform, state: 'whole', timer: 0, hit: false }))
 
+export const createStorms = (level: Level): readonly Storm[] =>
+  level.storms.map((spot) => ({ ...spot, state: 'lying', since: 0, revealed: 0 }))
+
 export const createStones = (level: Level): readonly Stone[] =>
-  level.stones.map((spot) => ({ ...spot, found: false, revealed: 0 }))
+  level.stones.map((spot) => ({ ...spot, found: false, revealed: 0, since: 0 }))
 
 const gapTo = (box: Box, point: { x: number; y: number }): number =>
   Math.hypot(
@@ -148,7 +152,9 @@ const stepStone = (game: Game, stone: Stone, dt: number) => {
   return {
     stone: { ...stone, found, revealed: shown.value },
     events: [
-      ...(found && !stone.found ? [{ kind: 'found', x: stone.x, y: stone.y } as const] : []),
+      ...(found && !stone.found
+        ? [{ kind: 'found', x: stone.x, y: stone.y, found: 0, total: 0 } as const]
+        : []),
       ...violationsOf([...faults, ...shown.faults]),
     ],
   }
@@ -156,9 +162,16 @@ const stepStone = (game: Game, stone: Stone, dt: number) => {
 
 export const stepStones = (game: Game, dt: number): Game => {
   const steps = game.stones.map((stone) => stepStone(game, stone, dt))
+  const stones = steps.map((step) => step.stone)
+  const count = { found: stones.filter((stone) => stone.found).length, total: stones.length }
   return {
     ...game,
-    stones: steps.map((step) => step.stone),
-    events: [...game.events, ...steps.flatMap((step) => step.events)],
+    stones,
+    events: [
+      ...game.events,
+      ...steps.flatMap((step) =>
+        step.events.map((event) => (event.kind === 'found' ? { ...event, ...count } : event)),
+      ),
+    ],
   }
 }

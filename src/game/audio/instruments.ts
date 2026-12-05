@@ -121,6 +121,10 @@ const sour = (mixer: Mixer, target: AudioNode, strike: Strike) => {
 
 export const playNote = (mixer: Mixer, target: AudioNode, mat: InkMaterial, strike: Strike) => {
   switch (mat) {
+    case 'crumble': {
+      felt(mixer, target, strike)
+      return
+    }
     case 'stone': {
       kalimba(mixer, target, strike)
       return

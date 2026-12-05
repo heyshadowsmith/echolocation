@@ -6,6 +6,8 @@ import TouchControls from '@/components/TouchControls.vue'
 import TouchDeck from '@/components/TouchDeck.vue'
 import PartyPanel from '@/components/PartyPanel.vue'
 import RoomChip from '@/components/RoomChip.vue'
+import PlayToast from '@/components/PlayToast.vue'
+import PlayStatus from '@/components/PlayStatus.vue'
 import { usePartyRoom } from '@/game/use-party'
 import { useCards } from '@/game/use-cards'
 import { useRoute, useRouter } from 'vue-router'
@@ -47,7 +49,7 @@ const closeParty = () => {
 
 const title = computed(() => view.value?.name ?? '')
 
-const card = useCards(playing, () => view.value?.name, party)
+const card = useCards(playing, () => view.value, party)
 
 const moments = {
   dead: { text: 'The dark takes you', color: 'text-[#FF2A4B]' },
@@ -68,6 +70,11 @@ const explore = () => {
   const seed = freshSeed()
   playing.value = true
   session.value?.explore(seed, 1 + (seed % 6))
+}
+
+const learn = () => {
+  playing.value = true
+  session.value?.learn()
 }
 
 const descend = () => {
@@ -119,10 +126,6 @@ const toMenu = () => {
   paused.value = false
   playing.value = false
   party.leave()
-}
-
-const proceed = () => {
-  session.value?.proceed()
 }
 
 const restart = () => {
@@ -180,8 +183,9 @@ onBeforeUnmount(() => {
         </span>
       </div>
 
+      <PlayToast v-if="card && playing && card.small" :key="card.key" :text="card.name" />
       <div
-        v-if="card && playing"
+        v-else-if="card && playing"
         :key="card.key"
         class="card pointer-events-none absolute inset-0 flex items-center justify-center px-6 text-center text-2xl tracking-[0.3em] text-[#F5F5F5] uppercase sm:text-4xl"
         aria-hidden="true"
@@ -199,19 +203,13 @@ onBeforeUnmount(() => {
         <span>{{ moment.text }}</span>
       </div>
 
-      <p
-        v-if="playing && view?.status === 'home'"
-        class="pointer-events-none absolute inset-x-0 bottom-0 pb-[max(2.5rem,env(safe-area-inset-bottom))] text-center text-xs tracking-[0.3em] text-[#FFD166] uppercase"
-        role="status"
-      >
-        Waiting for the others at the threshold
-      </p>
+      <PlayStatus v-if="playing && view" :view="view" :touch="device.touch" />
 
       <button
         v-if="playing && view?.status === 'escaped' && !paused"
         type="button"
         class="onward absolute inset-0 flex flex-col items-center justify-end gap-3 pb-[max(2.5rem,env(safe-area-inset-bottom))] text-xs tracking-[0.3em] text-white/70 uppercase focus-visible:outline-none"
-        @click="proceed"
+        @click="session?.proceed()"
       >
         <span v-if="stoneLine" class="text-[#FFD166]">{{ stoneLine }}</span>
         <span>{{ device.touch ? 'Tap to continue' : 'Press Space to continue' }}</span>
@@ -258,6 +256,7 @@ onBeforeUnmount(() => {
       :fullscreen="device.touch && canFullscreen()"
       @descend="descend"
       @explore="explore"
+      @tutorial="learn"
       @together="partying = true"
       @fullscreen="goFullscreen"
     />

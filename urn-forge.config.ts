@@ -27,6 +27,7 @@ export default defineConfig({
         'src/core/hunters.ts',
         'src/core/slaying.ts',
         'src/core/spiders.ts',
+        'src/core/stomping.ts',
       ],
       features: 'contracts/creatures/features',
     },
@@ -44,6 +45,7 @@ export default defineConfig({
       shell: [
         'src/core/generator.ts',
         'src/core/ledges.ts',
+        'src/core/lights.ts',
         'src/core/rooms.ts',
         'src/core/secrets.ts',
       ],
@@ -54,6 +56,7 @@ export default defineConfig({
       out: 'src/core/contracts/echoes',
       core: 'src/core/echoes.ts',
       shell: [
+        'src/core/lights.ts',
         'src/core/music.ts',
         'src/core/reveal.ts',
         'src/core/rooms.ts',

@@ -1,7 +1,7 @@
 import { tunings } from '../echoes.tunings'
 import { revealTime } from '../acts'
 import { describe, expect, it } from 'vitest'
-import { revealCave } from '../reveal'
+import { revealCave } from '../lights'
 import type { Level } from '../types'
 import { idle, room, run, settled } from './fixtures'
 

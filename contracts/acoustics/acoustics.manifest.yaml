@@ -2,14 +2,14 @@ manifest:
   namespace: echolocation
   domain: acoustics
   description: How far each sound carries, and what a touch of a surface, a creature or the exit does to the wanderer
-  version: 0.9.0
+  version: 1.0.0
 
 definitions:
   verb:
     description: An action that makes a sound
     type: string
     rules:
-      - enum: [footstep, landing, tap, clap, pebble, chime, roll, flap, cry, crack]
+      - enum: [footstep, landing, tap, yell, pebble, chime, roll, flap, cry, crack]
 
   surface:
     description: The surface under the origin of a sound, or air
@@ -21,7 +21,7 @@ definitions:
     description: The acoustic material of a part of a cavern
     type: string
     rules:
-      - enum: [stone, moss, hazard, chime, exit, hollow, crystal]
+      - enum: [stone, moss, hazard, chime, exit, hollow, crystal, crumble]
 
   contact_material:
     description: A thing that the player can touch
@@ -61,6 +61,14 @@ definitions:
 
   reflects:
     description: True when a sonar ray bounces off the material
+    type: boolean
+
+  crumbles:
+    description: True when a surface crumbles under a step
+    type: boolean
+
+  lesson:
+    description: True in the tutorial cave, where no creature attacks
     type: boolean
 
   lasting:
@@ -132,11 +140,11 @@ definitions:
       - enum: [hunter, spider, chime, wall]
 
   heed_request:
-    description: A sound, and a thing that it reaches
+    description: A sound, a thing that it reaches, and if the cave is the tutorial
     type: object
-    properties: [verb, listener]
+    properties: [verb, listener, lesson]
     rules:
-      - required: [verb, listener]
+      - required: [verb, listener, lesson]
 
   resonance:
     description: The chime sends sonar pulses for a time
@@ -186,6 +194,22 @@ definitions:
 
   ink_request:
     description: A material that a sonar ray touches
+    type: object
+    properties: [material]
+    rules:
+      - required: [material]
+
+  paint_request:
+    description: The material of a surface that a sonar ray touches, and if the surface crumbles under a step
+    type: object
+    properties:
+      - material: material
+      - crumbles: crumbles
+    rules:
+      - required: [material, crumbles]
+
+  paint:
+    description: The material that the ink of a surface shows
     type: object
     properties: [material]
     rules:
@@ -244,6 +268,11 @@ rules:
     description: The ink of Velvet Moss does not reflect, and the ink of every other material does
     rule: output.reflects == (input.material != 'moss')
     failure_message: Only the ink of moss must not reflect
+  warns_of_a_crumble:
+    description: A surface that crumbles under a step shows in the ink of crumble, so a player sees it before the step
+    rule: "output.material == (input.crumbles ? 'crumble' : input.material)"
+    failure_message: A crumbling surface must show in the ink of crumble
+
   only_crystal_lasts:
     description: The ink of crystal lasts far longer than other ink, so a crystal vein stays as a landmark
     rule: output.lasting == (input.material == 'crystal')
@@ -271,11 +300,11 @@ operations:
           rules: [names_the_radius]
 
   strike_chime:
-    description: Decide if a sound strikes a Resonance Chime. Only a charged clap or a pebble strikes it
+    description: Decide if a sound strikes a Resonance Chime. Only a charged yell or a pebble strikes it
     input: strike_request
     output:
       - resonance:
-          when: input.verb in ['clap', 'pebble']
+          when: input.verb in ['yell', 'pebble']
           rules: [rings_for_a_while]
       - no_resonance:
           when: otherwise
@@ -304,13 +333,20 @@ operations:
     output:
       - ink: [only_moss_is_dull, only_crystal_lasts]
 
+  paint_surface:
+    description: Decide which ink a sonar ray paints on a surface. A crumbling ledge has its own ink
+    input: paint_request
+    output:
+      - paint: [warns_of_a_crumble]
+
   heed_sound:
     description: >-
       Decide if a thing reacts to a sound that reaches it.
       A hunter heeds every sound, also the roll of an eye, so an eye can pull a hunter away.
-      Everything else ignores the roll of an eye
+      Everything else ignores the roll of an eye.
+      In the tutorial, hunters and spiders ignore every sound, thus they do not attack
     input: heed_request
     output:
       - heeds:
-          when: input.listener == 'hunter' || input.verb != 'roll'
+          when: "!(input.lesson && input.listener in ['hunter', 'spider']) && (input.listener == 'hunter' || input.verb != 'roll')"
       - ignores: otherwise

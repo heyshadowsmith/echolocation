@@ -19,6 +19,19 @@ interface Spark {
   born: number
 }
 
+export interface Bolt {
+  x: number
+  y: number
+  born: number
+}
+
+export interface SeedFx {
+  kind: 'crackle' | 'grab' | 'burst'
+  x: number
+  y: number
+  born: number
+}
+
 interface Arc {
   x: number
   y: number
@@ -39,6 +52,8 @@ export interface Effects {
   drops: Drop[]
   sparks: Spark[]
   arcs: Arc[]
+  bolts: Bolt[]
+  seeds: SeedFx[]
   stains: Map<string, Stain>
   seen: WeakSet<Stroke>
   reveal: number
@@ -53,6 +68,8 @@ export const createEffects = (): Effects => ({
   drops: [],
   sparks: [],
   arcs: [],
+  bolts: [],
+  seeds: [],
   stains: new Map(),
   seen: new WeakSet(),
   reveal: -99,
@@ -85,16 +102,15 @@ const spawnDrop = (fx: Effects, game: Game) => {
   fx.drops.push({ x, y: ceiling, vy: 0, floor, landed: -1 })
 }
 
-const burst = (fx: Effects, game: Game) => {
-  const { player } = game
-  for (let index = 0; index < 9; index += 1) {
+const burst = (fx: Effects, game: Game, at: { x: number; y: number }, count: number) => {
+  for (let index = 0; index < count; index += 1) {
     const angle = Math.PI * (0.15 + random(fx) * 0.7)
-    const speed = 50 + random(fx) * 110
+    const speed = 50 + random(fx) * (count > 9 ? 220 : 110)
     fx.sparks.push({
-      x: player.x + player.w / 2 + (random(fx) - 0.5) * 16,
-      y: player.y + player.h / 2,
+      x: at.x + (random(fx) - 0.5) * 16,
+      y: at.y,
       vx: Math.cos(angle) * speed * (random(fx) < 0.5 ? -1 : 1),
-      vy: Math.sin(angle) * speed,
+      vy: Math.sin(angle) * speed * (count > 9 ? -1 : 1),
       born: game.time,
     })
   }
@@ -102,8 +118,8 @@ const burst = (fx: Effects, game: Game) => {
 
 const loud = (event: GameEvent): number => {
   if (event.kind === 'death') return 6
-  if (event.kind === 'collapse' || event.kind === 'slain') return 4
-  if (event.kind === 'opened') return 1.2
+  if (event.kind === 'collapse' || event.kind === 'slain' || event.kind === 'storm') return 4
+  if (event.kind === 'opened' || event.kind === 'found') return 1.2
   if (event.kind === 'struck') return 0.6
   if (event.kind === 'sound' && event.radius >= 400) return 3
   return 0
@@ -132,8 +148,18 @@ export const effectTimes = {
   flashTime: lifeOf('flash'),
   landingTime: lifeOf('landing'),
   flipTime: lifeOf('flip'),
+  boltLife: lifeOf('bolt'),
+  crackleLife: lifeOf('crackle'),
+  grabLife: lifeOf('grab'),
+  burstLife: lifeOf('burst'),
 }
-const { sparkLife, arcLife, ringLife } = effectTimes
+const { sparkLife, arcLife, ringLife, boltLife } = effectTimes
+
+const seedLives: Record<SeedFx['kind'], number> = {
+  crackle: effectTimes.crackleLife,
+  grab: effectTimes.grabLife,
+  burst: effectTimes.burstLife,
+}
 
 export const stoneSight = (
   stone: Stone,
@@ -184,7 +210,17 @@ const wipeStains = (fx: Effects, wall: { x: number; y: number; w: number; h: num
 
 const remember = (fx: Effects, game: Game, event: GameEvent) => {
   const { player } = game
-  if (event.kind === 'flap') burst(fx, game)
+  if (event.kind === 'flap') {
+    burst(fx, game, { x: player.x + player.w / 2, y: player.y + player.h / 2 }, 9)
+  }
+  if (event.kind === 'found') burst(fx, game, event, 28)
+  if (event.kind === 'crackle' || event.kind === 'grab') {
+    fx.seeds.push({ kind: event.kind, x: event.x, y: event.y, born: game.time })
+  }
+  if (event.kind === 'storm') {
+    fx.seeds.push({ kind: 'burst', x: event.x, y: event.y, born: game.time })
+    fx.bolts.push({ x: event.x, y: event.y, born: game.time })
+  }
   if (event.kind === 'kick') {
     const side = player.vx > 0 ? -1 : 1
     const x = side === 1 ? player.x + player.w : player.x
@@ -231,6 +267,8 @@ const drift = (fx: Effects, game: Game, dt: number) => {
   }
   fx.sparks = fx.sparks.filter((spark) => game.time - spark.born < sparkLife)
   fx.arcs = fx.arcs.filter((arc) => game.time - arc.born < arcLife)
+  fx.bolts = fx.bolts.filter((bolt) => game.time - bolt.born < boltLife)
+  fx.seeds = fx.seeds.filter((seed) => game.time - seed.born < seedLives[seed.kind])
 }
 
 export const stepEffects = (fx: Effects, game: Game, dt: number) => {

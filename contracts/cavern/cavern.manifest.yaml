@@ -1,8 +1,8 @@
 manifest:
   namespace: echolocation
   domain: cavern
-  description: How a cavern is built from chunks, the key of each depth, the checks of each piece, crumbling ledges and hollow walls
-  version: 0.6.0
+  description: How a cavern is built as a maze of cells with chunks in them, the key of each depth, the checks of each piece, crumbling ledges and hollow walls
+  version: 1.0.0
 
 definitions:
   depth:
@@ -147,6 +147,78 @@ definitions:
     rules:
       - enum: [minor, dorian, phrygian]
 
+  maze_size:
+    description: How many columns and rows of cells a maze has, and how many loops it can have
+    type: object
+    properties:
+      - columns: count
+      - rows: count
+      - loops: count
+    rules:
+      - required: [columns, rows, loops]
+
+  maze_way:
+    description: The number of cells on the way from the spawn to the exit of a fair maze
+    type: object
+    properties:
+      - route: count
+    rules:
+      - required: [route]
+
+  branch_request:
+    description: The depth of a cavern and a random pick, for a cell off the way to the exit
+    type: object
+    properties: [depth, pick]
+    rules:
+      - required: [depth, pick]
+
+  maze_check:
+    description: >-
+      A built maze, with its cells, its links, the way from the spawn to the exit, its dead ends and what they hold,
+      and the rises of the stairs and ladders and the widths of the holes that join its parts
+    type: object
+    properties:
+      - chunks: count
+      - route: count
+      - rows: count
+      - turns: count
+      - drops: count
+      - cells: count
+      - reached: count
+      - links: count
+      - loops: count
+      - planned: count
+      - dead_ends: count
+      - stones: count
+      - storms: count
+      - storm_steps: count
+      - farthest_steps: count
+      - stair_rises: lengths
+      - rung_rises: lengths
+      - holes: lengths
+    rules:
+      - required:
+          [
+            chunks,
+            route,
+            rows,
+            turns,
+            drops,
+            cells,
+            reached,
+            links,
+            loops,
+            planned,
+            dead_ends,
+            stones,
+            storms,
+            storm_steps,
+            farthest_steps,
+            stair_rises,
+            rung_rises,
+            holes,
+          ]
+
   ledge_state:
     description: The state of a crumbling ledge
     type: string
@@ -280,7 +352,7 @@ definitions:
     description: What made a sound
     type: string
     rules:
-      - enum: [footstep, landing, tap, clap, pebble, chime, roll, flap, cry, crack]
+      - enum: [footstep, landing, tap, yell, pebble, chime, roll, flap, cry, crack]
 
   distance:
     description: A distance in pixels
@@ -336,6 +408,36 @@ definitions:
       - alive: flag
     rules:
       - required: [found, touching, alive]
+
+  storm_request:
+    description: >-
+      A storm seed, if it still lies in the cave, if a living wanderer touches it,
+      and if that wanderer already holds a seed
+    type: object
+    properties:
+      - lying: flag
+      - touching: flag
+      - alive: flag
+      - holding: flag
+    rules:
+      - required: [lying, touching, alive, holding]
+
+  place:
+    description: A position on one axis of a cavern in pixels
+    type: number
+
+  hint_request:
+    description: The middle of the wanderer, and the area of a hint of the tutorial
+    type: object
+    properties:
+      - x: place
+      - y: place
+      - left: place
+      - top: place
+      - right: place
+      - bottom: place
+    rules:
+      - required: [x, y, left, top, right, bottom]
 
 rules:
   one_span_for_each_step:
@@ -449,6 +551,69 @@ rules:
     rule: input.depth >= 2 || output.direction == 'right'
     failure_message: The first cavern must open to the right
 
+  grows_with_depth:
+    description: >-
+      A maze has 4 columns and 2 rows at depths 1 and 2, 3 rows at depth 3, 5 columns from depth 4 and 4 rows from depth 5.
+      It has no loops before depth 3, then 1 loop at depth 3, 2 at depth 4 and 3 from depth 5
+    rule: >-
+      output.columns == (input.depth >= 4 ? 5 : 4)
+      && output.rows == (input.depth >= 5 ? 4 : (input.depth >= 3 ? 3 : 2))
+      && output.loops == (input.depth >= 5 ? 3 : (input.depth >= 3 ? input.depth - 2 : 0))
+    failure_message: The maze must grow with depth
+
+  crosses_both_ways:
+    description: >-
+      A cell off the way to the exit holds a chunk that the wanderer can cross in both directions:
+      a run, a moss floor, a chasm, an eye floor, a fork, an echo hall or a cache
+    rule: output.kind in ['run', 'moss', 'chasm', 'eye', 'fork', 'hall', 'cache']
+    failure_message: A cell off the way to the exit must hold a chunk that the wanderer can cross both ways
+
+  winds_down_the_rows:
+    description: >-
+      The way from the spawn to the exit goes through one chunk in each of its cells, as many as the cavern has.
+      It drops one row at a time, and after each drop it turns back the other way
+    rule: >-
+      input.route == input.chunks && input.drops == input.rows - 1 && input.turns == input.drops
+    failure_message: The way to the exit must drop row by row and turn back after each drop
+
+  joins_every_cell:
+    description: >-
+      Each cell of the maze can be reached from the spawn. The links are a tree with the loops of the maze added,
+      and a maze has at most the loops of its size
+    rule: >-
+      input.reached == input.cells && input.links == input.cells - 1 + input.loops && input.loops <= input.planned
+    failure_message: Each cell must be reached, with no more loops than the maze can have
+
+  leaves_a_dead_end:
+    description: A maze has at least one dead end, a cell with one link that is not the spawn or the exit, so the wanderer can take a wrong turn
+    rule: input.dead_ends >= 1
+    failure_message: A maze must have a dead end
+
+  places_one_storm:
+    description: >-
+      A maze with a dead end has exactly one storm seed, in the dead end that is the most steps from the spawn.
+      A maze with no dead end has no storm seed
+    rule: >-
+      (input.dead_ends == 0 && input.storms == 0)
+      || (input.dead_ends >= 1 && input.storms == 1 && input.storm_steps == input.farthest_steps)
+    failure_message: A maze must have one storm in its far dead end, or none when it has no dead end
+
+  hides_stones_in_dead_ends:
+    description: Each dead end that does not hold the storm holds an echo stone, so a wrong turn pays off
+    rule: input.stones + input.storms == input.dead_ends
+    failure_message: Each dead end without the storm must hold an echo stone
+
+  keeps_passages_in_reach:
+    description: >-
+      Each step of the stairs that join a chunk to its landing rises or drops at most 90, which one jump climbs.
+      Each rung of a ladder is at most 90 above the one below it.
+      Each hole of a ladder is 60 to 130 wide, so the wanderer drops through it or jumps over it
+    rule: >-
+      input.stair_rises.all(rise, rise >= -90.0 && rise <= 90.0)
+      && input.rung_rises.all(rise, rise > 0.0 && rise <= 90.0)
+      && input.holes.all(hole, hole >= 60.0 && hole <= 130.0)
+    failure_message: A stair, a rung or a hole of the maze is out of reach
+
   marks_nothing:
     description: The ledge does not crack, collapse or come back in this step
     rule: '!output.cracked && !output.collapsed && !output.restored'
@@ -505,10 +670,38 @@ operations:
       - chunk: [opens_gently: { early: 2, deep: 3 }, paces_the_level]
 
   count_chunks:
-    description: Give the number of chunks of a cavern at a depth
+    description: Give the number of chunks of a cavern at a depth, which is the number of cells on the way to the exit
     input: count_request
     output:
       - chunk_count
+
+  size_maze:
+    description: Give the size of the maze of a cavern at a depth
+    input: count_request
+    output:
+      - maze_size: [grows_with_depth]
+
+  choose_branch:
+    description: Choose the kind of a chunk for a cell off the way to the exit
+    input: branch_request
+    output:
+      - chunk: [opens_gently: { early: 2, deep: 3 }, crosses_both_ways]
+
+  check_maze:
+    description: Check that a built maze joins each cell, winds to the exit, and rewards its dead ends
+    input: maze_check
+    output:
+      - maze_fair:
+          value: maze_way
+          rules:
+            [
+              winds_down_the_rows,
+              joins_every_cell,
+              leaves_a_dead_end,
+              places_one_storm,
+              hides_stones_in_dead_ends,
+              keeps_passages_in_reach,
+            ]
 
   key_of_depth:
     description: Give the key of a cavern at a depth
@@ -615,4 +808,25 @@ operations:
     output:
       - found:
           when: input.found || (input.touching && input.alive)
+      - hidden: otherwise
+
+  take_storm:
+    description: >-
+      Decide if a wanderer picks up a storm seed in this step.
+      A living wanderer with an empty hand picks up a seed that lies in the cave when it touches it.
+      Then it holds the seed until it throws it
+    input: storm_request
+    output:
+      - grabs:
+          when: input.lying && input.touching && input.alive && !input.holding
+      - stays: otherwise
+
+  read_hint:
+    description: >-
+      Decide if a hint of the tutorial shows.
+      A hint shows while the middle of the wanderer is in its area, edges included
+    input: hint_request
+    output:
+      - shown:
+          when: input.x >= input.left && input.x <= input.right && input.y >= input.top && input.y <= input.bottom
       - hidden: otherwise

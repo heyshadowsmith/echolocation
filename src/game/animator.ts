@@ -34,7 +34,7 @@ export interface Anim {
   landed: Moment
   heardLanding: Moment
   flip: Moment
-  clap: Moment
+  yell: Moment
   tap: Moment
   throw: Moment
   flinch: Moment
@@ -55,7 +55,7 @@ export const createAnim = (): Anim => ({
   landed: never,
   heardLanding: never,
   flip: never,
-  clap: never,
+  yell: never,
   tap: never,
   throw: never,
   flinch: never,
@@ -75,7 +75,7 @@ const hear = (anim: Anim, event: Extract<GameEvent, { kind: 'sound' }>, game: Ga
   } else if (event.verb === 'landing' && event.source.heard === true) {
     anim.heardLanding = { at, value: event.radius / 330 }
   }
-  if (event.verb === 'clap') anim.clap = { at, value: 1 }
+  if (event.verb === 'yell') anim.yell = { at, value: 1 }
   if (event.verb === 'tap') anim.tap = { at, value: 1 }
 }
 

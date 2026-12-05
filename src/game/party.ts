@@ -1,5 +1,6 @@
 import {
   catchPebble,
+  catchStomp,
   hearPartner,
   joinParty,
   keepPartners,
@@ -11,7 +12,8 @@ import {
   takeWorld,
   worldOf,
 } from '@/core/together'
-import type { Box, Game, LevelStart, Member, Partner, PartyMessage, Point } from '@/core/types'
+import type { Box, Game, Level, LevelStart, Partner, Point } from '@/core/types'
+import type { Member, PartyMessage } from '@/core/messages'
 import type { Link } from '@/ports/link'
 import {
   broadcast,
@@ -40,7 +42,7 @@ export interface Party {
   seat: () => number | undefined
   roster: () => readonly Seat[]
   join: (game: Game, before: Game | undefined) => Game
-  spawnAt: (start: Point, exit: Box, partners: readonly Placed[]) => Point
+  spawnAt: (start: Point, exit: Box, partners: readonly Placed[], own?: Point) => Point
   exchange: (game: Game, dt: number) => Game
   advance: (depth: number, won: boolean) => void
   close: () => void
@@ -73,7 +75,7 @@ const watch = (meeting: Meeting, clock: Clock) => {
   clock.shown = shown
 }
 
-type Shared = Extract<PartyMessage, { kind: 'pose' | 'sounds' | 'throw' | 'world' }>
+type Shared = Extract<PartyMessage, { kind: 'pose' | 'sounds' | 'throw' | 'stomp' | 'world' }>
 
 const apply = (game: Game, message: Shared, clock: Clock, events: PartyEvents): Game => {
   switch (message.kind) {
@@ -85,6 +87,9 @@ const apply = (game: Game, message: Shared, clock: Clock, events: PartyEvents): 
     }
     case 'throw': {
       return catchPebble(game, message.pebble)
+    }
+    case 'stomp': {
+      return catchStomp(game, message, message.fall)
     }
     case 'world': {
       if (game.party?.runsWorld !== false) return game
@@ -133,6 +138,10 @@ const send = (wire: Wire, game: Game, dt: number) => {
   if (game.party?.runsWorld === false && thrown && pebble !== undefined) {
     broadcast(link, meeting, { kind: 'throw', from, pebble })
   }
+  const stomp = game.events.find((event) => event.kind === 'stomp')
+  if (game.party?.runsWorld === false && stomp?.kind === 'stomp') {
+    broadcast(link, meeting, { kind: 'stomp', from, x: stomp.x, y: stomp.y, fall: stomp.fall })
+  }
 }
 
 const relay = (link: Link, meeting: Meeting, message: Shared, peer: string): Shared | undefined => {
@@ -140,13 +149,8 @@ const relay = (link: Link, meeting: Meeting, message: Shared, peer: string): Sha
   const from = meeting.peers.get(peer)
   if (from === undefined || message.kind === 'world') return undefined
   const owned = { ...message, from }
-  if (owned.kind !== 'throw') broadcast(link, meeting, owned, peer)
+  if (owned.kind !== 'throw' && owned.kind !== 'stomp') broadcast(link, meeting, owned, peer)
   return owned
-}
-
-const hostLost = (meeting: Meeting, greeter: Greeter) => {
-  if (meeting.hosting || stateOf(meeting.latest, 0) !== 'lost') return
-  for (const [peer, seat] of meeting.peers) if (seat === 0) greeter.close(peer)
 }
 
 const listenTo = (link: Link, meeting: Meeting, greeter: Greeter, inbox: Shared[]) => {
@@ -212,8 +216,8 @@ export const createParty = (
     seat: () => meeting.seat,
     roster: () => rosterOf(meeting),
     join: (game, before) => joinWith(meeting, game, before),
-    spawnAt: (start, exit, partners) => {
-      const spot = placeWanderer(start, exit, partners)
+    spawnAt: (start, exit, partners, own) => {
+      const spot = placeWanderer(start, exit, partners, own)
       report(events, spot.faults)
       return spot.value
     },
@@ -229,7 +233,6 @@ export const createParty = (
       send({ link, clock, meeting }, kept, dt)
       meeting.latest = kept
       watch(meeting, clock)
-      hostLost(meeting, greeter)
       return kept
     },
     advance: (depth, won) => {
@@ -241,3 +244,13 @@ export const createParty = (
     },
   }
 }
+
+export const spawnOf = (
+  party: Party | undefined,
+  level: Level,
+  partners: readonly Placed[],
+  own: Point | undefined,
+): ReturnType<typeof placeWanderer> =>
+  party === undefined
+    ? placeWanderer(level.spawn, level.exit, partners, own)
+    : { value: party.spawnAt(level.spawn, level.exit, partners, own), faults: [] }

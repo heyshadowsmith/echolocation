@@ -1,12 +1,12 @@
 import { revealAfter, revealTime } from './acts'
 import type { Judged } from './faults'
-import { centerOf } from './geometry'
+import { centerOf, overlaps } from './geometry'
 import { touchedByWave } from './hunters'
 import { bodyOfPose } from './player'
 import type { Game, Partner, PartnerPose, Pebble, Player, WorldSnapshot } from './types'
 
 const footingOf = (game: Game): Pick<PartnerPose, 'footing'> => {
-  const footing = game.party?.footing
+  const footing = game.footing
   return footing === undefined ? {} : { footing }
 }
 
@@ -85,6 +85,8 @@ export const worldOf = (game: Game, seq: number): WorldSnapshot => ({
   chimes: game.chimes,
   ledges: game.ledges.map((ledge) => ({ state: ledge.state, timer: ledge.timer })),
   stones: game.stones,
+  storms: game.storms,
+  lit: game.lit,
   walls: game.walls.map((wall) => ({ state: wall.state, timer: wall.timer })),
 })
 
@@ -94,3 +96,10 @@ export const revealPartner = (game: Game, partner: Partner, dt: number): Judged<
     partner.revealed,
     dt,
   )
+
+export const onCrumble = (game: Game): boolean => {
+  const feet = { x: game.player.x, y: game.player.y + game.player.h, w: game.player.w, h: 2 }
+  return game.ledges.some((ledge) => ledge.state !== 'fallen' && overlaps(feet, ledge.platform))
+}
+
+export const runsWorld = (game: Game): boolean => game.party?.runsWorld !== false
